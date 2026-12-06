@@ -11,6 +11,12 @@ Game sinh tồn 3D góc nhìn thứ ba trên trình duyệt (Three.js, phong cá
 6. Túi đồ có 10 miếng bè rời: bấm vào ô miếng bè, rồi nhấp vào ô màu cam cạnh bè để nối thêm theo bất kỳ hướng nào.
 7. Một ngày trong game dài 12 phút; ban đêm chỉ có trăng chiếu sáng. Biển có đàn cá nhỏ, cá heo và cá voi.
 
+8. Bạn có dao (nút **Tấn công**, phím Space), rìu, thuyền nhỏ. Cá mập có 100 máu, mỗi nhát dao mất 5 máu.
+9. Bấm vào thuyền để lên thuyền, nhấp vào đảo để chèo tới. Trên đảo, đứng cạnh cây rồi bấm **Chặt cây** (phím F): mỗi cây cho 50 gỗ.
+10. Nút **Chế tạo** (phím C): tấm bè = 10 gỗ, đuốc = 1 gỗ (sáng 3 phút).
+11. Thời tiết đổi ngẫu nhiên: nắng, trời mây, mưa, bão. Khi bão, bè chao đảo mạnh và sóng lớn có thể hất bạn xuống biển.
+12. Bản đồ nhỏ ở góc dưới bên phải hiện vị trí của bạn, bè, thuyền, các đảo và cá mập.
+
 Kéo chuột để xoay camera, lăn chuột để phóng to/thu nhỏ.
 
 Giao diện theo bộ nhận diện 3DARCHTECH (logo trong `assets/`, dải màu cam #E3B173 → #DC6330, chữ kem #F7E7CE).
