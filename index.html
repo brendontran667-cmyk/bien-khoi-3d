@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Biển khơi 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, sunlit, open sea; game HUD stays quiet so the water carries the page
+   IDEA: a stylised low-poly ocean, like a painted diorama you can fly through
+   PICTURE: the full-screen 3D sea itself, faceted waves, islands, clouds, gulls
+   COLOUR and TYPE: teal sea #1fa5b8, deep #0a4d68, sky #a9dcef, coral accent #ff7a59; Be Vietnam Pro
+   LAYOUT: canvas fills the screen, small glass panels in the corners, start card centred */
+:root{color-scheme:light dark;--ink:#06283a;--glass:rgba(255,255,255,.72);--acc:#ff7a59}
+:root[data-theme=dark]{--glass:rgba(8,36,52,.72);--ink:#e8f7fb}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--glass:rgba(8,36,52,.72);--ink:#e8f7fb}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9dcef}
+body{font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#tint{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at 50% 30%,rgba(40,170,200,.08),rgba(2,40,60,.55))}
+.pan{position:fixed;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,40,60,.18)}
+#stats{top:14px;right:14px;text-align:right;font-variant-numeric:tabular-nums;min-width:150px}
+#stats b{font-size:22px;font-weight:800;display:block;line-height:1.1}
+#stats small{opacity:.75;font-size:13px}
+#keys{bottom:14px;left:14px;font-size:13px;display:grid;grid-template-columns:auto auto;gap:4px 10px;align-items:center}
+kbd{font:600 12px/1 "Be Vietnam Pro",sans-serif;display:inline-block;min-width:24px;padding:5px 6px;text-align:center;border-radius:6px;background:rgba(255,255,255,.9);color:#06283a;box-shadow:0 2px 0 rgba(0,40,60,.25);margin-right:2px}
+#tools{top:14px;left:14px;display:flex;gap:8px;align-items:center;padding:6px}
+#tools h1{font-size:16px;margin:0 8px;font-weight:800;white-space:nowrap}
+button{font:600 14px "Be Vietnam Pro",sans-serif;border:0;border-radius:10px;padding:0 14px;min-height:40px;cursor:pointer;background:rgba(255,255,255,.85);color:#06283a}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#start{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(180deg,rgba(169,220,239,.25),rgba(10,77,104,.45))}
+#card{max-width:440px;width:100%;padding:28px 28px 24px;border-radius:22px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 60px rgba(0,40,60,.3)}
+#card h2{font-size:44px;line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+#card p{margin:0 0 18px;opacity:.85}
+#card .grid{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin-bottom:22px;font-size:14px}
+#go{width:100%;min-height:52px;font-size:17px;background:var(--acc);color:#fff;border-radius:14px}
+#load{font-size:13px;opacity:.75;margin-top:10px;text-align:center}
+#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:13px;padding:8px 14px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,40,60,.3);pointer-events:none;display:none}
+#pad{position:fixed;right:14px;bottom:14px;display:none;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:6px}
+#pad button{min-height:0;padding:0;font-size:18px;border-radius:14px;background:rgba(255,255,255,.7);touch-action:none}
+#pad .ud{font-size:13px}
+@media (pointer:coarse){#pad{display:grid}#keys{display:none}}
+@media(max-width:600px){#tools h1{display:none}#stats{min-width:0}#stats b{font-size:18px}#card h2{font-size:34px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tint"></div>
+<div id="cross"></div>
+<div class="pan" id="tools"><h1>Biển khơi</h1><button id="q" title="Đổi chất lượng hình ảnh">Chất lượng: Cao</button></div>
+<div class="pan" id="stats"><small id="lbl">Độ cao</small><b id="alt">+0.0 m</b><small id="spd">0 km/h · 60 fps</small></div>
+<div class="pan" id="keys">
+  <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>hoặc phím mũi tên để đi</span>
+  <span><kbd>Q</kbd><kbd>E</kbd></span><span>bay lên / hạ xuống</span>
+  <span><kbd>Shift</kbd></span><span>tăng tốc</span>
+  <span><kbd>Chuột</kbd></span><span>nhìn xung quanh · <kbd>Esc</kbd> nhả chuột</span>
+</div>
+<div id="pad">
+  <button class="ud" data-k="KeyQ">Lên</button><button data-k="KeyW">▲</button><button class="ud" data-k="KeyE">Xuống</button>
+  <button data-k="KeyA">◀</button><button data-k="ShiftLeft" class="ud">Nhanh</button><button data-k="KeyD">▶</button>
+  <span></span><button data-k="KeyS">▼</button><span></span>
+</div>
+<div class="pan" id="hint">Nhấp vào màn hình để điều khiển bằng chuột</div>
+<div id="start"><div id="card">
+  <h2>Biển khơi</h2>
+  <p>Một đại dương low‑poly mênh mông. Bay trên mặt sóng, lướt qua những hòn đảo nhỏ, hoặc lặn xuống dưới nước.</p>
+  <div class="grid">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Di chuyển (hoặc phím mũi tên)</span>
+    <span><kbd>Q</kbd><kbd>E</kbd></span><span>Bay lên / hạ xuống</span>
+    <span><kbd>Shift</kbd></span><span>Tăng tốc</span>
+    <span><kbd>Chuột</kbd></span><span>Nhìn xung quanh (kéo chuột hoặc khoá chuột)</span>
+  </div>
+  <button id="go" disabled>Đang tải…</button>
+  <div id="load">Đang tải bộ dựng 3D</div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('load').textContent = 'Không tải được thư viện 3D. Hãy tải lại trang.'; throw new Error('three missing'); }
+THREE.ColorManagement.enabled = false;
+
+// ---------- renderer / scene ----------
+const canvas = $('c');
+const dpr = window.devicePixelRatio || 1;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: dpr < 2, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+let hiQ = true;
+const setPR = () => renderer.setPixelRatio(hiQ ? Math.min(dpr, 1.75) : Math.min(dpr, 1) * 0.75);
+setPR();
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 4000);
+camera.rotation.order = 'YXZ';
+
+const C = {
+  deep: new THREE.Color('#0a4d68'), shallow: new THREE.Color('#1fa5b8'),
+  zenith: new THREE.Color('#2f86d4'), horizon: new THREE.Color('#bfe6f2'),
+  underFog: new THREE.Color('#0b5670'), sunCol: new THREE.Color('#fff1d0')
+};
+const SUN = new THREE.Vector3(0.35, 0.3, -0.88).normalize();
+const SKY_FOG = 0.0024, UNDER_FOG = 0.028;
+scene.fog = new THREE.FogExp2(C.horizon.clone(), SKY_FOG);
+
+scene.add(new THREE.HemisphereLight(0xdff4ff, 0x2a6f80, 1.6));
+const sunL = new THREE.DirectionalLight(0xfff0d8, 2.4);
+sunL.position.copy(SUN).multiplyScalar(100);
+scene.add(sunL);
+
+// ---------- waves (shared by GPU and CPU) ----------
+const WAVES = [[1, 0.35, 0.2, 64], [0.55, 0.9, 0.17, 36], [-0.45, 1, 0.14, 22], [0.95, -0.4, 0.1, 15]]
+  .map(([x, z, s, l]) => { const d = Math.hypot(x, z); return new THREE.Vector4(x / d, z / d, s, l); });
+function waveOff(x, z, t, out) {
+  out.set(0, 0, 0);
+  for (const w of WAVES) {
+    const k = 2 * Math.PI / w.w, c = Math.sqrt(9.8 / k), f = k * (w.x * x + w.y * z - c * t), a = w.z / k;
+    out.x += w.x * a * Math.cos(f); out.y += a * Math.sin(f); out.z += w.y * a * Math.cos(f);
+  }
+  return out;
+}
+const tmpV = new THREE.Vector3();
+function waveH(x, z, t) { waveOff(x, z, t, tmpV); waveOff(x - tmpV.x, z - tmpV.z, t, tmpV); return tmpV.y; }
+
+// ---------- ocean ----------
+const GRID = 4, SIZE = 1400;
+const waterGeo = new THREE.PlaneGeometry(SIZE, SIZE, SIZE / GRID, SIZE / GRID);
+waterGeo.rotateX(-Math.PI / 2);
+const U = {
+  uTime: { value: 0 }, uW: { value: WAVES }, uSun: { value: SUN }, uDeep: { value: C.deep }, uShallow: { value: C.shallow },
+  uSky: { value: C.horizon }, uFog: { value: scene.fog.color }, uFogD: { value: SKY_FOG }, uUnder: { value: 0 }
+};
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: U, side: THREE.DoubleSide, extensions: { derivatives: true },
+  vertexShader: `
+    uniform float uTime; uniform vec4 uW[4];
+    varying vec3 vW; varying float vH;
+    void main(){
+      vec3 p = (modelMatrix * vec4(position,1.0)).xyz; vec3 o = vec3(0.0);
+      for(int i=0;i<4;i++){ vec4 w=uW[i]; float k=6.2831853/w.w; float c=sqrt(9.8/k);
+        float f=k*(dot(w.xy,p.xz)-c*uTime); float a=w.z/k;
+        o += vec3(w.x*a*cos(f), a*sin(f), w.y*a*cos(f)); }
+      p += o; vW = p; vH = o.y;
+      gl_Position = projectionMatrix * viewMatrix * vec4(p,1.0);
+    }`,
+  fragmentShader: `
+    uniform vec3 uSun,uDeep,uShallow,uSky,uFog; uniform float uFogD,uUnder;
+    varying vec3 vW; varying float vH;
+    void main(){
+      vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
+      if(n.y < 0.0) n = -n;
+      vec3 v = normalize(cameraPosition - vW);
+      float h = clamp(vH*0.22+0.5, 0.0, 1.0);
+      vec3 base = mix(uDeep, uShallow, h*h);
+      vec3 col;
+      if(uUnder < 0.5){
+        float diff = max(dot(n,uSun),0.0);
+        col = base*(0.5+0.7*diff);
+        float fr = pow(1.0-max(dot(n,v),0.0), 4.0);
+        col = mix(col, uSky, fr*0.65);
+        float sp = pow(max(dot(reflect(-v,n),uSun),0.0), 90.0);
+        col += vec3(1.0,0.95,0.8)*sp*1.4;
+        col = mix(col, vec3(0.92,0.98,1.0), smoothstep(1.5,2.4,vH)*0.75);
+      } else {
+        float up = max(-dot(v, vec3(0.0,1.0,0.0)),0.0);
+        col = mix(uShallow*1.15, vec3(0.75,0.95,1.0), pow(up,3.0)*0.8);
+      }
+      float d = length(cameraPosition - vW);
+      col = mix(col, uFog, 1.0-exp(-pow(d*uFogD,2.0)));
+      gl_FragColor = vec4(col,1.0);
+    }`
+});
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.frustumCulled = false;
+scene.add(water);
+
+// ---------- sky ----------
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: { uZen: { value: C.zenith }, uHor: { value: C.horizon }, uSun: { value: SUN }, uSunC: { value: C.sunCol } },
+  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uZen,uHor,uSun,uSunC; varying vec3 vD;
+    void main(){ vec3 d=normalize(vD); float y=max(d.y,0.0);
+      vec3 col = mix(uHor, uZen, pow(y,0.55));
+      float s = max(dot(d,uSun),0.0);
+      col += uSunC*(smoothstep(0.9993,0.9996,s)*1.2 + pow(s,10.0)*0.35 + pow(s,200.0)*0.4);
+      gl_FragColor = vec4(col,1.0); }`
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), skyMat);
+sky.renderOrder = -1; sky.frustumCulled = false;
+scene.add(sky);
+
+// ---------- helpers ----------
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const hash = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
+const flat = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+const vcol = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+function islandGeo(r, h) {
+  const g = new THREE.IcosahedronGeometry(1, 3);
+  const p = g.attributes.position, cols = [];
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = 0.75 + hash(Math.round(x * 50), Math.round(y * 50), Math.round(z * 50)) * 0.5;
+    y = y < 0 ? y * 0.25 : Math.pow(y, 1.6);
+    p.setXYZ(i, x * r * n, y * h * n - 1.2, z * r * n);
+  }
+  const sand = new THREE.Color('#ecd59a'), grass = new THREE.Color('#5fae4f'), dark = new THREE.Color('#3f8a45'), rock = new THREE.Color('#8b8f88');
+  for (let i = 0; i < p.count; i += 3) {
+    const cy = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
+    const c = cy < 1.2 ? sand : cy > h * 0.75 ? rock : (hash(i, 1, 2) > 0.5 ? grass : dark);
+    for (let k = 0; k < 3; k++) cols.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const trunkM = flat('#8a6a45'), leafM = flat('#3f9a4a'), rockM = flat('#7d8580'), white = flat('#ffffff');
+function palm() {
+  const g = new THREE.Group(), lean = (rnd() - 0.5) * 0.5;
+  let y = 0;
+  for (let i = 0; i < 4; i++) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.28 - i * 0.04, 0.34 - i * 0.04, 2, 6), trunkM);
+    s.position.set(lean * y, y + 1, 0); s.rotation.z = -lean * 0.8; g.add(s); y += 1.9;
+  }
+  const top = new THREE.Vector3(lean * y, y, 0);
+  for (let i = 0; i < 7; i++) {
+    const l = new THREE.Mesh(new THREE.ConeGeometry(0.7, 4.5, 4), leafM);
+    l.scale.z = 0.25; l.geometry.translate(0, 2.25, 0);
+    const piv = new THREE.Group(); piv.position.copy(top); piv.rotation.y = i / 7 * Math.PI * 2 + rnd();
+    l.rotation.z = -1.9 - rnd() * 0.4; piv.add(l); g.add(piv);
+  }
+  return g;
+}
+const islands = [];
+[[-70, -230, 34, 16], [260, -470, 60, 26], [-420, -640, 46, 34], [520, 160, 40, 14], [-600, 120, 70, 40], [80, -900, 90, 55], [-150, 520, 30, 10]]
+  .forEach(([x, z, r, h]) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    g.add(new THREE.Mesh(islandGeo(r, h), vcol));
+    const n = Math.round(r / 7);
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2, d = r * (0.3 + rnd() * 0.35), p = palm();
+      p.position.set(Math.cos(a) * d, Math.max(0.5, h * Math.pow(1 - d / r, 1.6) * 0.75), Math.sin(a) * d);
+      p.scale.setScalar(1.6 + rnd() * 0.8); g.add(p);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = rnd() * Math.PI * 2, rk = new THREE.Mesh(new THREE.DodecahedronGeometry(1 + rnd() * 3, 0), rockM);
+      rk.position.set(Math.cos(a) * r * 1.05, -0.5, Math.sin(a) * r * 1.05); rk.rotation.set(rnd() * 3, rnd() * 3, 0); g.add(rk);
+    }
+    scene.add(g); islands.push(g);
+  });
+
+// rocks out at sea
+for (let i = 0; i < 30; i++) {
+  const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(2 + rnd() * 6, 0), rockM);
+  rk.position.set((rnd() - 0.5) * 1800, -1 + rnd() * 1.5, (rnd() - 0.5) * 1800); rk.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+  rk.scale.y = 0.6 + rnd() * 0.8; scene.add(rk);
+}
+
+// ---------- raft (bobs on the waves) ----------
+const raft = new THREE.Group();
+const logM = flat('#a07a4c'), clothM = flat('#ff7a59');
+for (let i = 0; i < 6; i++) {
+  const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 4.2, 7), logM);
+  lg.rotation.z = Math.PI / 2; lg.position.set(0, 0, (i - 2.5) * 0.58); raft.add(lg);
+}
+const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4, 5), logM); mast.position.set(-0.6, 2.1, 0); raft.add(mast);
+const sail = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 3.4, 0), new THREE.Vector3(0, 0.6, 1.9)]), clothM);
+sail.material.side = THREE.DoubleSide; sail.geometry.computeVertexNormals(); sail.position.set(-0.6, 0.6, 0.05); raft.add(sail);
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.9, 8), flat('#6b4a2f')); barrel.position.set(1.1, 0.7, 0.6); raft.add(barrel);
+raft.position.set(0, 0, 8);
+scene.add(raft);
+
+// ---------- clouds ----------
+const clouds = [];
+const cloudM = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9fb8c8, flatShading: true, fog: false });
+for (let i = 0; i < 26; i++) {
+  const g = new THREE.Group();
+  const n = 3 + Math.floor(rnd() * 4);
+  for (let k = 0; k < n; k++) {
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), cloudM);
+    const s = 10 + rnd() * 14; b.scale.set(s * 1.3, s * 0.7, s);
+    b.position.set((k - n / 2) * 14 + rnd() * 6, rnd() * 6, rnd() * 10); g.add(b);
+  }
+  g.position.set((rnd() - 0.5) * 2400, 170 + rnd() * 90, (rnd() - 0.5) * 2400);
+  g.rotation.y = rnd() * Math.PI; scene.add(g); clouds.push(g);
+}
+
+// ---------- gulls ----------
+const gulls = [];
+const wingGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -0.4), new THREE.Vector3(0, 0, 0.5), new THREE.Vector3(2.2, 0.2, 0)]);
+wingGeo.computeVertexNormals();
+const gullM = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide, flatShading: true });
+for (let i = 0; i < 9; i++) {
+  const g = new THREE.Group(), L = new THREE.Mesh(wingGeo, gullM), R = new THREE.Mesh(wingGeo, gullM);
+  R.scale.x = -1; g.add(L, R);
+  const body = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.4, 4), gullM); body.rotation.x = Math.PI / 2; g.add(body);
+  const isl = islands[i % 3];
+  g.userData = { L, R, cx: isl.position.x, cz: isl.position.z, r: 50 + rnd() * 50, y: 30 + rnd() * 25, sp: 0.15 + rnd() * 0.15, ph: rnd() * 6 };
+  scene.add(g); gulls.push(g);
+}
+
+// ---------- underwater particles ----------
+const PN = 500, pp = new Float32Array(PN * 3);
+for (let i = 0; i < PN * 3; i++) pp[i] = (rnd() - 0.5) * 60;
+const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+const motes = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xbfefff, size: 0.12, transparent: true, opacity: 0.7 }));
+motes.visible = false; motes.frustumCulled = false; scene.add(motes);
+
+// ---------- controls ----------
+const keys = new Set();
+const pos = new THREE.Vector3(0, 6, 30), vel = new THREE.Vector3();
+let yaw = 0, pitch = -0.08, started = false;
+const MOVE = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyQ: 'u', KeyE: 'd' };
+addEventListener('keydown', e => { if (MOVE[e.code] || e.code.startsWith('Shift')) { keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+const has = k => { for (const c of keys) if (MOVE[c] === k) return true; return false; };
+
+const look = (dx, dy, s) => { yaw -= dx * s; pitch = Math.max(-1.5, Math.min(1.5, pitch - dy * s)); };
+let locked = false, drag = null;
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === canvas;
+  $('cross').style.display = locked ? 'block' : 'none';
+  $('hint').style.opacity = started && !locked && matchMedia('(pointer:fine)').matches ? 1 : 0;
+});
+document.addEventListener('mousemove', e => { if (locked) look(e.movementX, e.movementY, 0.0022); });
+canvas.addEventListener('pointerdown', e => {
+  if (!started) return;
+  if (e.pointerType === 'mouse' && !locked) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing';
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag || locked || e.pointerId !== drag.id) return;
+  look(e.clientX - drag.x, e.clientY - drag.y, e.pointerType === 'mouse' ? 0.004 : 0.006); drag.x = e.clientX; drag.y = e.clientY;
+});
+const endDrag = () => { drag = null; canvas.style.cursor = 'grab'; };
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); keys.add(k); b.setPointerCapture(e.pointerId); });
+  const up = () => keys.delete(k);
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+});
+
+$('go').addEventListener('click', () => {
+  started = true; $('start').style.display = 'none';
+  if (matchMedia('(pointer:fine)').matches) { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { $('hint').style.opacity = 1; }); } catch (_) { $('hint').style.opacity = 1; } }
+});
+$('q').addEventListener('click', e => { hiQ = !hiQ; setPR(); resize(); e.currentTarget.textContent = 'Chất lượng: ' + (hiQ ? 'Cao' : 'Thấp'); e.currentTarget.blur(); });
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+let t = 0, fpsT = 0, fpsN = 0, fps = 60, under = false;
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), want = new THREE.Vector3(), q1 = new THREE.Vector3();
+function setUnder(u) {
+  under = u; U.uUnder.value = u ? 1 : 0;
+  const col = u ? C.underFog : C.horizon, d = u ? UNDER_FOG : SKY_FOG;
+  scene.fog.color.copy(col); scene.fog.density = d; U.uFogD.value = d;
+  sky.visible = !u; renderer.setClearColor(col); motes.visible = u;
+  $('tint').style.opacity = u ? 1 : 0;
+}
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05); t += dt; U.uTime.value = t;
+
+  // movement: WASD on the horizontal plane, Q/E vertical
+  fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); right.set(-fwd.z, 0, fwd.x);
+  want.set(0, 0, 0);
+  if (started) {
+    if (has('f')) want.add(fwd); if (has('b')) want.sub(fwd);
+    if (has('r')) want.add(right); if (has('l')) want.sub(right);
+    if (want.lengthSq()) want.normalize();
+    if (has('u')) want.y += 1; if (has('d')) want.y -= 1;
+  }
+  const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const speed = (under ? 9 : 16) * (boost ? 3 : 1);
+  want.multiplyScalar(speed);
+  vel.lerp(want, 1 - Math.exp(-dt * 5));
+  pos.addScaledVector(vel, dt);
+  pos.y = Math.max(-80, Math.min(450, pos.y));
+  if (!started) { yaw = Math.sin(t * 0.08) * 0.35; }
+  camera.position.copy(pos); camera.rotation.set(pitch, yaw, 0);
+
+  const surf = waveH(pos.x, pos.z, t);
+  if ((pos.y < surf) !== under) setUnder(pos.y < surf);
+
+  water.position.set(Math.round(pos.x / GRID) * GRID, 0, Math.round(pos.z / GRID) * GRID);
+  sky.position.copy(pos);
+
+  // raft bob + tilt
+  const rx = raft.position.x, rz = raft.position.z, h0 = waveH(rx, rz, t);
+  raft.position.y = h0 + 0.1;
+  raft.rotation.z = Math.atan2(waveH(rx + 2, rz, t) - waveH(rx - 2, rz, t), 4);
+  raft.rotation.x = -Math.atan2(waveH(rx, rz + 2, t) - waveH(rx, rz - 2, t), 4);
+
+  // clouds drift and wrap around the viewer
+  for (const c of clouds) {
+    c.position.x += dt * 3;
+    if (c.position.x - pos.x > 1200) c.position.x -= 2400; if (c.position.x - pos.x < -1200) c.position.x += 2400;
+    if (c.position.z - pos.z > 1200) c.position.z -= 2400; if (c.position.z - pos.z < -1200) c.position.z += 2400;
+  }
+  for (const g of gulls) {
+    const d = g.userData, a = t * d.sp + d.ph;
+    g.position.set(d.cx + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 3, d.cz + Math.sin(a) * d.r);
+    g.rotation.set(0, -a, Math.sin(a * 2) * 0.15);
+    const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f;
+  }
+  if (under) {
+    for (let i = 0; i < PN; i++) {
+      for (let k = 0; k < 3; k++) {
+        let v = pp[i * 3 + k] + (k === 1 ? dt * 0.3 : 0);
+        const c = k === 0 ? pos.x : k === 1 ? pos.y : pos.z;
+        if (v - c > 30) v -= 60; else if (v - c < -30) v += 60;
+        pp[i * 3 + k] = v;
+      }
+    }
+    pGeo.attributes.position.needsUpdate = true;
+  }
+
+  renderer.render(scene, camera);
+
+  fpsN++; fpsT += dt;
+  if (fpsT > 0.5) {
+    fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0;
+    const alt = pos.y - surf;
+    $('lbl').textContent = alt >= 0 ? 'Độ cao so với mặt biển' : 'Độ sâu dưới mặt biển';
+    $('alt').textContent = (alt >= 0 ? '+' : '−') + Math.abs(alt).toFixed(1) + ' m';
+    q1.set(vel.x, vel.y, vel.z);
+    $('spd').textContent = Math.round(q1.length() * 3.6) + ' km/h · ' + fps + ' fps';
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+$('go').disabled = false; $('go').textContent = 'Ra khơi'; $('load').textContent = 'Mẹo: giữ Shift để bay nhanh, nhấn E để lặn xuống nước';
+}
+</script>
+</body>
+</html>
