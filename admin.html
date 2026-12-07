@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản trị · Ocean Survival</title>
+<link rel="icon" href="assets/logo-mark-160.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: admin console for the Ocean Survival game, plain and exact
+   IDEA: the same deep-sea glass as the game HUD, laid out as a working table
+   COLOUR and TYPE: deep sea #041a2a, glass panels, foam white #eaf8ff, aqua gradient #9af3f6 to #1478c4, coral for danger; Be Vietnam Pro
+   LAYOUT: top bar with brand and account, four stat tiles, a search row, then the player table; dialogs for add, edit, grant */
+:root{--ink:#eaf8ff;--mute:#9cc4d8;--acc:#36c6e4;--acc2:#8ff0f5;--on:#032033;--grad:linear-gradient(135deg,#9af3f6,#36c6e4 45%,#1478c4);--panel:linear-gradient(180deg,rgba(12,58,84,.82),rgba(4,26,44,.9));--line:rgba(150,225,255,.18);--bad:#ff5a4a;--ok:#5fe3a1}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 50% -10%,#0f5a80,#041a2a 60%) fixed;color:var(--ink);font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{font-weight:700;cursor:pointer;border-radius:999px;min-height:40px;padding:0 16px;border:1px solid var(--line);background:rgba(160,225,255,.06)}
+button:hover{background:rgba(160,225,255,.14)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+button[disabled]{opacity:.45;cursor:default}
+.primary{background:var(--grad);color:var(--on);border:0;font-weight:800}
+.primary:hover{filter:brightness(1.06);background:var(--grad)}
+.danger{border-color:rgba(255,90,74,.6);color:#ffb4a8}
+.danger.fill{background:linear-gradient(135deg,#ff7a59,#c8321f);color:#fff;border:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 1px 0 rgba(190,240,255,.14),0 10px 30px rgba(0,20,40,.3)}
+input,select{background:rgba(3,22,38,.6);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px;width:100%}
+label{display:grid;gap:4px;font-size:13px;font-weight:700}
+label small{font-weight:400;color:var(--mute)}
+.hidden{display:none!important}
+.mute{color:var(--mute)}
+.err{color:#ffb4a8;font-weight:700;font-size:13px;margin:0}
+.err:empty{display:none}
+/* login */
+#login{max-width:400px;margin:10vh auto 0;padding:26px;display:grid;gap:14px}
+#login img{width:150px;margin:-8px 0 -4px -8px}
+#login h1{margin:0;font-size:28px;font-weight:800}
+#login p{margin:0}
+/* app */
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;position:sticky;top:0;z-index:2;background:rgba(4,26,44,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header img{width:28px;height:32px}
+header b{font-weight:800;font-size:16px}
+header .sp{flex:1}
+header small{color:var(--mute);font-size:13px}
+header a{color:var(--ink)}
+main{max-width:1320px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{padding:14px 16px}
+.tile span{color:var(--mute);font-size:13px;display:block}
+.tile b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar input{max-width:320px}
+.bar select{max-width:190px}
+.bar .sp{flex:1}
+.tablewrap{overflow:auto;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+th{font-size:12px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.04em;position:sticky;top:0;background:#082c44}
+td.num{font-variant-numeric:tabular-nums;text-align:right}
+tr:hover td{background:rgba(160,225,255,.04)}
+.nick b{display:block;font-weight:800}
+.nick small{color:var(--mute);font-size:12px}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
+.st i{width:9px;height:9px;border-radius:50%;background:#58707e}
+.st.on i{background:var(--ok);box-shadow:0 0 0 3px rgba(95,227,161,.2)}
+.st.ban{color:#ffb4a8}.st.ban i{background:var(--bad)}
+.vit{display:grid;grid-template-columns:repeat(4,46px);gap:4px}
+.vit span{font-size:11px;color:var(--mute);display:grid;gap:2px}
+.vit em{display:block;height:5px;border-radius:3px;background:rgba(160,225,255,.12);overflow:hidden}
+.vit em i{display:block;height:100%;background:var(--grad)}
+.res{font-size:12px;color:var(--mute);white-space:normal;min-width:220px;max-width:320px}
+.res b{color:var(--ink)}
+.acts{display:flex;gap:6px}
+.acts button{min-height:34px;padding:0 12px;font-size:13px}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;background:#062338;color:var(--ink);width:min(560px,calc(100vw - 24px));box-shadow:0 30px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(2,12,22,.6);backdrop-filter:blur(3px)}
+dialog form{padding:22px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:20px;font-weight:800}
+dialog p{margin:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:0;display:grid;gap:10px}
+legend{padding:0 6px;font-size:12px;color:var(--mute);font-weight:700}
+.chk{display:flex;gap:8px;align-items:center;font-weight:700}
+.chk input{width:20px;min-height:20px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#0b3b58;border:1px solid rgba(54,198,228,.6);font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+@media(max-width:900px){.tiles{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr}header small{display:none}}
+</style>
+</head>
+<body>
+<section id="login" class="card">
+  <img src="assets/logo-full.png" alt="3DARCHTECH">
+  <h1>Quản trị Ocean Survival</h1>
+  <p class="mute">Đăng nhập bằng tài khoản quản trị viên để quản lí người chơi, tài nguyên và trạng thái hoạt động.</p>
+  <label>Email quản trị<input id="em" type="email" autocomplete="username"></label>
+  <label>Mật khẩu<input id="pw" type="password" autocomplete="current-password"></label>
+  <p class="err" id="lerr" role="alert"></p>
+  <button class="primary" id="lgo" style="min-height:48px">Đăng nhập</button>
+  <small class="mute" id="lmode"></small>
+</section>
+
+<div id="app" class="hidden">
+  <header><img src="assets/logo-mark-160.png" alt=""><b>Ocean Survival · Quản trị</b><span class="sp"></span><small id="who"></small><a href="index.html"><button>Mở game</button></a><button id="out">Đăng xuất</button></header>
+  <main>
+    <div class="tiles">
+      <div class="card tile"><span>Người chơi đã đăng kí</span><b id="t-all">0</b></div>
+      <div class="card tile"><span>Đang online</span><b id="t-on">0</b></div>
+      <div class="card tile"><span>Hoạt động 24 giờ qua</span><b id="t-day">0</b></div>
+      <div class="card tile"><span>Đang bị khoá</span><b id="t-ban">0</b></div>
+    </div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Tìm theo biệt danh" aria-label="Tìm theo biệt danh">
+      <select id="f" aria-label="Lọc"><option value="all">Tất cả</option><option value="on">Đang online</option><option value="off">Ngoại tuyến</option><option value="ban">Bị khoá</option></select>
+      <span class="sp"></span>
+      <button class="primary" id="add">+ Thêm người chơi</button>
+    </div>
+    <div class="card tablewrap">
+      <table>
+        <thead><tr><th>Biệt danh</th><th>Trạng thái</th><th>Sức khoẻ</th><th>Tài nguyên</th><th>Bè</th><th>Thống kê</th><th>Ngày tạo</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty hidden" id="empty">Chưa có người chơi nào.</div>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlg-add"><form method="dialog">
+  <h2>Thêm người chơi</h2>
+  <p class="mute">Tạo biệt danh mới kèm mã PIN 6 số để người chơi đăng nhập.</p>
+  <div class="grid2"><label>Biệt danh<input id="a-nick" maxlength="16" required></label><label>Mã PIN 6 số<input id="a-pin" inputmode="numeric" maxlength="6" required></label></div>
+  <label>Nhân vật<select id="a-char"></select></label>
+  <p class="err" id="a-err" role="alert"></p>
+  <div class="row"><button value="cancel" formnovalidate>Huỷ</button><button class="primary" id="a-ok" value="ok">Tạo người chơi</button></div>
+</form></dialog>
+
+<dialog id="dlg-edit"><form method="dialog">
+  <h2>Sửa người chơi <span id="e-title"></span></h2>
+  <div class="grid2"><label>Biệt danh<input id="e-nick" maxlength="16"></label><label>Nhân vật<select id="e-char"></select></label></div>
+  <fieldset><legend>Sức khoẻ (0 đến 100)</legend><div class="grid3" id="e-vit"></div></fieldset>
+  <fieldset><legend>Tài nguyên trong túi</legend><div class="grid3" id="e-inv"></div></fieldset>
+  <label class="chk"><input type="checkbox" id="e-ban"> Khoá tài khoản (không vào game được)</label>
+  <p class="mute" style="font-size:12px">Mã PIN không đổi được từ trang này. Nếu người chơi quên PIN, hãy xoá rồi tạo lại biệt danh.</p>
+  <p class="err" id="e-err" role="alert"></p>
+  <div class="row"><button value="cancel" formnovalidate>Huỷ</button><button class="primary" id="e-ok" value="ok">Lưu thay đổi</button></div>
+</form></dialog>
+
+<dialog id="dlg-grant"><form method="dialog">
+  <h2>Cấp tài nguyên cho <span id="g-title"></span></h2>
+  <p class="mute">Tài nguyên được cộng thêm vào túi. Người chơi đang online nhận ngay, ngoại tuyến thì nhận khi vào game.</p>
+  <div class="grid3" id="g-inv"></div>
+  <label class="chk"><input type="checkbox" id="g-heal"> Hồi đầy máu, no, nước và năng lượng</label>
+  <label>Lời nhắn (không bắt buộc)<input id="g-note" maxlength="60" placeholder="VD: Quà sự kiện"></label>
+  <p class="err" id="g-err" role="alert"></p>
+  <div class="row"><button value="cancel" formnovalidate>Huỷ</button><button class="primary" id="g-ok" value="ok">Cấp tài nguyên</button></div>
+</form></dialog>
+
+<dialog id="dlg-del"><form method="dialog">
+  <h2>Xoá người chơi <span id="d-title"></span>?</h2>
+  <p class="mute">Xoá biệt danh, toàn bộ tiến độ, túi đồ và chiếc bè của người chơi này. Không hoàn tác được. Biệt danh sẽ được giải phóng để người khác đăng kí.</p>
+  <p class="err" id="d-err" role="alert"></p>
+  <div class="row"><button value="cancel" formnovalidate>Huỷ</button><button class="danger fill" id="d-ok" value="ok">Xoá vĩnh viễn</button></div>
+</form></dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.4.0/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.4.0/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.4.0/firebase-database-compat.js"></script>
+<script src="net.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const CHARS = { nongdan: 'Nông dân', bacsi: 'Bác sĩ', kysu: 'Kỹ sư', vanphong: 'Nhân viên văn phòng', vucong: 'Vũ công', quandui: 'Anh chàng quần đùi', bikini: 'Cô nàng bikini' };
+const ITEMS = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang' };
+const INV0 = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, stairs: 30 };
+const VIT = { hp: 'Máu', food: 'No', drink: 'Nước', energy: 'Năng lượng' };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let users = {}, pres = {}, unsub = [], toastT;
+const toast = m => { $('toast').textContent = m; $('toast').style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.opacity = 0, 2600); };
+const online = uid => pres[uid] && NET.now() - (pres[uid].t || 0) < 30000;
+const ago = t => { if (!t) return 'chưa vào game'; const s = (NET.now() - t) / 1000; if (s < 60) return 'vừa xong'; if (s < 3600) return Math.floor(s / 60) + ' phút trước'; if (s < 86400) return Math.floor(s / 3600) + ' giờ trước'; return Math.floor(s / 86400) + ' ngày trước'; };
+const day = t => t ? new Date(t).toLocaleDateString('vi-VN') : '';
+for (const id of ['a-char', 'e-char']) $(id).innerHTML = Object.entries(CHARS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+$('e-vit').innerHTML = Object.entries(VIT).map(([k, n]) => `<label>${n}<input type="number" min="0" max="100" id="ev-${k}"></label>`).join('');
+$('e-inv').innerHTML = Object.entries(ITEMS).map(([k, n]) => `<label>${n}<input type="number" min="0" id="ei-${k}"></label>`).join('');
+$('g-inv').innerHTML = Object.entries(ITEMS).map(([k, n]) => `<label>${n}<input type="number" min="0" value="0" id="gi-${k}"></label>`).join('');
+$('lmode').textContent = NET.mode === 'firebase' ? 'Kết nối Firebase · chỉ email quản trị đã khai báo trong Database Rules mới đọc được dữ liệu.' : 'Chế độ ngoại tuyến (dữ liệu trên máy này). Đăng nhập thử: admin@local / admin123';
+
+async function login() {
+  const em = $('em').value.trim(), pw = $('pw').value; $('lerr').textContent = '';
+  if (!em || !pw) { $('lerr').textContent = 'Hãy nhập email và mật khẩu'; return; }
+  $('lgo').disabled = true; $('lgo').textContent = 'Đang đăng nhập…';
+  try {
+    if (NET.mode === 'local') { if (em !== 'admin@local' || pw !== 'admin123') throw new Error('Sai email hoặc mật khẩu'); }
+    else await NET.signIn(em, pw);
+    await NET.get('users');   // only the admin may read the whole list: this throws for everybody else
+    start(em);
+  } catch (e) {
+    const m = e && e.message || ''; if (NET.mode !== 'local') await NET.signOut().catch(() => {});
+    $('lerr').textContent = /permission|PERMISSION/i.test(m + (e && e.code)) ? 'Tài khoản này không có quyền quản trị' : /Sai email/.test(m) ? m : NET.errText(e).replace('Mã PIN không đúng', 'Sai email hoặc mật khẩu').replace('Biệt danh chưa được đăng kí', 'Sai email hoặc mật khẩu');
+  } finally { $('lgo').disabled = false; $('lgo').textContent = 'Đăng nhập'; }
+}
+$('lgo').addEventListener('click', login); $('pw').addEventListener('keydown', e => e.key === 'Enter' && login());
+function start(em) {
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('who').textContent = em;
+  unsub.push(NET.on('users', v => { users = v || {}; render(); }), NET.on('presence', v => { pres = v || {}; render(); }));
+  setInterval(render, 15000);
+}
+$('out').addEventListener('click', async () => { unsub.forEach(f => f()); await NET.signOut(); location.reload(); });
+$('q').addEventListener('input', render); $('f').addEventListener('change', render);
+
+function render() {
+  const q = NET.nickKey($('q').value), f = $('f').value, list = Object.entries(users).filter(([, u]) => u && u.nick);
+  $('t-all').textContent = list.length; $('t-on').textContent = list.filter(([id]) => online(id)).length;
+  $('t-day').textContent = list.filter(([id, u]) => online(id) || NET.now() - (u.lastSeen || 0) < 86400e3).length; $('t-ban').textContent = list.filter(([, u]) => u.banned).length;
+  const rows = list.filter(([id, u]) => (!q || (u.key || '').includes(q)) && (f === 'all' || (f === 'on' && online(id)) || (f === 'off' && !online(id)) || (f === 'ban' && u.banned)))
+    .sort((a, b) => (online(b[0]) - online(a[0])) || ((b[1].lastSeen || 0) - (a[1].lastSeen || 0)));
+  $('empty').classList.toggle('hidden', rows.length > 0); $('empty').textContent = list.length ? 'Không có người chơi khớp bộ lọc.' : 'Chưa có người chơi nào.';
+  $('rows').innerHTML = rows.map(([id, u]) => {
+    const on = online(id), p = pres[id], v = u.vit || {}, inv = Object.assign({}, INV0, u.inv || {}), st = u.stats || {}, r = u.raft || {};
+    const where = on && p ? (p.f & 16 ? 'Đang chờ hồi sinh' : p.f & 2 ? 'Đang ngủ' : p.f & 4 ? 'Đang chèo thuyền' : p.f & 1 ? 'Đang bơi' : 'Đang chơi') : 'Ngoại tuyến · ' + ago(u.lastSeen);
+    const vit = Object.keys(VIT).map(k => { const x = on && k === 'hp' && p ? p.hp : Math.round(v[k] ?? 100); return `<span title="${VIT[k]} ${x}">${VIT[k].slice(0, 4)} ${x}<em><i style="width:${Math.max(0, Math.min(100, x))}%"></i></em></span>`; }).join('');
+    const res = Object.entries(ITEMS).map(([k, n]) => `${n} <b>${inv[k] ?? 0}</b>`).join(' · ');
+    return `<tr><td class="nick"><b>${esc(u.nick)}</b><small>${esc(CHARS[u.char] || 'Chưa chọn nhân vật')}</small></td>
+      <td><span class="st ${u.banned ? 'ban' : on ? 'on' : ''}"><i></i>${u.banned ? 'Bị khoá' : esc(where)}</span></td>
+      <td><div class="vit">${vit}</div></td><td class="res">${res} · Chai nước <b>${u.bottle ?? 5}/10</b></td>
+      <td class="num">${(r.cells || []).length} ô<br><small class="mute">${Object.keys(r.pieces || {}).length} món xây</small></td>
+      <td class="num">${st.kills || 0} cá mập<br><small class="mute">${st.deaths || 0} lần chết</small></td>
+      <td>${day(u.created)}</td>
+      <td><div class="acts"><button data-g="${id}">Cấp</button><button data-e="${id}">Sửa</button><button class="danger" data-d="${id}">Xoá</button></div></td></tr>`;
+  }).join('');
+  $('rows').querySelectorAll('[data-g]').forEach(b => b.onclick = () => openGrant(b.dataset.g));
+  $('rows').querySelectorAll('[data-e]').forEach(b => b.onclick = () => openEdit(b.dataset.e));
+  $('rows').querySelectorAll('[data-d]').forEach(b => b.onclick = () => openDel(b.dataset.d));
+}
+
+// add
+$('add').addEventListener('click', () => { $('a-nick').value = ''; $('a-pin').value = ''; $('a-err').textContent = ''; $('dlg-add').showModal(); });
+$('a-ok').addEventListener('click', async e => { e.preventDefault(); $('a-err').textContent = '';
+  try { $('a-ok').disabled = true; await NET.adminCreateUser($('a-nick').value, $('a-pin').value, { char: $('a-char').value }); $('dlg-add').close(); toast('Đã tạo người chơi ' + $('a-nick').value.trim()); }
+  catch (er) { $('a-err').textContent = er.message || NET.errText(er); } finally { $('a-ok').disabled = false; } });
+// edit
+let cur = null;
+function openEdit(id) { cur = id; const u = users[id], v = u.vit || {}, inv = Object.assign({}, INV0, u.inv || {});
+  $('e-title').textContent = u.nick; $('e-nick').value = u.nick; $('e-char').value = CHARS[u.char] ? u.char : 'nongdan'; $('e-ban').checked = !!u.banned; $('e-err').textContent = '';
+  for (const k in VIT) $('ev-' + k).value = Math.round(v[k] ?? 100); for (const k in ITEMS) $('ei-' + k).value = inv[k] ?? 0; $('dlg-edit').showModal(); }
+$('e-ok').addEventListener('click', async e => { e.preventDefault(); const u = users[cur]; if (!u) return; $('e-err').textContent = '';
+  try { $('e-ok').disabled = true;
+    const inv = {}; for (const k in ITEMS) inv[k] = Math.max(0, Math.floor(+$('ei-' + k).value || 0));
+    const vit = Object.assign({}, u.vit || {}); for (const k in VIT) vit[k] = Math.max(0, Math.min(100, +$('ev-' + k).value || 0));
+    if ($('e-nick').value.trim() !== u.nick) await NET.adminRename(cur, u.key, $('e-nick').value);
+    if (online(cur) && !$('e-ban').checked) { // online: the game applies it and saves, so its next autosave cannot undo the edit
+      await NET.push('inbox/' + cur, { t: 'set', inv, vit, char: $('e-char').value, from: 'admin', nick: 'Quản trị viên', at: NET.now() });
+      await NET.update('users/' + cur, { banned: false }); }
+    else await NET.update('users/' + cur, { char: $('e-char').value, inv, vit, banned: $('e-ban').checked, adminRev: NET.now() });
+    if ($('e-ban').checked) await NET.remove('presence/' + cur);
+    $('dlg-edit').close(); toast('Đã lưu ' + $('e-nick').value.trim());
+  } catch (er) { $('e-err').textContent = er.message || NET.errText(er); } finally { $('e-ok').disabled = false; } });
+// grant
+function openGrant(id) { cur = id; $('g-title').textContent = users[id].nick; for (const k in ITEMS) $('gi-' + k).value = 0; $('g-heal').checked = false; $('g-note').value = ''; $('g-err').textContent = ''; $('dlg-grant').showModal(); }
+$('g-ok').addEventListener('click', async e => { e.preventDefault(); const u = users[cur]; if (!u) return;
+  const items = {}; for (const k in ITEMS) { const n = Math.floor(+$('gi-' + k).value || 0); if (n > 0) items[k] = n; }
+  if (!Object.keys(items).length && !$('g-heal').checked) { $('g-err').textContent = 'Hãy nhập số lượng ít nhất một món'; return; }
+  try { $('g-ok').disabled = true;
+    const msg = { t: 'grant', items, from: 'admin', nick: 'Quản trị viên', at: NET.now() }; if ($('g-note').value.trim()) msg.note = $('g-note').value.trim(); if ($('g-heal').checked) msg.vit = { hp: 100, food: 100, drink: 100, energy: 100 };
+    if (online(cur)) await NET.push('inbox/' + cur, msg);
+    else { // offline: add straight to the saved bag
+      const inv = Object.assign({}, INV0, u.inv || {}); for (const k in items) inv[k] = (inv[k] || 0) + items[k];
+      const upd = { inv, adminRev: NET.now() }; if (msg.vit) upd.vit = Object.assign({}, u.vit || {}, msg.vit); await NET.update('users/' + cur, upd); }
+    $('dlg-grant').close(); toast('Đã cấp tài nguyên cho ' + u.nick);
+  } catch (er) { $('g-err').textContent = er.message || NET.errText(er); } finally { $('g-ok').disabled = false; } });
+// delete
+function openDel(id) { cur = id; $('d-title').textContent = users[id].nick; $('d-err').textContent = ''; $('dlg-del').showModal(); }
+$('d-ok').addEventListener('click', async e => { e.preventDefault(); const u = users[cur]; if (!u) return;
+  try { $('d-ok').disabled = true; await NET.adminDeleteUser(cur, u.key); $('dlg-del').close(); toast('Đã xoá ' + u.nick); }
+  catch (er) { $('d-err').textContent = er.message || NET.errText(er); } finally { $('d-ok').disabled = false; } });
+// already signed in as admin (Firebase keeps the session)
+NET.ready.then(async () => { if (NET.mode === 'firebase' && NET.uid()) { try { await NET.get('users'); start(NET.email()); } catch (e) { } } });
+}
+</script>
+</body>
+</html>

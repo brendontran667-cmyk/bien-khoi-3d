@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "nicks": {
+      ".read": true,
+      "$k": { ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || auth.token.email === 'ADMIN_EMAIL')" }
+    },
+    "users": {
+      ".read": "auth != null && auth.token.email === 'ADMIN_EMAIL'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.token.email === 'ADMIN_EMAIL' || (auth.uid === $uid && newData.exists() && root.child('nicks/' + newData.child('key').val() + '/uid').val() === auth.uid && data.child('banned').val() !== true && newData.child('banned').val() === data.child('banned').val()))"
+      }
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": { ".write": "auth != null && (auth.token.email === 'ADMIN_EMAIL' || (auth.uid === $uid && root.child('users/' + $uid + '/banned').val() !== true))" }
+    },
+    "rafts": {
+      ".read": "auth != null",
+      "$uid": { ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'ADMIN_EMAIL')" }
+    },
+    "world": { ".read": "auth != null", ".write": "auth != null" },
+    "inbox": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'ADMIN_EMAIL')",
+        "$m": { ".write": "auth != null && !data.exists()" }
+      }
+    }
+  }
+}

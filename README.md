@@ -1,9 +1,25 @@
 # Ocean Survival · 3DARCHTECH
 
-Game sinh tồn 3D góc nhìn thứ ba trên trình duyệt (Three.js, phong cách low‑poly). Một file `index.html`, không cần build.
+Game sinh tồn 3D nhiều người chơi, góc nhìn thứ ba trên trình duyệt (Three.js + Firebase). Không cần build: `index.html` (game), `admin.html` (trang quản trị), `net.js` (kết nối máy chủ).
+
+## Vào game
+1. **Biệt danh + mã PIN 6 số**: người mới đăng kí biệt danh (biệt danh đã có người dùng thì không đăng kí được), người cũ đăng nhập lại bằng biệt danh + PIN. Chọn một trong 7 nhân vật.
+2. **Chọn vị trí spawn** trên bản đồ: chạm vào vùng biển để thả bè (không được trên đảo hay sát bè người khác). Người chơi cũ thấy bè cũ của mình và có thể giữ nguyên hoặc kéo bè tới chỗ mới.
+3. **Chơi**: mọi người cùng một vùng biển, thấy nhau (có tên trên đầu), thấy bè, thuyền, cá mập của nhau. Cây bị chặt, dừa bị hái, heo rừng bị săn, ngày đêm và thời tiết giống nhau với mọi người. Có thể sang bè của bạn bè, đâm cá mập của họ (thịt về tay người hạ).
+4. Nút **Đồ đạc** (phím I): bỏ bớt đồ vào thùng nổi (ai cũng nhặt được trong 30 phút) hoặc tặng cho người chơi đứng gần (10 m).
+5. Tiến độ (túi đồ, chỉ số, bè, nhà, thống kê) tự lưu theo biệt danh mỗi 8 giây và khi thoát. Nút **Thoát** lưu rồi đăng xuất.
+
+## Trang quản trị (`admin.html`)
+Đăng nhập bằng email quản trị viên (khai báo trong Database Rules). Xem danh sách người chơi, trạng thái online, sức khoẻ, tài nguyên, bè; **thêm** người chơi (biệt danh + PIN), **sửa** (tên, nhân vật, chỉ số, túi đồ, khoá tài khoản), **cấp tài nguyên**, **xoá** người chơi.
+
+## Cài đặt Firebase (một lần)
+1. Authentication → Sign-in method → bật **Email/Password**; tạo sẵn tài khoản quản trị viên ở tab Users.
+2. Realtime Database → Rules → dán `database.rules.json`, thay `ADMIN_EMAIL` bằng email quản trị viên, Publish.
+3. Authentication → Settings → Authorized domains: thêm `brendontran667-cmyk.github.io`.
+Không tải được Firebase thì game tự chuyển sang chế độ ngoại tuyến (lưu trên máy, chơi chung giữa các tab); thêm `?local=1` để thử.
 
 ## Cách chơi
-1. Chọn một trong 7 nhân vật (Nông dân, Bác sĩ, Kỹ sư, Nhân viên văn phòng, Vũ công lấy từ dự án Smart Cam; thêm Anh chàng quần đùi và Cô nàng bikini) rồi bấm **Xác nhận nhân vật**.
+1. Bạn đứng trên bè của mình giữa biển.
 2. Bạn đứng trên một chiếc bè giữa biển. **Nhấp** vào vị trí bất kỳ trên bè hoặc mặt nước, nhân vật sẽ tự đi hoặc bơi tới đó.
 3. Rời khỏi bè thì nhân vật chuyển sang bơi; leo lại lên bè thì đi bộ.
 4. Mỗi nhân vật có 100 máu. Dưới nước có 3 đến 5 con cá mập; ở dưới nước quá 5 giây chúng đánh hơi thấy và lao tới, mỗi nhát cắn mất 10 máu. Lên bè để an toàn và hồi máu dần.

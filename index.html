@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Ocean Survival · 3DARCHTECH</title>
 <link rel="icon" href="assets/logo-mark-160.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -135,6 +135,34 @@ button[disabled]{opacity:.4;cursor:default}
 #dead b{display:block;font-size:72px;line-height:1.1;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#0f5a80,#041a2a 70%);color:var(--mute);font-size:14px;z-index:5;text-align:center}
 #load img{width:min(320px,70vw);display:block;margin:0 auto 10px}
+.field{display:grid;gap:4px;font-size:13px;font-weight:700}
+.field input,.field select,#bag select,#bag input{font:600 16px "Be Vietnam Pro",sans-serif;color:var(--ink);background:rgba(3,22,38,.6);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:0 14px;width:100%}
+.field input:focus,#bag input:focus,#bag select:focus{outline:3px solid var(--acc2);outline-offset:1px}
+.field small{font-weight:400;color:var(--mute);font-size:12px}
+#pin,#pin2{letter-spacing:.5em;font-variant-numeric:tabular-nums}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:rgba(3,22,38,.55);border:1px solid var(--line)}
+.tabs button{border:0;background:none;min-height:38px}
+.tabs button[aria-selected=true]{background:var(--grad);color:var(--on)}
+.err{color:#ffb4a8!important;font-size:13px;font-weight:700;min-height:0}
+.err:empty{display:none}
+.steps{display:flex;gap:6px;font-size:12px;color:var(--mute);font-weight:700}
+.steps span{flex:1;padding:6px 8px;border-radius:10px;border:1px solid var(--line);text-align:center}
+.steps span.on{border-color:var(--acc);color:var(--ink);background:rgba(54,198,228,.16)}
+#spmap{width:100%;aspect-ratio:1;border-radius:14px;display:block;cursor:crosshair;touch-action:none;border:1px solid var(--line)}
+#sp-info{font-size:13px}
+#pick .row2{display:grid;grid-template-columns:auto 1fr;gap:8px}
+#pick .row2 button{min-height:52px}
+#resume{width:100%;min-height:48px}
+#netmode{display:block}
+#zoom{left:14px;bottom:214px;padding:4px;display:grid;gap:4px;border-radius:999px}
+#zoom button{width:40px;height:40px;min-height:0;padding:0;font-size:22px;line-height:1;border-radius:50%}
+#online{font-size:12px;color:var(--mute)}
+.bi{display:grid;grid-template-columns:34px 1fr 70px auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.bi svg{width:32px;height:32px}.bi b{display:block;font-size:14px}.bi small{color:var(--mute);font-size:12px}
+#bag input[type=number]{min-height:38px;padding:0 6px;text-align:center;font-size:15px}
+.bi .btns{display:flex;gap:4px}.bi .btns button{min-height:38px;padding:0 10px;font-size:13px}
+#bag .to{display:grid;gap:4px;font-size:13px;font-weight:700;margin-bottom:6px}
+.fb.pick button{background:var(--grad);color:var(--on);border:0}
 @media(max-width:1180px){#inv small{display:none}#inv{left:264px;transform:none;right:200px;align-items:flex-start}#inv .slots{flex-wrap:wrap}}
 @media(max-width:860px){
   #pick{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:64vh;padding:16px;gap:10px}
@@ -154,6 +182,10 @@ button[disabled]{opacity:.4;cursor:default}
   #act{right:8px;bottom:200px;width:auto}
   #act button{width:50px;height:50px;padding:0;justify-content:center;border-radius:50%}
   #act button span{display:none}
+  #zoom{left:8px;bottom:206px}
+  #pick.wide{top:8px;max-height:none}
+  #pick.wide #spmap{max-height:52vh;width:auto;margin:0 auto}
+  .bi{grid-template-columns:30px 1fr 56px;}.bi .btns{grid-column:1/-1;justify-content:flex-end}
 }
 </style>
 </head>
@@ -162,30 +194,39 @@ button[disabled]{opacity:.4;cursor:default}
 <div id="vig"></div><div id="flash"></div>
 <div id="load"><div><img src="assets/logo-full.png" alt="3DARCHTECH"><svg class="wave" style="width:200px;margin:0 auto 8px" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7Q7.5 1 15 7T30 7T45 7T60 7T75 7T90 7T105 7T120 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Đang tải đại dương 3D…</div></div>
 
-<div class="card hidden" id="brand"><img src="assets/logo-mark-160.png" alt=""><div><b>Ocean Survival</b><small id="who">Nông dân</small></div><button id="swap">Đổi nhân vật</button></div>
+<div class="card hidden" id="brand"><img src="assets/logo-mark-160.png" alt=""><div><b id="me-nick">Ocean Survival</b><small id="who">Nông dân</small></div><button id="swap" title="Lưu tiến độ và thoát">Thoát</button></div>
 <div class="card hidden" id="status"><b id="st-t">Trên bè · An toàn</b><span id="st-s">Nhấp vào mặt nước để bơi</span><div class="bar"><i id="bar-i"></i></div></div>
 <div class="card" id="toast"></div>
 <div class="card hidden" id="wx" aria-live="polite"><span id="wx-i"></span><div><b id="wx-n">Nắng</b><small id="wx-s">07:00 · Ban ngày</small></div></div>
-<div class="card hidden" id="stats"><span>Thời gian sống</span><b id="s-live">0:00</b><span>Kỷ lục</span><b id="s-best">0:00</b><span>Số lần chết</span><b id="s-dead">0</b><span>Cá mập đã hạ</span><b id="s-kill">0</b></div>
+<div class="card hidden" id="stats"><span>Thời gian sống</span><b id="s-live">0:00</b><span>Kỷ lục</span><b id="s-best">0:00</b><span>Số lần chết</span><b id="s-dead">0</b><span>Cá mập đã hạ</span><b id="s-kill">0</b><span>Đang online</span><b id="s-on">1</b></div>
 <div class="card hidden" id="vit"></div>
 <div class="card hidden" id="inv"><div class="slots" id="slots"></div><small id="inv-t">Bấm vào đồ trong túi để dùng. Nút Tấn công, Chặt cây hiện ngay trên mục tiêu.</small></div>
 <div class="card hidden" id="act">
   <button id="act-craft" title="Chế tạo (phím C)"></button>
   <button id="act-build" title="Xây dựng (phím B)" aria-pressed="false"></button>
   <button id="act-sleep" title="Ngủ (phím Z)" aria-pressed="false"></button>
+  <button id="act-bag" title="Đồ đạc: bỏ bớt hoặc tặng (phím I)"></button>
 </div>
+<div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button></div>
 <div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ"></canvas></div>
 <div class="fb atk hidden" id="fb-atk"><div class="tag"><span id="fb-atk-n">Cá mập</span><div class="bar"><i id="fb-atk-i"></i></div></div><button id="fb-atk-b"></button></div>
 <div class="fb hidden" id="fb-chop"><button id="fb-chop-b"></button></div>
 <div class="fb hidden" id="fb-coco"><button id="fb-coco-b"></button></div>
 <div class="fb hidden" id="fb-water"><button id="fb-water-b"></button></div>
+<div class="fb pick hidden" id="fb-pick"><button id="fb-pick-b"></button></div>
 <div class="card hidden" id="dead"><h2 id="dead-h">Bạn đã hết máu!</h2><p>Hồi sinh trên bè sau</p><b id="dead-n">10</b></div>
 <div class="card hidden" id="warn" role="alertdialog" aria-labelledby="warn-h"><span id="warn-i"></span><h3 id="warn-h"></h3><p id="warn-p"></p><button id="warn-ok">Đã hiểu</button></div>
-<div id="sleepov" class="hidden"><div class="card"><b>Đang ngủ… Zzz</b><span id="sl-s">Năng lượng 40% · thời gian trôi nhanh hơn</span><button class="primary" id="sl-wake" style="min-height:44px;font-size:15px">Thức dậy</button></div></div>
+<div id="sleepov" class="hidden"><div class="card"><b>Đang ngủ… Zzz</b><span id="sl-s">Năng lượng 40% · hồi sức nhanh hơn</span><button class="primary" id="sl-wake" style="min-height:44px;font-size:15px">Thức dậy</button></div></div>
 <div class="card panel hidden" id="craft" role="dialog" aria-label="Chế tạo">
   <button class="x" data-close="craft" aria-label="Đóng">✕</button>
   <h2>Chế tạo</h2><p>Đang có <b id="cr-w">0</b> gỗ, <b id="cr-m">0</b> thịt sống, <b id="cr-t">0</b> đuốc.</p>
   <div id="rlist"></div>
+</div>
+<div class="card panel hidden" id="bag" role="dialog" aria-label="Đồ đạc">
+  <button class="x" data-close="bag" aria-label="Đóng">✕</button>
+  <h2>Đồ đạc</h2><p>Bỏ bớt đồ xuống chỗ bạn đứng (ai cũng nhặt được trong 30 phút) hoặc tặng cho người chơi ở gần.</p>
+  <label class="to">Tặng cho<select id="bag-to"></select></label>
+  <div id="blist"></div>
 </div>
 <div class="card panel hidden" id="buildp" role="dialog" aria-label="Xây dựng">
   <button class="x" data-close="buildp" aria-label="Đóng">✕</button>
@@ -194,21 +235,41 @@ button[disabled]{opacity:.4;cursor:default}
   <button id="b-exit" style="margin-top:12px;width:100%">Thoát chế độ xây</button>
 </div>
 
-<div class="card hidden" id="pick" role="dialog" aria-label="Chọn nhân vật">
+<div class="card hidden" id="pick" role="dialog" aria-label="Vào game">
   <img class="logo" src="assets/logo-full.png" alt="3DARCHTECH">
   <h1>Ocean Survival</h1><svg class="wave" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7Q7.5 1 15 7T30 7T45 7T60 7T75 7T90 7T105 7T120 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-  <p>Bạn tỉnh dậy trên một chiếc bè giữa biển khơi với dao, rìu, chai nước, thuyền nhỏ và vật liệu để dựng nhà.</p>
-  <ul id="rules">
-    <li>Nhấp để đi, bơi hoặc chèo thuyền. Nút Tấn công, Chặt cây hiện ngay trên mục tiêu.</li>
-    <li>Giữ đủ máu, no, nước, năng lượng và thân nhiệt. Ngủ khoảng 1/3 thời gian trong ngày.</li>
-    <li>Thịt cá mập và heo rừng nướng bằng đuốc. Nước lấy từ mưa, trái dừa và suối trên đảo.</li>
-    <li>Nắng gắt dễ sốc nhiệt, ngâm nước ban đêm dễ hạ thân nhiệt. Hãy dựng nhà có mái che.</li>
-  </ul>
-  <h2>Chọn nhân vật</h2>
-  <div id="chars" role="radiogroup" aria-label="Nhân vật"></div>
-  <div class="foot"><button class="primary" id="go">Xác nhận nhân vật</button><small>Nhân vật từ dự án Smart Cam · 3DARCHTECH</small></div>
+  <div class="steps" aria-hidden="true"><span id="st1" class="on">1 · Biệt danh</span><span id="st2">2 · Vị trí spawn</span><span id="st3">3 · Chơi</span></div>
+  <div id="step1" style="display:grid;gap:12px">
+    <p>Cùng bạn bè sinh tồn giữa biển khơi: mỗi người một chiếc bè, cùng chặt cây, săn cá mập, tặng đồ cho nhau và xây nhà trên bè.</p>
+    <button id="resume" class="hidden"></button>
+    <div class="tabs" role="tablist"><button id="tab-reg" role="tab" aria-selected="true">Người chơi mới</button><button id="tab-log" role="tab" aria-selected="false">Đã có biệt danh</button></div>
+    <label class="field">Biệt danh<input id="nick" maxlength="16" autocomplete="username" placeholder="VD: Thuyền Trưởng" spellcheck="false"><small id="nick-h">3 đến 16 kí tự. Biệt danh đã có người dùng thì không đăng kí lại được.</small></label>
+    <label class="field">Mã PIN 6 số<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="••••••"></label>
+    <label class="field" id="pin2-w">Nhập lại mã PIN<input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
+    <ul id="rules">
+      <li>Nhấp để đi, bơi hoặc chèo thuyền. Nút Tấn công, Chặt cây hiện ngay trên mục tiêu.</li>
+      <li>Giữ đủ máu, no, nước, năng lượng và thân nhiệt. Ngủ khoảng 1/3 thời gian trong ngày.</li>
+      <li>Tiến độ (đồ đạc, bè, nhà) được lưu theo biệt danh. Bấm Đồ đạc để bỏ bớt hoặc tặng bạn bè.</li>
+    </ul>
+    <h2>Chọn nhân vật</h2>
+    <div id="chars" role="radiogroup" aria-label="Nhân vật"></div>
+    <p class="err" id="f-err" role="alert"></p>
+    <div class="foot"><button class="primary" id="go">Tiếp tục</button><small id="netmode">Nhân vật từ dự án Smart Cam · 3DARCHTECH</small></div>
+  </div>
+  <div id="step2" class="hidden" style="display:grid;gap:10px">
+    <h2 style="font-size:18px">Chọn vị trí thả bè</h2>
+    <p id="sp-help">Chạm vào vùng biển trên bản đồ để chọn chỗ bè của bạn. Không chọn được trên đảo hoặc quá sát bè người khác.</p>
+    <canvas id="spmap" width="640" height="640" aria-label="Bản đồ chọn vị trí spawn"></canvas>
+    <p id="sp-info" aria-live="polite"></p>
+    <p class="err" id="sp-err" role="alert"></p>
+    <div class="row2"><button id="sp-back">Quay lại</button><button class="primary" id="sp-go" disabled>Bắt đầu chơi</button></div>
+  </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.4.0/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.4.0/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@13.4.0/firebase-database-compat.js"></script>
+<script src="net.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
 <script>
 {
@@ -252,10 +313,13 @@ const ICON = {
   clear: '<svg viewBox="0 0 40 40"><path d="M24 6a14 14 0 1 0 10 22A12 12 0 0 1 24 6z" fill="#e8ecf5"/><circle cx="30" cy="10" r="1.4" fill="#fff"/><circle cx="35" cy="18" r="1" fill="#fff"/></svg>',
   cloudy: '<svg viewBox="0 0 40 40"><circle cx="14" cy="13" r="6" fill="#ffc94a"/><path d="M11 31h19a6 6 0 0 0 0-12 8 8 0 0 0-15-1 6.5 6.5 0 0 0-4 13z" fill="#e8edf2"/></svg>',
   rain: '<svg viewBox="0 0 40 40"><path d="M10 24h19a6 6 0 0 0 0-12 8 8 0 0 0-15-1 6.5 6.5 0 0 0-4 13z" fill="#b8c4cf"/><g stroke="#7fc4ff" stroke-width="2.2" stroke-linecap="round"><path d="M13 28l-2 5M20 28l-2 5M27 28l-2 5"/></g></svg>',
+  bag: '<svg viewBox="0 0 24 24"><path d="M5 9h14l-1.2 11H6.2z" fill="#c79358" stroke="#2a1206" stroke-width="1"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#8ff0f5" stroke-width="2"/><path d="M8 13h8" stroke="#2a1206" stroke-width="1.2"/></svg>',
+  crate: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="1.5" fill="#c79358" stroke="#2a1206"/><path d="M4 11h16M10 7v12" stroke="#2a1206" stroke-width="1.1"/></svg>',
   storm: '<svg viewBox="0 0 40 40"><path d="M10 22h19a6 6 0 0 0 0-12 8 8 0 0 0-15-1 6.5 6.5 0 0 0-4 13z" fill="#7d8894"/><path d="M21 21l-5 8h5l-3 8 9-11h-5l3-5z" fill="#ffd54a"/><g stroke="#7fc4ff" stroke-width="2" stroke-linecap="round"><path d="M11 26l-2 5M30 26l-2 5"/></g></svg>'
 };
 $('act-craft').innerHTML = ICON.craft + '<span>Chế tạo</span>'; $('act-build').innerHTML = ICON.hammer.replace('viewBox="0 0 40 40"', 'viewBox="0 0 40 40" width="20" height="20"') + '<span>Xây dựng</span>';
-$('act-sleep').innerHTML = ICON.sleep + '<span id="act-sleep-t">Ngủ</span>';
+$('act-sleep').innerHTML = ICON.sleep + '<span id="act-sleep-t">Ngủ</span>'; $('act-bag').innerHTML = ICON.bag + '<span>Đồ đạc</span>';
+$('fb-pick-b').innerHTML = ICON.crate + '<span id="fb-pick-t">Nhặt đồ</span>';
 $('fb-atk-b').innerHTML = ICON.knife.replace('<svg ', '<svg width="20" height="20" ') + '<span id="fb-atk-t">Tấn công</span>';
 $('fb-chop-b').innerHTML = ICON.axe.replace('<svg ', '<svg width="20" height="20" ') + 'Chặt cây';
 $('fb-coco-b').innerHTML = ICON.coco + 'Hái dừa'; $('fb-water-b').innerHTML = ICON.drop + 'Lấy nước suối';
@@ -610,7 +674,9 @@ rain.frustumCulled = false; rain.userData.noUW = 1; scene.add(rain);
 const TS = 2.6, WH = 2.5, ROOF = 2.66, cells = new Map(), raft = new T.Group(), deck = new T.Group(), ghosts = new T.Group();
 raft.add(deck, ghosts); scene.add(raft);
 const ck = (i, j) => i + ',' + j, cellOf = v => Math.floor(v / TS);
-const occ = (x, z) => cells.has(ck(cellOf(x), cellOf(z)));
+const RV = []; // raft views: { ox, oz, cells, pieces, raft, deck, rails, walk, rS }
+function viewAt(x, z) { for (const v of RV) if (v.cells.has(ck(cellOf(x - v.ox), cellOf(z - v.oz)))) return v; return null; }
+const occ = (x, z) => !!viewAt(x, z);
 const barkTex = canTex((g, n) => { g.fillStyle = '#b48552'; g.fillRect(0, 0, n, n);
   for (let k = 0; k < 140; k++) { const x = Math.random() * n; g.fillStyle = `rgba(${60 + Math.random() * 40},${35 + Math.random() * 25},15,${0.15 + Math.random() * 0.35})`; g.fillRect(x, 0, 1 + Math.random() * 3, n); }
   for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(255,230,190,.12)'; g.fillRect(Math.random() * n, 0, 1, n); } }, 128);
@@ -619,14 +685,14 @@ const ghostM = new T.MeshBasicMaterial({ color: 0x3fd2ea, transparent: true, opa
 const plankM = new T.MeshLambertMaterial({ map: plankTex }), deckM = new T.MeshLambertMaterial({ map: plankTex, color: 0xe8cfa8 }), darkWood = flat('#5a3a22'), roofM = new T.MeshLambertMaterial({ map: plankTex, color: 0xffb08a });
 const PIECES = new Map(), walkables = [];
 let buildType = null, stairDir = 0;
-function addTile(i, j) {
+function addTile(i, j, v = ME) {
   const g = new T.Group(), rot = (i + j) & 1;
   for (let k = 0; k < 4; k++) { const lg = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, TS + 0.12, 14), k & 1 ? logM : logM2); lg.rotation.z = PI / 2; lg.position.set(0, 0, (k - 1.5) * 0.65); g.add(lg); }
   for (const s of [-1, 1]) { const b = new T.Mesh(new T.BoxGeometry(0.22, 0.12, TS - 0.1), beamM); b.position.set(s * (TS / 2 - 0.35), 0.3, 0); g.add(b);
     const r = new T.Mesh(new T.TorusGeometry(0.33, 0.045, 4, 8), ropeM); r.position.set(s * (TS / 2 - 0.35), 0.02, 0); r.rotation.y = PI / 2; g.add(r); }
   const dk = new T.Mesh(new T.BoxGeometry(TS - 0.04, 0.07, TS - 0.04), deckM); dk.position.y = 0.3; g.add(dk);
   g.rotation.y = rot ? PI / 2 : 0; g.position.set((i + 0.5) * TS, 0, (j + 0.5) * TS);
-  deck.add(g); cells.set(ck(i, j), g); rebuildRails(); patchAll(); rebuildGhosts();
+  v.deck.add(g); v.cells.set(ck(i, j), g); rebuildRails(v); patchAll(); if (v === ME) { rebuildGhosts(); raftChanged(); }
 }
 const box = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
 function makeEdge(type) {
@@ -640,21 +706,24 @@ function makeEdge(type) {
     const hinge = new T.Group(); hinge.position.set(-0.5, 0, 0); hinge.rotation.y = -1.15; const leaf = box(1.0, WH - 0.5, 0.06, darkWood, 0.5, (WH - 0.5) / 2, 0); hinge.add(leaf, box(0.06, 0.06, 0.1, flat('#e3b173'), 0.85, 1.0, 0.05)); g.add(hinge); }
   return g;
 }
-function placePiece(key, type, dir) {
+function placePiece(key, type, dir, v = ME) {
   let m;
   const [k, a, b] = key.split(':'); const i = +a, j = +b;
   if (k === 'h' || k === 'v') { m = makeEdge(type); m.position.set(k === 'h' ? (i + 0.5) * TS : i * TS, 0.3, k === 'h' ? j * TS : (j + 0.5) * TS); m.rotation.y = k === 'h' ? 0 : PI / 2; }
-  if (k === 'r') { m = new T.Group(); const slab = box(TS + 0.12, 0.16, TS + 0.12, roofM, 0, 0, 0); slab.userData.walk = 1; m.add(slab, box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, TS / 2 + 0.02), box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, -TS / 2 - 0.02)); m.position.set((i + 0.5) * TS, 0.3 + ROOF - 0.08, (j + 0.5) * TS); walkables.push(slab);
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ci = i + (sx > 0 ? 1 : 0), cj = j + (sz > 0 ? 1 : 0), pk = 'p:' + ci + ':' + cj; if (!PIECES.has(pk)) { const post = box(0.16, ROOF, 0.16, darkWood, ci * TS, 0.3 + ROOF / 2, cj * TS); deck.add(post); PIECES.set(pk, { type: 'post', m: post }); } } }
-  if (k === 's') { m = new T.Group(); for (let s = 0; s < 8; s++) { const top = (s + 1) * ROOF / 8, st = box(1.15, top, TS / 8 + 0.01, plankM, 0, top / 2, -TS / 2 + (s + 0.5) * TS / 8); st.userData.walk = 1; m.add(st); walkables.push(st); }
+  if (k === 'r') { m = new T.Group(); const slab = box(TS + 0.12, 0.16, TS + 0.12, roofM, 0, 0, 0); slab.userData.walk = 1; m.add(slab, box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, TS / 2 + 0.02), box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, -TS / 2 - 0.02)); m.position.set((i + 0.5) * TS, 0.3 + ROOF - 0.08, (j + 0.5) * TS); v.walk.push(slab);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ci = i + (sx > 0 ? 1 : 0), cj = j + (sz > 0 ? 1 : 0), pk = 'p:' + ci + ':' + cj; if (!v.pieces.has(pk)) { const post = box(0.16, ROOF, 0.16, darkWood, ci * TS, 0.3 + ROOF / 2, cj * TS); v.deck.add(post); v.pieces.set(pk, { type: 'post', m: post, v }); } } }
+  if (k === 's') { m = new T.Group(); for (let s = 0; s < 8; s++) { const top = (s + 1) * ROOF / 8, st = box(1.15, top, TS / 8 + 0.01, plankM, 0, top / 2, -TS / 2 + (s + 0.5) * TS / 8); st.userData.walk = 1; m.add(st); v.walk.push(st); }
     for (const sx of [-1, 1]) { const str = box(0.08, 0.2, Math.hypot(TS, ROOF), darkWood, sx * 0.62, ROOF / 2, 0); str.rotation.x = -Math.atan2(ROOF, TS); m.add(str); }
     m.position.set((i + 0.5) * TS, 0.3, (j + 0.5) * TS); m.rotation.y = dir * PI / 2; }
-  deck.add(m); PIECES.set(key, { type, m, dir, sx: Math.sin(dir * PI / 2), sz: Math.cos(dir * PI / 2) }); if (k === 'h' || k === 'v') rebuildRails(); patchAll();
+  v.deck.add(m); v.pieces.set(key, { type, m, dir, v, sx: Math.sin(dir * PI / 2), sz: Math.cos(dir * PI / 2) }); if (k === 'h' || k === 'v') rebuildRails(v); patchAll(); if (v === ME) raftChanged();
 }
 const rails = new T.Group(), postM = new T.MeshLambertMaterial({ map: barkTex, color: 0xc9a27a }), railRope = soft('#cdb07a');
+const ME = { own: true, ox: 0, oz: 0, cells, pieces: PIECES, raft, deck, rails, walk: walkables, rS: { h: 0, sx: 0, sz: 0 } }; RV.push(ME);
+let raftRev = 0; const raftChanged = () => { raftRev++; };
 const gPost = merge([new T.CylinderGeometry(0.075, 0.085, 1.15, 8).translate(0, 0.575, 0), new T.ConeGeometry(0.075, 0.16, 8).translate(0, 1.23, 0)]);
-function rebuildRails() {
-  if (!rails.parent) deck.add(rails);
+function rebuildRails(v = ME) {
+  const rails = v.rails, cells = v.cells, PIECES = v.pieces;
+  if (!rails.parent) v.deck.add(rails);
   rails.children.forEach(c => c.geometry !== gPost && c.geometry.dispose()); rails.clear(); const posts = new Map();
   const addPost = (x, z) => { const k = x.toFixed(2) + ',' + z.toFixed(2); if (!posts.has(k)) { posts.set(k, 1); const p = new T.Mesh(gPost, postM); p.position.set(x, 0.33, z); rails.add(p); } };
   for (const key of cells.keys()) { const [i, j] = key.split(',').map(Number);
@@ -690,14 +759,15 @@ const logoImg = new Image(); logoImg.onload = () => { sg.drawImage(logoImg, 68, 
 const sail = new T.Mesh(new T.PlaneGeometry(1.8, 1.8, 4, 4), new T.MeshLambertMaterial({ map: sTex, side: T.DoubleSide })); sail.position.set(-1.6, 2.9, -0.65); sail.rotation.y = PI / 2 - 0.25; deck.add(sail);
 const barrel = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.85, 12), soft('#6b4a2f')); barrel.position.set(1.7, 0.72, -1.7); deck.add(barrel);
 const crate = new T.Mesh(new T.BoxGeometry(0.7, 0.5, 0.7), plankM); crate.position.set(1.8, 0.55, 1.6); crate.rotation.y = 0.4; deck.add(crate);
-let rS = { h: 0, sx: 0, sz: 0 };
-const deckY = (x, z) => rS.h + 0.3 + rS.sx * x + rS.sz * z;
-const roofAt = (x, z) => PIECES.has('r:' + cellOf(x) + ':' + cellOf(z));
-const stairAt = (x, z) => PIECES.get('s:' + cellOf(x) + ':' + cellOf(z));
-function stairU(st, x, z) { const cx = (cellOf(x) + 0.5) * TS, cz = (cellOf(z) + 0.5) * TS; return clamp(((x - cx) * st.sx + (z - cz) * st.sz) / TS + 0.5, 0, 1); }
-function raftFloor(x, z, level) { const b = deckY(x, z), st = stairAt(x, z); if (st) return b + stairU(st, x, z) * ROOF; if (level === 1 && roofAt(x, z)) return b + ROOF; return b; }
+let rS = ME.rS;
+const deckY = (x, z, v = ME) => v.rS.h + 0.3 + v.rS.sx * (x - v.ox) + v.rS.sz * (z - v.oz);
+const roofAt = (x, z) => { const v = viewAt(x, z); return !!v && v.pieces.has('r:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz)); };
+const stairAt = (x, z) => { const v = viewAt(x, z); return v && v.pieces.get('s:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz)); };
+function stairU(st, x, z) { x -= st.v.ox; z -= st.v.oz; const cx = (cellOf(x) + 0.5) * TS, cz = (cellOf(z) + 0.5) * TS; return clamp(((x - cx) * st.sx + (z - cz) * st.sz) / TS + 0.5, 0, 1); }
+function raftFloor(x, z, level) { const v = viewAt(x, z) || ME, b = deckY(x, z, v), st = stairAt(x, z); if (st) return b + stairU(st, x, z) * ROOF; if (level === 1 && roofAt(x, z)) return b + ROOF; return b; }
 function edgeBlock(x0, z0, x1, z1) {
-  const i0 = cellOf(x0), i1 = cellOf(x1), j0 = cellOf(z0), j1 = cellOf(z1), bad = k => { const p = PIECES.get(k); return p && (p.type === 'wall' || p.type === 'window'); };
+  const v = viewAt(x0, z0) || viewAt(x1, z1); if (!v) return false; x0 -= v.ox; x1 -= v.ox; z0 -= v.oz; z1 -= v.oz;
+  const i0 = cellOf(x0), i1 = cellOf(x1), j0 = cellOf(z0), j1 = cellOf(z1), bad = k => { const p = v.pieces.get(k); return p && (p.type === 'wall' || p.type === 'window'); };
   if (i0 !== i1 && bad('v:' + Math.max(i0, i1) + ':' + j0)) return true;
   if (j0 !== j1 && bad('h:' + i0 + ':' + Math.max(j0, j1))) return true;
   return false;
@@ -872,7 +942,7 @@ function makeTorch() {
 const P = { wrap: new T.Group(), pivot: new T.Group(), av: null, key: AVKEYS[0], x: 0, z: 0, tx: 0, tz: 0, y: 0, pitch: 0, dir: 0, mode: 'raft', level: 0,
   swim: false, water: 0, alert: false, dead: false, deadT: 0, live: 0, best: 0, deaths: 0, kills: 0, ph: 0, mv: 0, shake: 0,
   hp: 100, food: 100, drink: 100, energy: 100, temp: 37, wet: 0, bottle: 5, rainAcc: 0,
-  inBoat: false, wantBoat: false, fly: null, swing: 0, swingKind: 'knife', torchFuel: 0, torchLit: false, sleep: false, tools: {} };
+  inBoat: false, wantBoat: false, fly: null, swing: 0, swingKind: 'knife', torchFuel: 0, torchLit: false, sleep: false, tools: {}, row: 0, rowing: false };
 P.wrap.add(P.pivot); P.pivot.position.y = 1; scene.add(P.wrap);
 const zzz = [0, 1, 2].map(k => { const s = mkSprite(zTex, 0.5); s.visible = false; scene.add(s); return s; });
 function setChar(k) {
@@ -881,43 +951,43 @@ function setChar(k) {
   P.tools = { knife: makeKnife(), axe: makeAxe(), torch: makeTorch() };
   P.av.armR.add(P.tools.knife, P.tools.axe); P.av.armL.add(P.tools.torch); patchAll();
 }
-function pose(t, dt, moving) {
-  const a = P.av, k = 1 - Math.exp(-dt * 10), L = (o, ax, v) => { o.rotation[ax] += (v - o.rotation[ax]) * k };
-  P.mv += ((moving ? 1 : 0) - P.mv) * (1 - Math.exp(-dt * 6));
-  if (P.sleep) { // lying on the back, arms resting on the belly
+function pose(t, dt, moving, E = P) {
+  const a = E.av, k = 1 - Math.exp(-dt * 10), L = (o, ax, v) => { o.rotation[ax] += (v - o.rotation[ax]) * k };
+  E.mv += ((moving ? 1 : 0) - E.mv) * (1 - Math.exp(-dt * 6));
+  if (E.sleep) { // lying on the back, arms resting on the belly
     L(a.legL, 'x', 0.05); L(a.legR, 'x', 0.05); L(a.armL, 'x', -0.5); L(a.armR, 'x', -0.5); L(a.armL, 'z', 0.35); L(a.armR, 'z', -0.35); L(a.body, 'y', 0); L(a.body, 'z', 0.12);
     a.body.position.y = -1 + Math.sin(t * 1.3) * 0.012;
-  } else if (P.inBoat) {
-    const rowing = B.dest ? 1 : 0; B.row += dt * (rowing ? 4.5 : 0); const s = Math.sin(B.row);
+  } else if (E.inBoat) {
+    const rowing = E.rowing ? 1 : 0; E.row += dt * (rowing ? 4.5 : 0); const s = Math.sin(E.row);
     L(a.legL, 'x', -1.45); L(a.legR, 'x', -1.45);
     L(a.armL, 'x', -1.15 + s * 0.45 * rowing); L(a.armR, 'x', -1.15 + s * 0.45 * rowing); L(a.armL, 'z', -0.25); L(a.armR, 'z', 0.25);
     L(a.body, 'y', 0); L(a.body, 'z', 0); a.body.position.y = -1;
-  } else if (P.swim) {
-    if (P.mv > 0.5) { P.ph += dt * 4.2; const s = P.ph;
+  } else if (E.swim) {
+    if (E.mv > 0.5) { E.ph += dt * 4.2; const s = E.ph;
       a.armL.rotation.x = wrapA(s); a.armR.rotation.x = wrapA(s + PI); L(a.armL, 'z', -0.22); L(a.armR, 'z', 0.22);
       a.legL.rotation.x = Math.sin(s * 3) * 0.32; a.legR.rotation.x = -a.legL.rotation.x; L(a.body, 'y', Math.sin(s) * 0.38); L(a.body, 'z', 0);
-    } else { P.ph += dt * 3.2; const s = P.ph;
+    } else { E.ph += dt * 3.2; const s = E.ph;
       L(a.armL, 'x', -0.3 + Math.sin(s) * 0.3); L(a.armR, 'x', -0.3 - Math.sin(s) * 0.3);
       L(a.armL, 'z', -1.05 + Math.cos(s) * 0.22); L(a.armR, 'z', 1.05 - Math.cos(s) * 0.22);
       L(a.legL, 'x', 0.25 + Math.sin(s * 1.4) * 0.45); L(a.legR, 'x', 0.25 - Math.sin(s * 1.4) * 0.45); L(a.body, 'y', 0); L(a.body, 'z', 0); }
     a.body.position.y = -1;
   } else {
-    if (moving) P.ph += dt * 8.6;
-    const w = P.mv, s = Math.sin(P.ph);
+    if (moving) E.ph += dt * 8.6;
+    const w = E.mv, s = Math.sin(E.ph);
     L(a.legL, 'x', s * 0.6 * w); L(a.legR, 'x', -s * 0.6 * w);
     a.armL.rotation.x = wrapA(a.armL.rotation.x); a.armR.rotation.x = wrapA(a.armR.rotation.x);
     L(a.armL, 'x', -s * 0.55 * w + 0.05); L(a.armR, 'x', s * 0.55 * w + 0.05);
     L(a.armL, 'z', -0.08 - 0.04 * w); L(a.armR, 'z', 0.08 + 0.04 * w);
-    L(a.body, 'y', s * 0.1 * w); L(a.body, 'z', Math.sin(P.ph) * 0.025 * w);
-    a.body.position.y = -1 + Math.abs(Math.cos(P.ph)) * 0.05 * w + Math.sin(t * 1.8) * 0.012 * (1 - w);
+    L(a.body, 'y', s * 0.1 * w); L(a.body, 'z', Math.sin(E.ph) * 0.025 * w);
+    a.body.position.y = -1 + Math.abs(Math.cos(E.ph)) * 0.05 * w + Math.sin(t * 1.8) * 0.012 * (1 - w);
   }
-  const lit = P.torchLit && !P.swim && !P.sleep;
+  const lit = E.torchLit && !E.swim && !E.sleep;
   if (lit) { L(a.armL, 'x', -0.9); L(a.armL, 'z', -0.15); }
-  if (P.swing > 0) { const u = 1 - P.swing / 0.4; a.armR.rotation.z = 0.3;
-    a.armR.rotation.x = P.swingKind === 'axe' ? (u < 0.35 ? -2.5 * (u / 0.35) : -2.5 + 2.9 * ((u - 0.35) / 0.65)) : (u < 0.35 ? -2.0 * (u / 0.35) : -2.0 + 2.2 * ((u - 0.35) / 0.65)); }
-  P.tools.knife.visible = !(P.swingKind === 'axe' && P.swing > 0) && !P.sleep; P.tools.axe.visible = P.swingKind === 'axe' && P.swing > 0;
-  P.tools.torch.visible = lit;
-  if (lit) { const f = P.tools.torch.userData; f.fl.scale.set(1 + Math.sin(t * 31) * 0.08, 1 + Math.sin(t * 23) * 0.18 + Math.sin(t * 41) * 0.08, 1 + Math.cos(t * 29) * 0.08); f.glow.material.opacity = 0.75 + Math.sin(t * 19) * 0.2; }
+  if (E.swing > 0) { const u = 1 - E.swing / 0.4; a.armR.rotation.z = 0.3;
+    a.armR.rotation.x = E.swingKind === 'axe' ? (u < 0.35 ? -2.5 * (u / 0.35) : -2.5 + 2.9 * ((u - 0.35) / 0.65)) : (u < 0.35 ? -2.0 * (u / 0.35) : -2.0 + 2.2 * ((u - 0.35) / 0.65)); }
+  E.tools.knife.visible = !(E.swingKind === 'axe' && E.swing > 0) && !E.sleep; E.tools.axe.visible = E.swingKind === 'axe' && E.swing > 0;
+  E.tools.torch.visible = lit;
+  if (lit) { const f = E.tools.torch.userData; f.fl.scale.set(1 + Math.sin(t * 31) * 0.08, 1 + Math.sin(t * 23) * 0.18 + Math.sin(t * 41) * 0.08, 1 + Math.cos(t * 29) * 0.08); f.glow.material.opacity = 0.75 + Math.sin(t * 19) * 0.2; }
 }
 
 const ripple = new T.Mesh(new T.RingGeometry(0.7, 0.85, 28), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false }));
@@ -950,7 +1020,7 @@ function makeShark() {
 const sharks = [];
 function spawnShark(s) {
   s = s || { g: makeShark(), kind: 'shark' }; Object.assign(s, { a: Math.random() * TAU, r: 12 + Math.random() * 14, w: (Math.random() < 0.5 ? -1 : 1) * (0.1 + Math.random() * 0.08), mode: 'patrol', y: -1.5, head: 0, lunge: 0, cool: 0, hp: 100, max: 100, dead: false, deadT: 0, hit: 0, sc: 0.9 + Math.random() * 0.4 });
-  const R = raftR() + s.r + 25; s.x = Math.cos(s.a) * R; s.z = Math.sin(s.a) * R; s.g.scale.setScalar(s.sc); s.g.rotation.set(0, 0, 0); s.g.visible = true; if (!s.g.parent) scene.add(s.g); return s;
+  const R = raftR() + s.r + 25; s.x = ME.ox + Math.cos(s.a) * R; s.z = ME.oz + Math.sin(s.a) * R; s.g.scale.setScalar(s.sc); s.g.rotation.set(0, 0, 0); s.g.visible = true; if (!s.g.parent) scene.add(s.g); return s;
 }
 for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) sharks.push(spawnShark());
 function updateShark(s, t, dt, R) {
@@ -959,13 +1029,13 @@ function updateShark(s, t, dt, R) {
   s.cool = Math.max(0, s.cool - dt); s.hit = Math.max(0, s.hit - dt);
   if (s.mode === 'hunt' && !P.dead && s.cool > 0) { const dx = s.x - P.x, dz = s.z - P.z, d = Math.hypot(dx, dz) || 1; gx = s.x + dx / d * 5; gz = s.z + dz / d * 5; sp = 5.5; }
   else if (s.mode === 'hunt' && !P.dead) { gx = P.x; gz = P.z; sp = 8.5; }
-  else { s.a += s.w * dt; gx = Math.cos(s.a) * (s.r + R); gz = Math.sin(s.a) * (s.r + R); sp = s.mode === 'patrol' ? 3.2 : 6; }
+  else { s.a += s.w * dt; gx = ME.ox + Math.cos(s.a) * (s.r + R); gz = ME.oz + Math.sin(s.a) * (s.r + R); sp = s.mode === 'patrol' ? 3.2 : 6; }
   const dx = gx - s.x, dz = gz - s.z, d = Math.hypot(dx, dz);
   if (s.mode === 'return' && d < 2) s.mode = 'patrol';
   if (d > 0.01) { const st = Math.min(d, sp * dt); let nx = s.x + dx / d * st, nz = s.z + dz / d * st;
     if (islandH(nx, nz) > -1.6) { nx = s.x; nz = s.z; }
     s.x = nx; s.z = nz; s.head += wrapA(Math.atan2(dx, dz) - s.head) * Math.min(1, dt * (s.mode === 'hunt' ? 6 : 2.5)); }
-  if (s.mode !== 'hunt' && nearRaft(s.x, s.z, 1.8)) { const rd = Math.hypot(s.x, s.z) || 1; s.x += s.x / rd * dt * 8; s.z += s.z / rd * dt * 8; }
+  if (s.mode !== 'hunt' && nearRaft(s.x, s.z, 1.8)) { const v = viewAt(s.x, s.z) || ME, ax = s.x - v.ox, az = s.z - v.oz, rd = Math.hypot(ax, az) || 1; s.x += ax / rd * dt * 8; s.z += az / rd * dt * 8; }
   const surf = waveH(s.x, s.z, t), depth = s.mode === 'hunt' ? 0.55 : 0.85;
   s.lunge = Math.max(0, s.lunge - dt);
   s.y += (surf - depth + s.lunge * 1.4 - s.y) * Math.min(1, dt * 4);
@@ -975,7 +1045,7 @@ function updateShark(s, t, dt, R) {
 }
 function setAlert(on) {
   P.alert = on;
-  for (const s of sharks) { if (s.dead) continue; if (on) s.mode = 'hunt'; else if (s.mode === 'hunt') { s.mode = 'return'; s.a = Math.atan2(s.z, s.x); } }
+  for (const s of sharks) { if (s.dead) continue; if (on) s.mode = 'hunt'; else if (s.mode === 'hunt') { s.mode = 'return'; s.a = Math.atan2(s.z - ME.oz, s.x - ME.ox); } }
 }
 
 // ---------- wild boars on the islands ----------
@@ -993,16 +1063,19 @@ function makeBoar() {
 }
 const boars = [];
 function boarSpot(I) { for (let n = 0; n < 40; n++) { const th = Math.random() * TAU, d = reOf(I, th) * (0.25 + Math.random() * 0.5), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d; if (islH1(I, x, z) > 1.2) return [x, z]; } return [I.x, I.z]; }
-function spawnBoar(b) { const [x, z] = boarSpot(b.I); Object.assign(b, { x, z, tx: x, tz: z, hp: 30, max: 30, dead: false, deadT: 0, hit: 0, flee: 0, head: Math.random() * TAU, ph: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
-for (const I of ISL) for (let k = 0; k < 2; k++) { const b = { g: makeBoar(), I, kind: 'boar' }; scene.add(b.g); spawnBoar(b); boars.push(b); }
+const wT = () => (NET.now() / 1000) % 1e6;
+function boarPath(b, T) { const I = b.I, th = b.p0 + 0.022 * T + 0.5 * Math.sin(0.031 * T + b.p1), r = reOf(I, th) * (0.3 + 0.21 * (1 + Math.sin(0.043 * T + b.p2))); return [I.x + Math.cos(th) * r, I.z + Math.sin(th) * r]; }
+function spawnBoar(b) { const [x, z] = boarPath(b, wT()); Object.assign(b, { x, z, ox: 0, oz: 0, hp: 30, max: 30, dead: false, deadT: 0, hit: 0, flee: 0, head: 0, ph: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
+ISL.forEach((I, n) => { for (let k = 0; k < 2; k++) { const i = boars.length, b = { g: makeBoar(), I, i, kind: 'boar', p0: i * 2.39 + k * PI, p1: i * 1.7, p2: i * 0.9 }; scene.add(b.g); spawnBoar(b); boars.push(b); } });
 function updateBoar(b, t, dt) {
   if (b.dead) { b.deadT -= dt; if (b.deadT < 118) b.g.visible = b.deadT > 116 ? true : false; b.g.rotation.z = Math.min(PI / 2, b.g.rotation.z + dt * 4); if (b.deadT <= 0) spawnBoar(b); return; }
   b.hit = Math.max(0, b.hit - dt); b.flee = Math.max(0, b.flee - dt);
-  let dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
-  if (b.flee > 0) { const ax = b.x - P.x, az = b.z - P.z, ad = Math.hypot(ax, az) || 1; b.tx = b.x + ax / ad * 4; b.tz = b.z + az / ad * 4; dx = b.tx - b.x; dz = b.tz - b.z; d = Math.hypot(dx, dz); }
-  else if (d < 0.5) { if (Math.random() < dt * 0.4) { const [x, z] = boarSpot(b.I); if (Math.hypot(x - b.x, z - b.z) < 25) { b.tx = x; b.tz = z; } } }
-  const sp = b.flee > 0 ? 4.5 : 1.3, moving = d > 0.5;
-  if (moving) { const st = Math.min(d, sp * dt), nx = b.x + dx / d * st, nz = b.z + dz / d * st; if (islH1(b.I, nx, nz) > 0.6) { b.x = nx; b.z = nz; } else { b.tx = b.x; b.tz = b.z; } b.head += wrapA(Math.atan2(dx, dz) - b.head) * Math.min(1, dt * 6); b.ph += dt * sp * 5; }
+  const [px, pz] = boarPath(b, wT());
+  if (b.flee > 0) { const ax = b.x - P.x, az = b.z - P.z, ad = Math.hypot(ax, az) || 1; b.ox += ax / ad * 4.5 * dt; b.oz += az / ad * 4.5 * dt; }
+  else { const k = Math.exp(-dt * 0.35); b.ox *= k; b.oz *= k; }
+  if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox *= 0.9; b.oz *= 0.9; if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox = 0; b.oz = 0; } }
+  const nx = px + b.ox, nz = pz + b.oz, dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz), moving = d > dt * 0.25;
+  if (d > 8) { b.x = nx; b.z = nz; } else if (moving) { b.head += wrapA(Math.atan2(dx, dz) - b.head) * Math.min(1, dt * 6); b.ph += d * 5; b.x = nx; b.z = nz; }
   b.g.position.set(b.x, islH1(b.I, b.x, b.z) - 0.02, b.z); b.g.rotation.set(0, b.head, Math.sin(b.hit * 30) * b.hit);
   b.g.userData.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(b.ph + (i === 0 || i === 3 ? 0 : PI)) * 0.6 : 0; });
 }
@@ -1011,6 +1084,7 @@ function updateBoar(b, t, dt) {
 function nearestFoe(range) { let best = null, bd = range;
   for (const s of sharks) { if (s.dead) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < bd) { bd = d; best = s; } }
   for (const b of boars) { if (b.dead) continue; const d = Math.hypot(b.x - P.x, b.z - P.z); if (d < bd) { bd = d; best = b; } }
+  for (const o of others.values()) for (const s of o.sh) { if (s.dead || !s.g.visible) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < bd) { bd = d; best = s; } }
   return best; }
 function attack(target) {
   if (!playing || P.dead || P.sleep || P.swing > 0) return;
@@ -1019,7 +1093,8 @@ function attack(target) {
   if (!f) { toast('Lại gần hơn để tấn công'); return; }
   P.dir = Math.atan2(f.x - P.x, f.z - P.z);
   f.hp -= 5; f.hit = 0.25; P.shake = 0.12;
-  if (f.kind === 'shark') f.cool = Math.max(f.cool, 1.4); else f.flee = 3;
+  if (f.kind === 'rshark') { netSend(f.owner, { t: 'hit', i: f.idx }); if (f.hp <= 0) toast('Đã hạ cá mập của ' + f.ownerNick + ', chờ nhận thịt'); return; }
+  if (f.kind === 'shark') f.cool = Math.max(f.cool, 1.4); else { f.flee = 3; netBoar(f); }
   if (f.hp <= 0) { f.dead = true;
     if (f.kind === 'shark') { f.deadT = 40; P.kills++; INV.meat += 3; toast('Hạ được cá mập! +3 thịt sống'); }
     else { f.deadT = 120; INV.meat += 2; toast('Săn được heo rừng! +2 thịt sống'); }
@@ -1054,7 +1129,7 @@ updateReefFish(0, true);
 function updateFish(t, dt, R) {
   updateReefFish(t);
   let idx = 0;
-  for (const sc of SCHOOLS) { sc.a += sc.w * dt; const rr = sc.r + R * 0.9, cx = Math.cos(sc.a) * rr, cz = Math.sin(sc.a) * rr, head = Math.atan2(-Math.sin(sc.a) * sc.w, Math.cos(sc.a) * sc.w);
+  for (const sc of SCHOOLS) { sc.a += sc.w * dt; const rr = sc.r + R * 0.9, cx = ME.ox + Math.cos(sc.a) * rr, cz = ME.oz + Math.sin(sc.a) * rr, head = Math.atan2(-Math.sin(sc.a) * sc.w, Math.cos(sc.a) * sc.w);
     for (let i = 0; i < sc.n; i++, idx++) { const o = fOff[idx], wob = Math.sin(t * 3 + o[3]);
       dummy.position.set(cx + o[0] + wob * 0.2, sc.y + o[1] + Math.sin(t * 1.3 + o[3]) * 0.15, cz + o[2] + Math.cos(t * 2 + o[3]) * 0.2);
       dummy.rotation.set(0, head + Math.sin(t * 7 + o[3]) * 0.2, 0); dummy.updateMatrix(); fish.setMatrixAt(idx, dummy.matrix); } }
@@ -1079,10 +1154,10 @@ const whale = new T.Group();
 const spout = new T.Mesh(new T.ConeGeometry(0.9, 4, 7, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); spout.userData.noUW = 1; scene.add(spout);
 function updateLife(t, dt, R) {
   const dr = R + 26;
-  for (const d of dolphins) { const a = t * 0.11 + d.off * 0.06, x = Math.cos(a) * (dr + d.lat), z = Math.sin(a) * (dr + d.lat), head = Math.atan2(-Math.sin(a), Math.cos(a));
+  for (const d of dolphins) { const a = t * 0.11 + d.off * 0.06, x = ME.ox + Math.cos(a) * (dr + d.lat), z = ME.oz + Math.sin(a) * (dr + d.lat), head = Math.atan2(-Math.sin(a), Math.cos(a));
     const cyc = ((t + d.off) % 5.5) / 5.5, jump = cyc < 0.24 ? Math.sin(cyc / 0.24 * PI) : 0, slope = cyc < 0.24 ? Math.cos(cyc / 0.24 * PI) : 0;
     d.g.position.set(x, waveH(x, z, t) - 1.1 + jump * 3.0, z); d.g.rotation.set(-slope * 0.9, head, 0); d.g.userData.tail.rotation.x = Math.sin(t * 8 + d.off) * 0.35; }
-  const wa = -t * 0.02, wr = R + 70, wx = Math.cos(wa) * wr, wz = Math.sin(wa) * wr, cyc = (t % 30) / 30, up = cyc > 0.55 && cyc < 0.8 ? Math.sin((cyc - 0.55) / 0.25 * PI) : 0;
+  const wa = -t * 0.02, wr = R + 70, wx = ME.ox + Math.cos(wa) * wr, wz = ME.oz + Math.sin(wa) * wr, cyc = (t % 30) / 30, up = cyc > 0.55 && cyc < 0.8 ? Math.sin((cyc - 0.55) / 0.25 * PI) : 0;
   whale.position.set(wx, waveH(wx, wz, t) - 3.6 + up * 2.8, wz); whale.rotation.set(Math.cos(t * 0.6) * 0.04, Math.atan2(Math.sin(wa), -Math.cos(wa)), 0);
   whale.userData.tail.rotation.x = Math.sin(t * 1.2) * 0.3;
   const sp = cyc > 0.64 && cyc < 0.72 ? Math.sin((cyc - 0.64) / 0.08 * PI) : 0;
@@ -1096,9 +1171,12 @@ const WX = { cur: 'sun', next: 80 + Math.random() * 40, cloud: 0.25, rain: 0, st
 function pickWeather() { const w = [['sun', 0.34], ['cloudy', 0.28], ['rain', 0.22], ['storm', 0.16]].filter(x => x[0] !== WX.cur);
   let r = Math.random() * w.reduce((s, x) => s + x[1], 0); for (const [k, p] of w) if ((r -= p) <= 0) return k; return 'sun'; }
 let wxKey = '';
+// everybody sees the same weather: it changes every 150 s by a hash of the shared clock
+function sharedWeather() { const slot = Math.floor(NET.now() / 150000), h = (Math.imul(slot ^ 0x5bd1e995, 2654435761) >>> 0) / 4294967296, w = [['sun', 0.34], ['cloudy', 0.28], ['rain', 0.22], ['storm', 0.16]];
+  let r = h; for (const [k, p] of w) if ((r -= p) <= 0) return k; return 'sun'; }
 function setWeather(k) { WX.cur = k; WX.next = 70 + Math.random() * 80; if (playing) toast('Thời tiết: ' + WT[k].n + (k === 'storm' ? '. Cẩn thận sóng lớn!' : k === 'rain' ? '. Chai nước đang hứng mưa' : '')); }
 function updateWeather(gdt, dt) {
-  if (playing && (WX.next -= gdt) <= 0) setWeather(pickWeather());
+  { const k = sharedWeather(); if (k !== WX.cur) setWeather(k); }
   const g = WT[WX.cur], k = 1 - Math.exp(-gdt * 0.3);
   for (const p of ['cloud', 'rain', 'storm', 'dark']) WX[p] += (g[p] - WX[p]) * k;
   WAVES.forEach((w, i) => { w.z = WBASE[i] * (1 + 1.9 * WX.storm); }); U.uFoam.value = WX.storm;
@@ -1138,9 +1216,9 @@ function die(why) {
   $('dead-h').textContent = why || 'Bạn đã hết máu!'; blood.material.opacity = P.swim ? 0.85 : 0; setAlert(false); $('dead').classList.remove('hidden'); $('vig').style.opacity = 1;
 }
 function respawn() {
-  Object.assign(P, { dead: false, x: 0, z: 0, tx: 0, tz: 0, swim: false, water: 0, live: 0, hp: 100, pitch: 0, inBoat: false, wantBoat: false, fly: null, level: 0, temp: 37, wet: 0 });
+  Object.assign(P, { dead: false, x: ME.ox, z: ME.oz, tx: ME.ox, tz: ME.oz, swim: false, water: 0, live: 0, hp: 100, pitch: 0, inBoat: false, wantBoat: false, fly: null, level: 0, temp: 37, wet: 0 });
   P.food = Math.max(P.food, 60); P.drink = Math.max(P.drink, 60); P.energy = Math.max(P.energy, 60);
-  P.y = deckY(0, 0); P.wrap.visible = true; $('dead').classList.add('hidden'); $('vig').style.opacity = 0;
+  P.y = deckY(ME.ox, ME.oz); P.wrap.visible = true; $('dead').classList.add('hidden'); $('vig').style.opacity = 0;
 }
 let ambient = 28;
 function updateNeeds(gdt, dt) {
@@ -1235,7 +1313,7 @@ function invUI() {
   $('act-build').setAttribute('aria-pressed', !!buildType); $('sl-hammer').setAttribute('aria-pressed', !!buildType);
 }
 function setBuild(type) { buildType = type && INV[type] > 0 ? type : null; ghosts.visible = !!buildType; rebuildGhosts(); invUI(); if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
-const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) $(id === 'craft' ? 'buildp' : 'craft').classList.add('hidden'); invUI(); };
+const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.close, false)));
 $('act-craft').addEventListener('click', e => { e.currentTarget.blur(); openPanel('craft', $('craft').classList.contains('hidden')); });
 $('act-build').addEventListener('click', e => { e.currentTarget.blur(); if (buildType) { setBuild(null); openPanel('buildp', false); } else openPanel('buildp', $('buildp').classList.contains('hidden')); });
@@ -1263,8 +1341,9 @@ function chop() {
   if (!playing || P.dead || P.sleep || P.swing > 0) return; const t = nearTree(); if (!t) { toast('Hãy đứng cạnh một cái cây trên đảo'); return; }
   P.swing = 0.4; P.swingKind = 'axe'; P.dir = Math.atan2(t.x - P.x, t.z - P.z); t.shake = 0.3; t.hp--;
   if (t.hp <= 0) { t.fall = 0.001; t.lean = P.dir; INV.wood += 50; toast('Cây đổ! +50 gỗ (đang có ' + INV.wood + ')'); invUI(); } else toast('Chặt cây: còn ' + t.hp + ' nhát');
+  netTree(t);
 }
-function pickCoco() { const t = nearPalm(); if (!t) return; t.nuts--; treeM(t); treesDirty(); P.swing = 0.4; P.swingKind = 'knife';
+function pickCoco() { const t = nearPalm(); if (!t) return; t.nuts--; treeM(t); treesDirty(); netTree(t, true); P.swing = 0.4; P.swingKind = 'knife';
   if (P.bottle < 10) { P.bottle = Math.min(10, P.bottle + 3); toast('Nước dừa vào chai · ' + P.bottle + '/10'); } else { P.drink = Math.min(100, P.drink + 20); toast('Uống nước dừa +20'); } invUI(); }
 function fillSpring() { P.bottle = 10; toast('Đã lấy đầy chai nước suối 10/10'); invUI(); }
 const nearTree = () => { if (P.mode !== 'land') return null; let b = null, bd = 3.2; for (const t of trees) { if (t.gone || t.fall > 0) continue; const d = Math.hypot(t.x - P.x, t.z - P.z); if (d < bd) { bd = d; b = t; } } return b; };
@@ -1276,10 +1355,11 @@ $('fb-chop-b').addEventListener('click', e => { e.currentTarget.blur(); chop(); 
 $('fb-coco-b').addEventListener('click', e => { e.currentTarget.blur(); pickCoco(); });
 $('fb-water-b').addEventListener('click', e => { e.currentTarget.blur(); fillSpring(); });
 addEventListener('keydown', e => {
-  if (!playing) return;
+  if (!playing || /INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); attack(); } else if (e.code === 'KeyF') chop(); else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
-  else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); }
+  else if (e.code === 'KeyI') openPanel('bag', $('bag').classList.contains('hidden'));
+  else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); }
 });
 
 // ---------- input: click to move / row / place; drag to orbit; wheel to zoom ----------
@@ -1311,8 +1391,9 @@ canvas.addEventListener('pointerup', e => {
   if (buildType) { const gh = ray.intersectObjects(ghosts.children, true)[0];
     if (gh) { let o = gh.object; while (o && !o.userData.key && !o.userData.tile) o = o.parent;
       if (o) { if (o.userData.tile) addTile(...o.userData.tile); else placePiece(o.userData.key, buildType, stairDir); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
-  const onDeck = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -deckY(0, 0)), hit) ? hit.clone() : null;
-  const h0 = visHit(ray.intersectObjects([B.g, ...islandMeshes, ...walkables], true));
+  const onDeck = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -deckY(ME.ox, ME.oz)), hit) ? hit.clone() : null;
+  const h0 = visHit(ray.intersectObjects([B.g, ...islandMeshes, ...RV.flatMap(v => v.walk), ...drops.map(d => d.g)], true));
+  if (h0 && h0.object.userData.drop) { const d = h0.object.userData.drop; P.tx = d.x; P.tz = d.z; P.wantBoat = false; marker.material.opacity = 1; return; }
   let tx, tz, kind = 'water';
   if (h0 && !P.inBoat && isBoat(h0.object)) { goBoat(); return; }
   if (h0 && h0.object.userData.walk) { tx = h0.point.x; tz = h0.point.z; kind = 'raft'; }
@@ -1340,31 +1421,30 @@ function updateBoat(t, dt) {
       B.dest = null;
     } else { B.x = nx; B.z = nz; }
   }
-  if (!P.inBoat && nearRaft(B.x, B.z, 1.3)) { const rd = Math.hypot(B.x, B.z) || 1; B.x += B.x / rd * dt * 3; B.z += B.z / rd * dt * 3; }
+  if (!P.inBoat && nearRaft(B.x, B.z, 1.3)) { const v = viewAt(B.x, B.z) || ME, ax = B.x - v.ox, az = B.z - v.oz, rd = Math.hypot(ax, az) || 1; B.x += ax / rd * dt * 3; B.z += az / rd * dt * 3; }
   const amp = 0.55 + WX.storm * 0.7;
   B.y = waveH(B.x, B.z, t) + 0.36;
   B.g.position.set(B.x, B.y, B.z);
   B.g.rotation.set(-Math.atan((waveH(B.x + Math.sin(B.head) * 1.5, B.z + Math.cos(B.head) * 1.5, t) - waveH(B.x - Math.sin(B.head) * 1.5, B.z - Math.cos(B.head) * 1.5, t)) / 3) * amp, B.head, Math.sin(t * 1.7) * 0.035 * amp, 'YXZ');
-  const r = P.inBoat && B.dest ? Math.sin(B.row) : 0;
-  B.oars.forEach((o, i) => { const s = i ? -1 : 1; o.rotation.set(0, r * 0.7 * s, s * (0.25 + (P.inBoat && B.dest ? 0.2 * Math.cos(B.row) : 0.35))); });
+  const r = P.inBoat && B.dest ? Math.sin(P.row) : 0;
+  B.oars.forEach((o, i) => { const s = i ? -1 : 1; o.rotation.set(0, r * 0.7 * s, s * (0.25 + (P.inBoat && B.dest ? 0.2 * Math.cos(P.row) : 0.35))); });
 }
 
 // ---------- character selection ----------
-let chosen = P.key;
+let chosen = P.key, charTouched = false;
 function buildPicker() {
   $('chars').innerHTML = AVKEYS.map(k => `<button class="ch" role="radio" aria-checked="${k === chosen}" data-k="${k}"><img src="${avThumb(k)}" alt=""><span>${AVS[k].name}</span></button>`).join('');
   $('chars').querySelectorAll('.ch').forEach(b => b.addEventListener('click', () => {
-    chosen = b.dataset.k; $('chars').querySelectorAll('.ch').forEach(x => x.setAttribute('aria-checked', x === b)); setChar(chosen);
+    chosen = b.dataset.k; charTouched = true; $('chars').querySelectorAll('.ch').forEach(x => x.setAttribute('aria-checked', x === b)); setChar(chosen);
   }));
 }
-const HUD = ['brand', 'status', 'wx', 'stats', 'vit', 'inv', 'act', 'mmw'];
+const HUD = ['brand', 'status', 'wx', 'stats', 'vit', 'inv', 'act', 'mmw', 'zoom'];
 function openPicker() {
   playing = false; setBuild(null); openPanel('craft', false); openPanel('buildp', false); wake(true); $('pick').classList.remove('hidden'); HUD.forEach(id => $(id).classList.add('hidden'));
   ['fb-atk', 'fb-chop', 'fb-coco', 'fb-water'].forEach(id => $(id).classList.add('hidden'));
   if (P.dead) respawn(); Object.assign(P, { x: 0, z: 0, tx: 0, tz: 0, swim: false, water: 0, inBoat: false, wantBoat: false, fly: null, level: 0 }); setAlert(false);
 }
-$('go').addEventListener('click', () => { playing = true; $('pick').classList.add('hidden'); HUD.forEach(id => $(id).classList.remove('hidden')); P.live = 0; camYaw = 0; camEl = 0.5; camDist = 11; invUI(); hud(); drawMap(); });
-$('swap').addEventListener('click', e => { e.currentTarget.blur(); openPicker(); });
+
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -1372,7 +1452,7 @@ addEventListener('resize', resize); resize();
 const DAY = 720; let tod0 = 7 / 24, tod = tod0, gT = 0;
 const tmpC = new T.Color(), cloudE = new T.Color(0x9fb8c8);
 function updateSky() {
-  tod = (tod0 + gT / DAY) % 1;
+  tod = (tod0 + NET.now() / 1000 / DAY) % 1;
   const th = (tod - 0.25) * TAU, el = Math.sin(th), hz = Math.cos(th); SKY.el = el;
   SKY.sun.set(hz * 0.9, el, -0.45).normalize(); SKY.moon.copy(SKY.sun).negate();
   const day = sstep(-0.12, 0.18, el), dusk = Math.max(0, 1 - Math.abs(el) / 0.3) * sstep(-0.2, 0.0, el), dk = WX.dark;
@@ -1408,8 +1488,13 @@ function drawMap() {
   g.fillStyle = '#3f8a40'; for (const t of trees) if (!t.gone) g.fillRect(X(t.x) - 1, Y(t.z) - 1, 2, 2);
   g.fillStyle = '#5fd0ff'; for (const I of ISL) { g.beginPath(); g.arc(X(I.sx), Y(I.sz), 3.5, 0, TAU); g.fill(); }
   g.fillStyle = '#8a5a3a'; for (const b of boars) if (!b.dead) { g.beginPath(); g.arc(X(b.x), Y(b.z), 2.2, 0, TAU); g.fill(); }
-  g.fillStyle = '#f7e7ce'; for (const k of cells.keys()) { const [i, j] = k.split(',').map(Number); g.fillRect(X(i * TS) - 1, Y(j * TS) - 1, Math.max(3, TS * s + 1), Math.max(3, TS * s + 1)); }
+  for (const v of RV) { g.fillStyle = v.own ? '#f7e7ce' : '#d9a86a'; for (const k of v.cells.keys()) { const [i, j] = k.split(',').map(Number); g.fillRect(X(v.ox + i * TS) - 1, Y(v.oz + j * TS) - 1, Math.max(3, TS * s + 1), Math.max(3, TS * s + 1)); } }
+  g.fillStyle = '#ffd34d'; for (const d of drops) g.fillRect(X(d.x) - 2, Y(d.z) - 2, 4, 4);
+  g.font = '700 15px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center';
+  for (const o of others.values()) { if (o.dead) continue; g.fillStyle = '#8ff0f5'; g.strokeStyle = '#04324a'; g.lineWidth = 2; g.beginPath(); g.arc(X(o.x), Y(o.z), 5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#eaf8ff'; g.fillText(o.d.n || '', X(o.x), Y(o.z) - 9); }
+  g.textAlign = 'left';
   g.fillStyle = '#ff5a4a'; for (const sh of sharks) if (!sh.dead) { g.beginPath(); g.arc(X(sh.x), Y(sh.z), 2.5, 0, TAU); g.fill(); }
+  for (const o of others.values()) for (const sh of o.sh) if (!sh.dead && sh.g.visible) { g.beginPath(); g.arc(X(sh.x), Y(sh.z), 2.5, 0, TAU); g.fill(); }
   if (!P.inBoat) { g.fillStyle = '#f2d39a'; g.beginPath(); g.arc(X(B.x), Y(B.z), 3.5, 0, TAU); g.fill(); }
   const px = X(P.x), py = Y(P.z); g.save(); g.translate(px, py); g.rotate(-P.dir); g.fillStyle = '#ff8a5c'; g.strokeStyle = '#fff'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(0, 11); g.lineTo(-7, -7); g.lineTo(0, -3); g.lineTo(7, -7); g.closePath(); g.stroke(); g.fill(); g.restore();
@@ -1424,16 +1509,17 @@ function placeFB(id, x, y, z) {
   el.classList.remove('hidden'); el.style.left = (proj.x * 0.5 + 0.5) * innerWidth + 'px'; el.style.top = (-proj.y * 0.5 + 0.5) * innerHeight + 'px';
 }
 function updateFB() {
-  if (!playing || P.dead || P.sleep) { ['fb-atk', 'fb-chop', 'fb-coco', 'fb-water'].forEach(id => $(id).classList.add('hidden')); return; }
+  if (!playing || P.dead || P.sleep) { ['fb-atk', 'fb-chop', 'fb-coco', 'fb-water', 'fb-pick'].forEach(id => $(id).classList.add('hidden')); return; }
   const f = nearestFoe(9); fbFoe = f;
   if (f && (f.kind === 'boar' || f.mode === 'hunt' || f.hp < f.max || Math.hypot(f.x - P.x, f.z - P.z) < 6)) {
     const d = Math.hypot(f.x - P.x, f.z - P.z), inR = d < 3.6; $('fb-atk').classList.toggle('far', !inR); $('fb-atk-t').textContent = inR ? 'Tấn công' : 'Lại gần để đâm';
-    $('fb-atk-n').textContent = (f.kind === 'shark' ? 'Cá mập ' : 'Heo rừng ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
-    placeFB('fb-atk', f.x, (f.kind === 'shark' ? f.y + 1.4 : f.g.position.y + 1.5), f.z);
+    $('fb-atk-n').textContent = (f.kind === 'boar' ? 'Heo rừng ' : f.kind === 'rshark' ? 'Cá mập (' + f.ownerNick + ') ' : 'Cá mập ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
+    placeFB('fb-atk', f.x, (f.kind !== 'boar' ? f.y + 1.4 : f.g.position.y + 1.5), f.z);
   } else placeFB('fb-atk', null);
   const tr = nearTree(); tr ? placeFB('fb-chop', tr.x, tr.y + 2.4 * tr.s, tr.z) : placeFB('fb-chop', null);
   const pa = nearPalm(); pa ? placeFB('fb-coco', pa.x + 0.9 * pa.s, pa.y + 4.2 * pa.s, pa.z) : placeFB('fb-coco', null);
   const sp = nearSpring(); sp ? placeFB('fb-water', sp.sx, sp.hs + 1.2, sp.sz) : placeFB('fb-water', null);
+  const dr = nearDrop(); fbDrop = dr; if (dr) { $('fb-pick-t').textContent = 'Nhặt đồ của ' + (dr.d.nick || '?'); placeFB('fb-pick', dr.x, dr.g.position.y + 1.1, dr.z); } else placeFB('fb-pick', null);
 }
 
 // ---------- loop ----------
@@ -1457,8 +1543,8 @@ function frame() {
   updateWeather(gdt, dt); updateSky();
   const R = raftR();
   const tilt = 0.5 * (1 + 1.4 * WX.storm);
-  rS = { h: waveH(0, 0, t) - 0.05, sx: (waveH(2, 0, t) - waveH(-2, 0, t)) / 4 * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick, sz: (waveH(0, 2, t) - waveH(0, -2, t)) / 4 * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick };
-  raft.position.y = rS.h; raft.rotation.z = Math.atan(rS.sx); raft.rotation.x = -Math.atan(rS.sz);
+  { const ox = ME.ox, oz = ME.oz; rS = ME.rS = { h: waveH(ox, oz, t) - 0.05, sx: (waveH(ox + 2, oz, t) - waveH(ox - 2, oz, t)) / 4 * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick, sz: (waveH(ox, oz + 2, t) - waveH(ox, oz - 2, t)) / 4 * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick }; }
+  raft.position.set(ME.ox, rS.h, ME.oz); raft.rotation.z = Math.atan(rS.sx); raft.rotation.x = -Math.atan(rS.sz);
   if (ghosts.visible) { ghostM.opacity = 0.3 + Math.sin(t * 4) * 0.15; if (buildType === 'stairs') { const sd = ((Math.round((camYaw + PI) / (PI / 2)) % 4) + 4) % 4; if (sd !== stairDir) { stairDir = sd; rebuildGhosts(); } } }
   updateBoat(t, dt);
 
@@ -1498,7 +1584,7 @@ function frame() {
     }
     if (playing) { P.live += gdt; if (P.swim) { P.water += dt; if (P.water >= 5 && !P.alert) setAlert(true); } else if (P.mode !== 'fly') P.water = 0; }
     P.wrap.position.set(P.x, P.y, P.z); P.wrap.rotation.y = P.dir; P.pivot.rotation.x = P.pitch;
-    P.swing = Math.max(0, P.swing - dt); pose(t, dt, moving);
+    P.swing = Math.max(0, P.swing - dt); P.rowing = P.inBoat && !!B.dest; pose(t, dt, moving);
     ripple.visible = P.swim; if (P.swim) { const k = (t * 0.9) % 1; ripple.position.set(P.x, surf + 0.06, P.z); ripple.scale.setScalar(0.8 + k * 1.4); ripple.material.opacity = 0.5 * (1 - k); }
     zzz.forEach((z, i) => { z.visible = P.sleep; if (P.sleep) { const k = (t * 0.45 + i / 3) % 1; z.position.set(P.x - Math.sin(P.dir) * 0.8 + k * 0.4, P.y + 1.3 + k * 1.4, P.z - Math.cos(P.dir) * 0.8); z.material.opacity = Math.sin(k * PI); z.scale.setScalar(0.3 + k * 0.4); } });
   }
@@ -1516,6 +1602,7 @@ function frame() {
   { const gh = islandH(P.tx, P.tz); marker.position.set(P.tx, (occ(P.tx, P.tz) ? raftFloor(P.tx, P.tz, P.level) : gh > 0 ? gh : waveH(P.tx, P.tz, t)) + 0.08, P.tz); }
   for (const s of sharks) updateShark(s, t, dt, R);
   for (const b of boars) updateBoar(b, t, dt);
+  updateNet(t, dt);
   updateFish(t, dt, R); updateLife(t, dt, R);
 
   if (playing) {
@@ -1535,7 +1622,7 @@ function frame() {
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   for (const c of clouds) { c.position.x += gdt * (3 + WX.storm * 12); if (c.position.x > 1200) c.position.x -= 2400; }
   for (const g of gulls) { const d = g.userData, a = t * d.sp + d.ph; g.visible = SKY.day > 0.3 && WX.storm < 0.5;
-    g.position.set(Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
+    g.position.set(ME.ox + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, ME.oz + Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
 
   renderer.render(scene, camera);
@@ -1550,7 +1637,7 @@ function hud() {
   let title, sub, pct = 0, danger = false;
   const sheltered = P.mode === 'raft' && P.level === 0 && roofAt(P.x, P.z);
   if (P.dead) { title = $('dead-h').textContent; sub = 'Đang chờ hồi sinh…'; danger = true; pct = 1; }
-  else if (P.sleep) { title = 'Đang ngủ'; sub = 'Năng lượng ' + Math.floor(P.energy) + '% · thời gian trôi nhanh gấp 8'; pct = P.energy / 100; }
+  else if (P.sleep) { title = 'Đang ngủ'; sub = 'Năng lượng ' + Math.floor(P.energy) + '% · hồi sức nhanh gấp 8'; pct = P.energy / 100; }
   else if (buildType) { title = 'Đang xây: ' + BUILD.find(b => b[0] === buildType)[1]; sub = buildType === 'stairs' ? 'Cầu thang đi lên theo hướng nhìn của camera. Xoay camera để đổi hướng' : 'Nhấp vào ô sáng màu xanh để đặt · còn ' + INV[buildType]; }
   else if (P.mode === 'fly') { title = 'Sóng lớn!'; sub = 'Bạn bị hất khỏi bè'; danger = true; }
   else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
@@ -1563,19 +1650,364 @@ function hud() {
   vbar('hp', P.hp, Math.ceil(P.hp), P.hp < 30); vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
   vbar('tp', (P.temp - 34) / 7 * 100, P.temp.toFixed(1) + '°C · trời ' + Math.round(ambient) + '°', P.temp >= 38.5 || P.temp <= 35.5);
   $('v-torch').classList.toggle('hidden', P.torchFuel <= 0); $('v-torch').textContent = (P.torchLit ? 'Đuốc đang cháy · còn ' : 'Đuốc đã tắt · còn ') + fmt(P.torchFuel);
-  $('sl-s').textContent = 'Năng lượng ' + Math.floor(P.energy) + '% · ' + $('wx-s').textContent.split(' · ')[0] + ' · thời gian trôi nhanh gấp 8';
+  $('sl-s').textContent = 'Năng lượng ' + Math.floor(P.energy) + '% · ' + $('wx-s').textContent.split(' · ')[0] + ' · hồi sức nhanh gấp 8';
   const wk = WX.cur === 'sun' && SKY.day < 0.5 ? 'clear' : WX.cur; if (wk !== wxKey) { wxKey = wk; $('wx-i').innerHTML = ICON[wk]; $('wx-n').textContent = wk === 'clear' ? 'Trời quang' : WT[wk].n; }
   const h = tod * 24, hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   $('wx-s').textContent = String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ' · ' + (SKY.day > 0.5 ? 'Ban ngày' : 'Ban đêm');
-  $('s-live').textContent = fmt(P.live); $('s-best').textContent = fmt(Math.max(P.best, P.live)); $('s-dead').textContent = P.deaths; $('s-kill').textContent = P.kills;
+  $('s-live').textContent = fmt(P.live); $('s-best').textContent = fmt(Math.max(P.best, P.live)); $('s-dead').textContent = P.deaths; $('s-kill').textContent = P.kills; $('s-on').textContent = others.size + 1;
   $('dead-n').textContent = Math.max(0, Math.ceil(P.deadT));
   if (!P.dead) checkWarn();
   invUI();
 }
 
-setChar(P.key); P.y = deckY(0, 0); patchAll();
+// ---------- multiplayer: accounts, presence, shared world, gifts ----------
+const ME_ID = { uid: null, nick: '', key: '', user: null };
+const others = new Map(), rviews = new Map(), drops = [], WORLD = { trees: {}, boars: {} };
+const r2 = v => Math.round(v * 100) / 100;
+let netOn = false, presT = 0, presLast = '', presBeat = 0, saveT = 0, savedRev = -1, swingN = 0, wasSwing = false, worldT = 0, fbDrop = null, spawnSel = null, regMode = true;
+const unsubs = [];
+const REGROW = 15 * 60e3, NUTGROW = 4 * 60e3, DROP_TTL = 30 * 60e3, ITEM_N = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang' };
+const INV0 = { ...INV };
+trees.forEach((t, i) => t.gi = i);
+const netSend = (uid, msg) => { if (netOn) NET.push('inbox/' + uid, Object.assign({ from: ME_ID.uid, nick: ME_ID.nick, at: NET.now() }, msg)).catch(e => console.warn(e)); };
+const itemsText = it => Object.entries(it).filter(([, n]) => n > 0).map(([k, n]) => n + ' ' + (ITEM_N[k] || k).toLowerCase()).join(', ');
+
+// nickname tag over a head or a raft
+function nameTag(text, col) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.font = '800 46px "Be Vietnam Pro",sans-serif'; const w = Math.min(500, g.measureText(text).width + 48);
+  g.fillStyle = 'rgba(5,30,48,.78)'; g.beginPath(); g.roundRect ? g.roundRect((512 - w) / 2, 14, w, 68, 34) : g.rect((512 - w) / 2, 14, w, 68); g.fill();
+  g.fillStyle = col || '#eaf8ff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 50);
+  const sp = mkSprite(new T.CanvasTexture(c), 1); sp.scale.set(2.4, 0.45, 1); sp.material.depthTest = false; sp.renderOrder = 6; sp.material.fog = false; return sp;
+}
+
+// ----- other players -----
+function setRemoteChar(o, k) {
+  if (!AVS[k]) k = AVKEYS[0]; if (o.key === k) return;
+  if (o.av) o.pivot.remove(o.av.body);
+  o.av = buildAvatar(k); o.av.body.position.y = -1; o.pivot.add(o.av.body); o.key = k;
+  o.tools = { knife: makeKnife(), axe: makeAxe(), torch: makeTorch() }; o.av.armR.add(o.tools.knife, o.tools.axe); o.av.armL.add(o.tools.torch); patchAll();
+}
+function makeRemote(uid, d) {
+  const o = { uid, d, wrap: new T.Group(), pivot: new T.Group(), key: null, x: d.x, z: d.z, y: d.y || 0, dir: d.d || 0, pitch: 0, mv: 0, ph: 0, swing: 0, swingKind: 'knife', sw: d.sw, row: 0, rowing: false, sh: [], boat: null, bx: 0, bz: 0, bh: 0 };
+  o.wrap.add(o.pivot); o.pivot.position.y = 1; scene.add(o.wrap);
+  o.tag = nameTag(d.n || '?'); o.tag.position.y = 2.25; o.wrap.add(o.tag); o.tagN = d.n;
+  setRemoteChar(o, d.c); return o;
+}
+function dropRemote(o) { scene.remove(o.wrap); if (o.boat) scene.remove(o.boat); for (const s of o.sh) scene.remove(s.g); others.delete(o.uid); }
+function onPresence(all) {
+  all = all || {}; const tnow = NET.now();
+  for (const [uid, d] of Object.entries(all)) {
+    if (uid === ME_ID.uid || !d || typeof d.x !== 'number' || tnow - (d.t || 0) > 25000) continue;
+    let o = others.get(uid); if (!o) { o = makeRemote(uid, d); others.set(uid, o); if (playing) toast((d.n || 'Một người chơi') + ' đã vào biển'); }
+    o.d = d; setRemoteChar(o, d.c);
+    if (o.tagN !== d.n) { o.wrap.remove(o.tag); o.tag = nameTag(d.n || '?'); o.tag.position.y = 2.25; o.wrap.add(o.tag); o.tagN = d.n; }
+  }
+  for (const o of [...others.values()]) { const d = all[o.uid]; if (!d || tnow - (d.t || 0) > 25000) { if (playing && o.d.n) toast(o.d.n + ' đã rời biển'); dropRemote(o); } }
+  if (!playing && !$('step2').classList.contains('hidden')) { drawSpawn(); spawnInfo(); }
+}
+function remoteShark(o, i) {
+  let s = o.sh[i]; if (s) return s;
+  s = { g: makeShark(), kind: 'rshark', owner: o.uid, idx: i, x: 0, z: 0, y: -1, head: 0, hp: 100, max: 100, dead: false, hit: 0, lunge: 0, a: Math.random() * 6, fresh: true };
+  scene.add(s.g); patchAll(); o.sh[i] = s; return s;
+}
+function updateOthers(t, dt) {
+  const k = 1 - Math.exp(-dt * 8), tnow = NET.now();
+  for (const o of [...others.values()]) {
+    const d = o.d, f = d.f || 0;
+    if (tnow - (d.t || 0) > 25000) { dropRemote(o); continue; }
+    o.swim = !!(f & 1); o.sleep = !!(f & 2); o.inBoat = !!(f & 4); o.torchLit = !!(f & 8); o.dead = !!(f & 16); o.rowing = !!(f & 32);
+    const dx = d.x - o.x, dz = d.z - o.z, dist = Math.hypot(dx, dz);
+    if (dist > 25) { o.x = d.x; o.z = d.z; o.y = d.y; } else { o.x += dx * k; o.z += dz * k; o.y += (d.y - o.y) * k; }
+    o.dir += wrapA(d.d - o.dir) * k; o.pitch += ((d.p || 0) - o.pitch) * k;
+    if (d.sw !== o.sw) { o.sw = d.sw; o.swing = 0.4; o.swingKind = d.sk ? 'axe' : 'knife'; }
+    o.swing = Math.max(0, o.swing - dt);
+    o.wrap.visible = !o.dead; o.wrap.position.set(o.x, o.y, o.z); o.wrap.rotation.y = o.dir; o.pivot.rotation.x = o.pitch;
+    o.tag.position.y = o.sleep ? 1.2 : 2.25;
+    if (o.wrap.visible && Math.abs(o.x - P.x) < 220 && Math.abs(o.z - P.z) < 220) pose(t, dt, dist > 0.08 && !o.inBoat, o);
+    if (d.b) { if (!o.boat) { o.boat = B.g.clone(); scene.add(o.boat); o.bx = d.b[0]; o.bz = d.b[1]; o.bh = d.b[2]; }
+      o.bx += (d.b[0] - o.bx) * k; o.bz += (d.b[1] - o.bz) * k; o.bh += wrapA(d.b[2] - o.bh) * k;
+      o.boat.position.set(o.bx, waveH(o.bx, o.bz, t) + 0.36, o.bz); o.boat.rotation.set(0, o.bh, Math.sin(t * 1.7 + o.bx) * 0.03, 'YXZ'); }
+    const list = d.sh || [];
+    list.forEach((q, i) => { const s = remoteShark(o, i); s.ownerNick = d.n || '?';
+      if (s.fresh || Math.hypot(q[0] - s.x, q[1] - s.z) > 15) { s.x = q[0]; s.z = q[1]; s.y = q[2]; s.head = q[3]; s.fresh = false; }
+      s.x += (q[0] - s.x) * k; s.z += (q[1] - s.z) * k; s.y += (q[2] - s.y) * k; s.head += wrapA(q[3] - s.head) * k;
+      if (s.hit <= 0) s.hp = q[4]; s.dead = !!q[5]; s.hit = Math.max(0, s.hit - dt);
+      s.g.visible = true; s.g.scale.setScalar(q[6] || 1); s.g.position.set(s.x, s.y, s.z);
+      s.g.rotation.set(-(q[7] || 0) * 0.8, s.head, s.dead ? PI : Math.sin(s.hit * 30) * s.hit); s.g.userData.tail.rotation.y = Math.sin(t * 7 + s.a) * 0.45; });
+    for (let i = list.length; i < o.sh.length; i++) o.sh[i].g.visible = false;
+  }
+}
+
+// ----- rafts of other players (also offline ones: their rafts stay on the sea) -----
+const hullDeco = (v, nick) => {
+  const m = new T.Mesh(mast.geometry, logM2); m.position.copy(mast.position); v.deck.add(m);
+  const sl = new T.Mesh(sail.geometry, sail.material); sl.position.copy(sail.position); sl.rotation.copy(sail.rotation); v.deck.add(sl);
+  const br = new T.Mesh(barrel.geometry, barrel.material); br.position.copy(barrel.position); v.deck.add(br);
+  const cr = new T.Mesh(crate.geometry, crate.material); cr.position.copy(crate.position); cr.rotation.copy(crate.rotation); v.deck.add(cr);
+  v.tag = nameTag('Bè của ' + nick, '#ffe2a8'); v.tag.position.set(-1.6, 5, -1.6); v.tag.scale.multiplyScalar(1.4); v.deck.add(v.tag);
+};
+function makeView(uid) { const v = { uid, own: false, ox: 0, oz: 0, cells: new Map(), pieces: new Map(), raft: new T.Group(), deck: new T.Group(), rails: new T.Group(), walk: [], rS: { h: 0, sx: 0, sz: 0 }, sig: '' }; v.raft.add(v.deck); scene.add(v.raft); RV.push(v); return v; }
+function clearView(v) { v.deck.clear(); v.rails.clear(); v.cells.clear(); v.pieces.clear(); v.walk.length = 0; }
+function buildView(v, d) {
+  clearView(v); v.ox = d.ox; v.oz = d.oz;
+  for (const [i, j] of d.cells || []) addTile(i, j, v);
+  for (const [k, p] of Object.entries(d.pieces || {})) placePiece(k, p[0], p[1] || 0, v);
+  hullDeco(v, d.nick || '?'); patchAll();
+}
+function onRafts(all) {
+  all = all || {};
+  for (const [uid, d] of Object.entries(all)) {
+    if (uid === ME_ID.uid || !d || typeof d.ox !== 'number') continue;
+    const sig = JSON.stringify(d); let v = rviews.get(uid); if (!v) { v = makeView(uid); rviews.set(uid, v); }
+    if (v.sig !== sig) { v.sig = sig; buildView(v, d); }
+  }
+  for (const [uid, v] of [...rviews]) if (!all[uid]) { scene.remove(v.raft); RV.splice(RV.indexOf(v), 1); rviews.delete(uid); }
+  if (!playing && !$('step2').classList.contains('hidden')) { drawSpawn(); spawnInfo(); }
+}
+function updateViews(t) {
+  for (const v of RV) { if (v.own) continue; const { ox, oz } = v;
+    v.rS = { h: waveH(ox, oz, t) - 0.05, sx: (waveH(ox + 2, oz, t) - waveH(ox - 2, oz, t)) / 8, sz: (waveH(ox, oz + 2, t) - waveH(ox, oz - 2, t)) / 8 };
+    v.raft.position.set(ox, v.rS.h, oz); v.raft.rotation.z = Math.atan(v.rS.sx); v.raft.rotation.x = -Math.atan(v.rS.sz); }
+}
+
+// ----- shared trees (chopped trees grow back after 15 min, coconuts after 4 min) -----
+function netTree(t, nut) {
+  if (!netOn) return; const tn = NET.now();
+  if (nut) NET.update('world/trees/' + t.gi, { nuts: t.nuts, nt: tn });
+  else if (t.hp <= 0) NET.update('world/trees/' + t.gi, { hp: 0, cut: tn, lean: r2(t.lean) });
+  else NET.update('world/trees/' + t.gi, { hp: t.hp, hpAt: tn });
+}
+function applyTrees(all) {
+  if (all !== undefined) WORLD.trees = all || {};
+  const tn = NET.now(); let dirty = false;
+  trees.forEach((t, i) => {
+    const st = WORLD.trees[i] || {}; const cut = st.cut && tn - st.cut < REGROW;
+    if (cut) { if (!(t.fall > 0) && !t.gone) { t.lean = st.lean || 0; if (tn - st.cut < 6000) t.fall = 0.001; else { t.fall = 1.55; t.gone = true; } dirty = true; treeM(t); } }
+    else { if (t.gone || t.fall > 0) { t.gone = false; t.fall = 0; t.fadeT = 0; dirty = true; }
+      t.hp = st.hpAt && (!st.cut || st.hpAt > st.cut) && tn - st.hpAt < 10 * 60e3 ? Math.max(1, st.hp) : 4; }
+    if (t.palm && !cut) { const n = st.nt && tn - st.nt < NUTGROW ? st.nuts : 3; if (n !== t.nuts) { t.nuts = n; dirty = true; } }
+    if (dirty) treeM(t);
+  });
+  if (dirty) treesDirty();
+}
+// ----- shared boars -----
+function netBoar(b) {
+  if (!netOn) return;
+  if (b.hp <= 0) NET.set('world/boars/' + b.i, { hp: 0, dead: NET.now() + 120e3 }); else NET.set('world/boars/' + b.i, { hp: b.hp, at: NET.now() });
+}
+function applyBoars(all) {
+  WORLD.boars = all || {}; const tn = NET.now();
+  boars.forEach(b => { const st = WORLD.boars[b.i]; if (!st) return;
+    if (st.dead && tn < st.dead) { if (!b.dead) { b.dead = true; b.hp = 0; b.deadT = Math.min(120, (st.dead - tn) / 1000); } }
+    else if (!b.dead && st.at && tn - st.at < 120e3) b.hp = Math.min(b.hp, st.hp); });
+}
+// ----- crates floating on the sea: dropped items anybody can pick up -----
+const crateGeo = merge([paint(RB(0.7, 0.5, 0.7), '#b98a55'), paint(new T.BoxGeometry(0.74, 0.08, 0.1).translate(0, 0.1, 0), '#6b4a2a'), paint(new T.BoxGeometry(0.1, 0.08, 0.74).translate(0, 0.1, 0), '#6b4a2a'), paint(new T.BoxGeometry(0.74, 0.06, 0.06).translate(0, -0.12, 0.36), '#6b4a2a')]);
+function onDrops(all) {
+  all = all || {}; const tn = NET.now();
+  for (const d of [...drops]) if (!all[d.id] || tn - (all[d.id].t || 0) > DROP_TTL) { scene.remove(d.g); drops.splice(drops.indexOf(d), 1); }
+  for (const [id, v] of Object.entries(all)) {
+    if (!v || tn - (v.t || 0) > DROP_TTL) { if (v && netOn && Math.random() < 0.3) NET.remove('world/drops/' + id); continue; }
+    if (drops.some(d => d.id === id)) continue;
+    const g = new T.Mesh(crateGeo, vcM); g.userData.drop = null; const d = { id, d: v, x: v.x, z: v.z, g, ph: Math.random() * 6 }; g.userData.drop = d; g.rotation.y = d.ph; scene.add(g); drops.push(d); patchAll();
+  }
+}
+function updateDrops(t) {
+  for (const d of drops) { const v = viewAt(d.x, d.z), gh = islandH(d.x, d.z);
+    d.g.position.set(d.x, v ? raftFloor(d.x, d.z, 0) + 0.25 : gh > 0 ? gh + 0.25 : waveH(d.x, d.z, t) + 0.05 + Math.sin(t * 1.6 + d.ph) * 0.05, d.z);
+    d.g.rotation.z = v || gh > 0 ? 0 : Math.sin(t * 1.1 + d.ph) * 0.12; }
+}
+const nearDrop = () => { let b = null, bd = 2.8; for (const d of drops) { const q = Math.hypot(d.x - P.x, d.z - P.z); if (q < bd) { bd = q; b = d; } } return b; };
+async function pickDrop(d) {
+  if (!d || P.dead) return; P.swing = 0.4; P.swingKind = 'knife';
+  if (!netOn) { give(d.d.items); scene.remove(d.g); drops.splice(drops.indexOf(d), 1); return; }
+  let got = null; const r = await NET.txn('world/drops/' + d.id, cur => { got = cur; return null; });
+  if (r.committed && got && got.items) { give(got.items); toast('Đã nhặt: ' + itemsText(got.items)); } else toast('Thùng đồ đã có người nhặt');
+}
+$('fb-pick-b').addEventListener('click', e => { e.currentTarget.blur(); pickDrop(fbDrop); });
+function give(items) { for (const [k, n] of Object.entries(items || {})) if (k in INV && n > 0) INV[k] += Math.floor(n); invUI(); if (!$('bag').classList.contains('hidden')) bagUI(); }
+
+// ----- inbox: gifts from players, grants from the admin, hits on my sharks -----
+const seenMsg = new Set();
+function onInbox(all) {
+  for (const [id, m] of Object.entries(all || {})) {
+    if (seenMsg.has(id)) continue; seenMsg.add(id); NET.remove('inbox/' + ME_ID.uid + '/' + id);
+    if (!m) continue;
+    if (m.t === 'gift') { give(m.items); if (m.kill) { P.kills++; toast('Hạ được cá mập của ' + m.nick + '! +' + itemsText(m.items)); } else toast(m.nick + ' tặng bạn ' + itemsText(m.items)); }
+    else if (m.t === 'grant') { give(m.items); if (m.vit) { for (const k of ['hp', 'food', 'drink', 'energy']) if (m.vit[k] != null) P[k] = clamp(+m.vit[k], 0, 100); } toast('Quản trị viên đã cấp ' + (itemsText(m.items || {}) || 'thêm sức khoẻ') + (m.note ? ' · ' + m.note : '')); }
+    else if (m.t === 'set') { for (const k in INV) if (m.inv && m.inv[k] != null) INV[k] = Math.max(0, Math.floor(m.inv[k])); if (m.vit) for (const k of ['hp', 'food', 'drink', 'energy']) if (m.vit[k] != null) P[k] = clamp(+m.vit[k], 0, 100);
+      if (m.char && AVS[m.char] && m.char !== P.key) setChar(m.char); invUI(); save(); toast('Quản trị viên đã cập nhật tài khoản của bạn'); }
+    else if (m.t === 'hit') { const s = sharks[m.i]; if (!s || s.dead) continue; s.hp -= 5; s.hit = 0.25; s.cool = Math.max(s.cool, 1.4);
+      if (s.hp <= 0) { s.dead = true; s.deadT = 40; netSend(m.from, { t: 'gift', items: { meat: 3 }, kill: 1 }); toast(m.nick + ' đã hạ một con cá mập quanh bè của bạn'); } }
+  }
+}
+
+// ----- the bag: drop items or give them to a player nearby -----
+const BAG_KEYS = ['wood', 'raft', 'torch', 'meat', 'cooked', 'wall', 'door', 'window', 'roof', 'stairs'];
+function nearPlayers() { return [...others.values()].filter(o => !o.dead && Math.hypot(o.x - P.x, o.z - P.z) < 10).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); }
+function bagUI() {
+  const np = nearPlayers(), sel = $('bag-to'), keep = sel.value;
+  sel.innerHTML = np.length ? np.map(o => `<option value="${o.uid}">${o.d.n.replace(/[<&]/g, '')} · cách ${Math.round(Math.hypot(o.x - P.x, o.z - P.z))} m</option>`).join('') : '<option value="">Không có ai trong vòng 10 m</option>';
+  if (np.some(o => o.uid === keep)) sel.value = keep; sel.disabled = !np.length;
+  $('blist').innerHTML = BAG_KEYS.map(k => `<div class="bi">${ICON[k]}<div><b>${ITEM_N[k]}</b><small>Đang có ${INV[k]}</small></div><input type="number" min="1" max="${Math.max(1, INV[k])}" value="${Math.min(INV[k], k === 'wood' ? 10 : 1) || 1}" id="bq-${k}" aria-label="Số lượng ${ITEM_N[k]}" ${INV[k] ? '' : 'disabled'}><div class="btns"><button data-drop="${k}" ${INV[k] ? '' : 'disabled'}>Bỏ</button><button data-give="${k}" ${INV[k] && np.length ? '' : 'disabled'}>Tặng</button></div></div>`).join('');
+  $('blist').querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', () => bagAct(b.dataset.drop, 'drop')));
+  $('blist').querySelectorAll('[data-give]').forEach(b => b.addEventListener('click', () => bagAct(b.dataset.give, 'give')));
+}
+function bagAct(k, how) {
+  const n = Math.max(1, Math.min(INV[k], Math.floor(+$('bq-' + k).value || 0))); if (!INV[k] || !n) return;
+  if (how === 'give') { const o = others.get($('bag-to').value); if (!o || Math.hypot(o.x - P.x, o.z - P.z) > 12) { toast('Người nhận đã ở quá xa'); bagUI(); return; }
+    INV[k] -= n; netSend(o.uid, { t: 'gift', items: { [k]: n } }); toast('Đã tặng ' + o.d.n + ' ' + n + ' ' + ITEM_N[k].toLowerCase()); }
+  else { INV[k] -= n; const x = P.x + Math.sin(P.dir) * 1.3, z = P.z + Math.cos(P.dir) * 1.3, rec = { x: r2(x), z: r2(z), items: { [k]: n }, nick: ME_ID.nick || 'Bạn', by: ME_ID.uid || '', t: NET.now() };
+    if (netOn) NET.push('world/drops', rec); else onDrops(Object.assign(Object.fromEntries(drops.map(d => [d.id, d.d])), { ['l' + Date.now()]: rec }));
+    toast('Đã bỏ ' + n + ' ' + ITEM_N[k].toLowerCase() + ' vào thùng nổi'); }
+  P.swing = 0.4; P.swingKind = 'knife'; invUI(); bagUI(); save();
+}
+$('act-bag').addEventListener('click', e => { e.currentTarget.blur(); openPanel('bag', $('bag').classList.contains('hidden')); });
+$('bag-to').addEventListener('change', () => bagUI());
+
+// ----- progress saved per nickname -----
+function raftData() { return { cells: [...cells.keys()].map(k => k.split(',').map(Number)), pieces: Object.fromEntries([...PIECES].filter(([k]) => k[0] !== 'p').map(([k, p]) => [k, [p.type, p.dir || 0]])) }; }
+function save() {
+  if (!netOn || !ME_ID.uid) return; const tn = NET.now();
+  NET.update('users/' + ME_ID.uid, { nick: ME_ID.nick, key: ME_ID.key, char: P.key, inv: { ...INV }, vit: { hp: r2(P.hp), food: r2(P.food), drink: r2(P.drink), energy: r2(P.energy), temp: r2(P.temp) },
+    bottle: P.bottle, torchFuel: Math.round(P.torchFuel), raft: raftData(), spawn: { x: r2(ME.ox), z: r2(ME.oz) }, stats: { deaths: P.deaths, kills: P.kills, best: Math.round(Math.max(P.best, P.live)) }, lastSeen: tn }).catch(e => console.warn('save', e));
+  if (savedRev !== raftRev) { savedRev = raftRev; NET.set('rafts/' + ME_ID.uid, Object.assign({ nick: ME_ID.nick, ox: r2(ME.ox), oz: r2(ME.oz) }, raftData())).catch(e => console.warn('raft', e)); }
+}
+function clearOwnRaft() {
+  for (const g of cells.values()) deck.remove(g); cells.clear();
+  for (const p of PIECES.values()) deck.remove(p.m); PIECES.clear(); walkables.length = 0;
+}
+function applyUser(u) {
+  for (const k in INV) INV[k] = u.inv && u.inv[k] != null ? Math.max(0, Math.floor(u.inv[k])) : INV0[k];
+  const v = u.vit || {}; P.hp = v.hp ?? 100; P.food = v.food ?? 100; P.drink = v.drink ?? 100; P.energy = v.energy ?? 100; P.temp = v.temp ?? 37;
+  if (P.hp <= 0) P.hp = 30;
+  P.bottle = u.bottle ?? 5; P.torchFuel = u.torchFuel || 0; P.torchLit = false;
+  const st = u.stats || {}; P.deaths = st.deaths || 0; P.kills = st.kills || 0; P.best = st.best || 0;
+  if (u.raft && u.raft.cells && u.raft.cells.length) { clearOwnRaft(); for (const [i, j] of u.raft.cells) addTile(i, j); for (const [k, p] of Object.entries(u.raft.pieces || {})) placePiece(k, p[0], p[1] || 0); }
+  invUI();
+}
+function moveRaft(x, z) {
+  ME.ox = x; ME.oz = z; raft.position.set(x, raft.position.y, z); raftChanged();
+  Object.assign(P, { x, z, tx: x, tz: z, inBoat: false, wantBoat: false, fly: null, level: 0, swim: false, water: 0 }); P.y = deckY(x, z);
+  B.x = x + 5.2; B.z = z + 0.5; B.dest = null; for (const s of sharks) spawnShark(s); setAlert(false);
+  camera.position.set(x + 6, P.y + 4, z + 8); look.set(x, P.y + 1, z);
+}
+
+// ----- presence (about 5 updates a second) -----
+function sendPresence(force) {
+  if (!netOn || !ME_ID.uid) return;
+  if (P.swing > 0 && !wasSwing) swingN++; wasSwing = P.swing > 0;
+  const d = { n: ME_ID.nick, c: P.key, x: r2(P.x), z: r2(P.z), y: r2(P.y), d: r2(wrapA(P.dir)), p: r2(P.pitch),
+    f: (P.swim ? 1 : 0) | (P.sleep ? 2 : 0) | (P.inBoat ? 4 : 0) | (P.torchLit && !P.swim ? 8 : 0) | (P.dead ? 16 : 0) | (P.rowing ? 32 : 0), sw: swingN, sk: P.swingKind === 'axe' ? 1 : 0, hp: Math.ceil(P.hp),
+    b: [r2(B.x), r2(B.z), r2(wrapA(B.head))], sh: sharks.map(s => [r2(s.x), r2(s.z), r2(s.y), r2(wrapA(s.head)), s.hp, s.dead ? 1 : 0, r2(s.sc), r2(s.lunge)]) };
+  const sig = JSON.stringify(d); const tn = NET.now();
+  if (sig === presLast && !force && tn - presBeat < 3000) return;
+  presLast = sig; presBeat = tn; d.t = tn; NET.set('presence/' + ME_ID.uid, d).catch(() => {});
+}
+function updateNet(t, dt) {
+  updateViews(t); updateOthers(t, dt); updateDrops(t);
+  if (!playing || !netOn) return;
+  if ((presT += dt) > 0.2) { presT = 0; sendPresence(); }
+  if ((saveT += dt) > 8) { saveT = 0; save(); }
+  if ((worldT += dt) > 5) { worldT = 0; applyTrees(); applyBoars(WORLD.boars); }
+}
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { save(); sendPresence(true); } });
+addEventListener('pagehide', () => save());
+
+// ----- onboarding: 1 nickname + PIN → 2 spawn spot on the map → 3 play -----
+$('netmode').textContent = NET.mode === 'firebase' ? 'Máy chủ trực tuyến · nhân vật từ dự án Smart Cam · 3DARCHTECH' : 'Chế độ ngoại tuyến: chơi chung giữa các tab trên máy này';
+function stepUI(n) { $('step1').classList.toggle('hidden', n !== 1); $('step2').classList.toggle('hidden', n !== 2); $('pick').classList.toggle('wide', n === 2); ['st1', 'st2', 'st3'].forEach((id, i) => $(id).classList.toggle('on', i + 1 === n)); }
+function setMode(reg) { regMode = reg; $('tab-reg').setAttribute('aria-selected', reg); $('tab-log').setAttribute('aria-selected', !reg); $('pin2-w').classList.toggle('hidden', !reg); $('pin').autocomplete = reg ? 'new-password' : 'current-password'; $('go').textContent = reg ? 'Đăng kí và tiếp tục' : 'Đăng nhập'; $('f-err').textContent = ''; }
+$('tab-reg').addEventListener('click', () => setMode(true)); $('tab-log').addEventListener('click', () => setMode(false));
+for (const id of ['pin', 'pin2']) $(id).addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter' && !regMode) $('go').click(); }); $('pin2').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+setMode(true);
+{ const last = localStorage.getItem('os-last-nick'); if (last) { $('nick').value = last; setMode(false); } }
+async function signedIn(uid, user) {
+  ME_ID.uid = uid; ME_ID.user = user; ME_ID.nick = user.nick; ME_ID.key = user.key; netOn = true;
+  localStorage.setItem('os-last-nick', user.nick);
+  if (!charTouched && user.char && AVS[user.char]) { chosen = user.char; setChar(chosen); $('chars').querySelectorAll('.ch').forEach(x => x.setAttribute('aria-checked', x.dataset.k === chosen)); }
+  $('me-nick').textContent = user.nick;
+  unsubs.push(NET.on('rafts', onRafts), NET.on('presence', onPresence));
+  spawnSel = user.spawn && user.raft ? { x: user.spawn.x, z: user.spawn.z, old: true } : null;
+  stepUI(2); drawSpawn(); spawnInfo();
+}
+$('go').addEventListener('click', async () => {
+  const nick = $('nick').value.trim(), pin = $('pin').value; $('f-err').textContent = '';
+  const bad = NET.validNick(nick) || NET.validPin(pin) || (regMode && pin !== $('pin2').value ? 'Hai lần nhập mã PIN chưa khớp' : ''); if (bad) { $('f-err').textContent = bad; return; }
+  $('go').disabled = true; $('go').textContent = 'Đang kết nối…';
+  try { const r = regMode ? await NET.register(nick, pin, { char: chosen }) : await NET.login(nick, pin); await signedIn(r.uid, r.user); if (regMode) toast('Đã đăng kí biệt danh ' + r.user.nick); }
+  catch (e) { $('f-err').textContent = e.message || NET.errText(e); }
+  finally { $('go').disabled = false; $('go').textContent = regMode ? 'Đăng kí và tiếp tục' : 'Đăng nhập'; }
+});
+// already signed in on this device: continue without typing the PIN again
+NET.ready.then(async () => { const uid = NET.uid(); if (!uid) return; try { const u = await NET.get('users/' + uid); if (!u || u.banned) return;
+  $('resume').textContent = 'Tiếp tục với ' + u.nick; $('resume').classList.remove('hidden'); $('resume').onclick = () => signedIn(uid, u); } catch (e) { } });
+$('sp-back').addEventListener('click', async () => { unsubs.splice(0).forEach(f => f()); for (const o of [...others.values()]) dropRemote(o); onRafts({}); netOn = false; await NET.signOut(); $('resume').classList.add('hidden'); stepUI(1); });
+
+const SPW = 640, spS = SPW / (2 * MR), spX = x => SPW / 2 + x * spS, spY = z => SPW / 2 + z * spS;
+function spawnBad(x, z) {
+  if (Math.abs(x) > MR - 40 || Math.abs(z) > MR - 40) return 'Chỗ này ở quá xa, hãy chọn gần các hòn đảo hơn';
+  for (const I of ISL) if (Math.hypot(x - I.x, z - I.z) < I.R * 1.3 + 14) return 'Chỗ này quá sát đảo, bè cần thả ở vùng nước sâu';
+  for (const [uid, v] of rviews) if (Math.hypot(x - v.ox, z - v.oz) < 32) return 'Đã có bè của người khác ở đây, hãy chọn chỗ cách xa hơn';
+  return '';
+}
+function drawSpawn() {
+  const g = $('spmap').getContext('2d'), W = SPW;
+  const gr = g.createRadialGradient(W / 2, W / 2, 40, W / 2, W / 2, W * 0.75); gr.addColorStop(0, '#1580a8'); gr.addColorStop(1, '#0a3f5c'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+  g.strokeStyle = 'rgba(160,225,255,.1)'; g.lineWidth = 1; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(i * W / 8, 0); g.lineTo(i * W / 8, W); g.moveTo(0, i * W / 8); g.lineTo(W, i * W / 8); g.stroke(); }
+  for (const I of ISL) for (const [k, col] of [[1.3, 'rgba(120,230,240,.18)'], [0.95, '#ecd59a'], [0.75, '#5fae4f']]) { g.fillStyle = col; g.beginPath();
+    for (let i = 0; i <= 48; i++) { const th = i / 48 * TAU, r = reOf(I, th) * k; g.lineTo(spX(I.x + Math.cos(th) * r), spY(I.z + Math.sin(th) * r)); } g.fill(); }
+  g.fillStyle = '#3f8a40'; for (const t of trees) if (!t.gone) g.fillRect(spX(t.x) - 1, spY(t.z) - 1, 2.5, 2.5);
+  g.font = '700 17px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+  for (const [uid, v] of rviews) { const on = others.has(uid); g.fillStyle = on ? '#8ff0f5' : '#d9a86a'; g.strokeStyle = '#04324a'; g.lineWidth = 3;
+    g.beginPath(); g.rect(spX(v.ox) - 6, spY(v.oz) - 6, 12, 12); g.fill(); g.stroke(); const name = (v.sig && JSON.parse(v.sig).nick) || '';
+    g.lineWidth = 4; g.strokeText(name + (on ? ' · online' : ''), spX(v.ox), spY(v.oz) - 10); g.fillStyle = '#eaf8ff'; g.fillText(name + (on ? ' · online' : ''), spX(v.ox), spY(v.oz) - 10); }
+  const old = ME_ID.user && ME_ID.user.spawn && ME_ID.user.raft ? ME_ID.user.spawn : null;
+  if (old && !(spawnSel && spawnSel.old)) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.setLineDash([5, 5]); g.lineWidth = 2; g.beginPath(); g.arc(spX(old.x), spY(old.z), 10, 0, TAU); g.stroke(); g.setLineDash([]); }
+  if (spawnSel) { const x = spX(spawnSel.x), y = spY(spawnSel.z); g.fillStyle = 'rgba(255,138,92,.25)'; g.beginPath(); g.arc(x, y, 22, 0, TAU); g.fill();
+    g.fillStyle = '#ff8a5c'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); g.stroke();
+    g.lineWidth = 4; g.strokeStyle = '#04324a'; const lb = spawnSel.old ? 'Bè của bạn' : 'Thả bè ở đây'; g.strokeText(lb, x, y - 14); g.fillStyle = '#fff'; g.fillText(lb, x, y - 14); }
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(234,248,255,.8)'; g.font = '800 20px "Be Vietnam Pro",sans-serif'; g.fillText('B', W / 2 - 7, 26);
+}
+function spawnInfo() {
+  const n = rviews.size, on = others.size;
+  $('sp-info').textContent = (spawnSel ? (spawnSel.old ? 'Bè cũ của bạn đang ở đây. Bấm Bắt đầu để về bè, hoặc chạm chỗ khác để kéo bè tới đó.' : 'Đã chọn vị trí mới. Bấm Bắt đầu chơi.') : 'Chưa chọn vị trí.') + ' Trên biển có ' + n + ' bè khác, ' + on + ' người đang online.';
+  $('sp-go').disabled = !spawnSel;
+}
+$('spmap').addEventListener('click', e => {
+  const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * SPW - SPW / 2) / spS, z = ((e.clientY - r.top) / r.height * SPW - SPW / 2) / spS;
+  const bad = spawnBad(x, z); $('sp-err').textContent = bad; if (bad) return;
+  spawnSel = { x: Math.round(x), z: Math.round(z) }; drawSpawn(); spawnInfo();
+});
+$('sp-go').addEventListener('click', async () => {
+  if (!spawnSel || !ME_ID.uid) return; $('sp-go').disabled = true;
+  if (!spawnSel.old) { const bad = spawnBad(spawnSel.x, spawnSel.z); if (bad) { $('sp-err').textContent = bad; $('sp-go').disabled = false; return; } }
+  const u = (await NET.get('users/' + ME_ID.uid).catch(() => null)) || ME_ID.user; ME_ID.user = u;
+  applyUser(u); moveRaft(spawnSel.x, spawnSel.z); setChar(chosen);
+  stepUI(3); playing = true; $('pick').classList.add('hidden'); HUD.forEach(id => $(id).classList.remove('hidden'));
+  P.live = 0; camYaw = 0; camEl = 0.5; camDist = 11;
+  NET.onDisc('presence/' + ME_ID.uid); NET.onDisc('users/' + ME_ID.uid + '/lastSeen', 'TS');
+  unsubs.push(NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
+    NET.on('nicks/' + ME_ID.key, n => { if (playing && (!n || n.uid !== ME_ID.uid)) kick('Tài khoản của bạn đã bị quản trị viên xoá hoặc đổi tên'); }),
+    NET.on('users/' + ME_ID.uid + '/banned', b => { if (b) kick('Tài khoản của bạn đã bị khoá'); }),
+    NET.on('users/' + ME_ID.uid + '/adminRev', rev => { if (rev && ME_ID.rev !== undefined && rev !== ME_ID.rev) NET.get('users/' + ME_ID.uid).then(u2 => { if (u2) { ME_ID.nick = u2.nick; $('me-nick').textContent = u2.nick; applyUser(u2); toast('Quản trị viên đã cập nhật tài khoản của bạn'); } }); ME_ID.rev = rev || 0; }));
+  savedRev = -1; save(); sendPresence(true); invUI(); hud(); drawMap();
+  toast(spawnSel.old ? 'Chào mừng trở lại, ' + ME_ID.nick + '!' : 'Bè của ' + ME_ID.nick + ' đã được thả xuống biển');
+});
+function kick(msg) { if (!netOn) return; netOn = false; playing = false; NET.remove('presence/' + ME_ID.uid).catch(() => {}); NET.signOut(); alertBox(msg); }
+function alertBox(msg) { $('warn-h').textContent = 'Phiên chơi đã kết thúc'; $('warn-p').textContent = msg; $('warn').classList.remove('hidden'); $('warn-ok').onclick = () => location.reload(); }
+$('swap').addEventListener('click', async e => { e.currentTarget.blur(); $('swap').disabled = true; save(); await NET.remove('presence/' + ME_ID.uid).catch(() => {}); if (NET.cancelDisc) await NET.cancelDisc('presence/' + ME_ID.uid).catch(() => {}); await NET.signOut(); location.reload(); });
+// zoom buttons (phones) and no page zoom on iOS
+$('z-in').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.max(4, camDist * 0.8); });
+$('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
+document.addEventListener('gesturestart', e => e.preventDefault());
+window.__os = { P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; } };
+
+setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
-$('load').classList.add('hidden'); $('pick').classList.remove('hidden');
+$('load').classList.add('hidden'); $('pick').classList.remove('hidden'); stepUI(1);
 requestAnimationFrame(frame);
 }
 </script>
