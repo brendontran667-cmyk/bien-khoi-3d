@@ -84,7 +84,9 @@ button[disabled]{opacity:.4;cursor:default}
 #act button svg{width:20px;height:20px;flex:none}
 #act button[aria-pressed=true]{background:var(--grad);color:var(--on);border:0}
 #mmw{right:14px;bottom:14px;padding:6px;width:176px}
-#mm{display:block;width:164px;height:164px;border-radius:10px}
+#mm{display:block;width:164px;height:164px;border-radius:10px;cursor:zoom-in}
+#mmw.big{width:auto}#mmz{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:4px}#mmz button{width:26px;height:26px;min-height:0;padding:0;border-radius:8px;font-size:16px;font-weight:800;line-height:1;background:rgba(4,40,60,.7)}
+#mmw.big #mm{width:min(80vmin,520px);height:min(80vmin,520px)}
 #vig{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 160px 40px rgba(220,40,30,.55)}
 #flash{position:fixed;inset:0;pointer-events:none;background:#eef4ff;opacity:0}
 .fb{position:fixed;transform:translate(-50%,-100%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
@@ -250,7 +252,7 @@ body.aiming canvas{cursor:none!important}
 <div class="card hidden" id="charge"><span id="charge-t">Lực phóng</span><div class="pbar"><i id="charge-i"></i></div></div>
 <div class="card hidden" id="zoom"><button id="z-view" aria-label="Đổi góc nhìn" title="Đổi góc nhìn thứ nhất / thứ ba (phím V)">👁</button><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button><button id="z-mus" aria-label="Nhạc nền" title="Nhạc nền">🎵</button></div>
 <div class="card panel hidden" id="mus" role="dialog" aria-label="Nhạc nền"><button class="x" data-close="mus" aria-label="Đóng">✕</button><h2>Nhạc nền</h2><p>Nhạc do quản trị viên tải lên máy chủ. Chọn bài để nghe trong lúc chơi.</p><label class="vol">Âm lượng <input type="range" id="mus-v" min="0" max="1" step="0.05" value="0.5"></label><div id="mus-l"></div><button id="mus-stop">Tắt nhạc</button></div>
-<div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ"></canvas></div>
+<div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ, bấm để phóng to"></canvas><div id="mmz"><button id="mm-in" aria-label="Phóng to bản đồ">+</button><button id="mm-out" aria-label="Thu nhỏ bản đồ">−</button></div></div>
 <div class="fb atk hidden" id="fb-atk"><div class="tag"><span id="fb-atk-n">Cá mập</span><div class="bar"><i id="fb-atk-i"></i></div></div><button id="fb-atk-b"></button></div>
 <div class="fb hidden" id="fb-chop"><button id="fb-chop-b"></button></div>
 <div class="fb hidden" id="fb-coco"><button id="fb-coco-b"></button></div>
@@ -1069,6 +1071,23 @@ const gulls = [], gullM = flat(0xffffff, T.DoubleSide), wingGeo = tri([0, 0, -0.
 for (let i = 0; i < 6; i++) { const g = new T.Group(), L = new T.Mesh(wingGeo, gullM), R = new T.Mesh(wingGeo, gullM); R.scale.x = -1; g.add(L, R);
   const b = new T.Mesh(new T.ConeGeometry(0.25, 1.4, 4), gullM); b.rotation.x = PI / 2; g.add(b); g.scale.setScalar(0.7);
   g.userData = { L, R, r: 25 + rnd() * 30, y: 18 + rnd() * 14, sp: 0.12 + rnd() * 0.12, ph: rnd() * 6 }; scene.add(g); gulls.push(g); }
+// colourful bird flocks circling over every island in V formation (instanced: body + two wings)
+const FLOCKS = [], BPF = 7, BIRD_COLS = ['#e03a2a', '#2a7ae0', '#3ab04a', '#f2c12e', '#f4f4f0', '#ff7a2a'].map(c => new T.Color(c));
+ISL.forEach((I, k) => { for (let f = 0; f < 2; f++) FLOCKS.push({ I, r: I.R * (0.35 + f * 0.25), y: I.H + 18 + f * 9, sp: (0.05 + f * 0.02) * (f ? -1 : 1), ph: k * 1.3 + f * 2.1, col: BIRD_COLS[(k * 2 + f) % BIRD_COLS.length] }); });
+const birdMat = new T.MeshLambertMaterial({ color: 0xffffff, side: T.DoubleSide }), NB = FLOCKS.length * BPF;
+const imBirdB = new T.InstancedMesh(new T.ConeGeometry(0.16, 0.9, 6).rotateX(PI / 2), birdMat, NB), imBirdL = new T.InstancedMesh(tri([0, 0, -0.25], [0, 0, 0.3], [1.1, 0.08, -0.1]), birdMat, NB), imBirdR = new T.InstancedMesh(tri([0, 0, -0.25], [0, 0, 0.3], [-1.1, 0.08, -0.1]), birdMat, NB);
+for (const m of [imBirdB, imBirdL, imBirdR]) { m.frustumCulled = false; m.userData.noUW = 1; scene.add(m); }
+FLOCKS.forEach((F, i) => { for (let j = 0; j < BPF; j++) for (const m of [imBirdB, imBirdL, imBirdR]) m.setColorAt(i * BPF + j, F.col); });
+const bO = new T.Object3D(), bW = new T.Matrix4(), bZ = new T.Matrix4().makeScale(0, 0, 0);
+function updateBirds(t) { const day = SKY.day > 0.25 && WX.storm < 0.6;
+  FLOCKS.forEach((F, i) => { const near = day && Math.abs(F.I.x - camera.position.x) < F.I.R + 300 && Math.abs(F.I.z - camera.position.z) < F.I.R + 300;
+    const a = t * F.sp + F.ph, cx = F.I.x + Math.cos(a) * F.r, cz = F.I.z + Math.sin(a) * F.r, hd = Math.atan2(-Math.sin(a) * Math.sign(F.sp), Math.cos(a) * Math.sign(F.sp));
+    for (let j = 0; j < BPF; j++) { const n = i * BPF + j; if (!near) { imBirdB.setMatrixAt(n, bZ); imBirdL.setMatrixAt(n, bZ); imBirdR.setMatrixAt(n, bZ); continue; }
+      const row = Math.ceil(j / 2), side = j % 2 ? 1 : -1, bx = -row * 1.6, by = side * row * 1.3;
+      bO.position.set(cx + Math.sin(hd) * bx + Math.cos(hd) * by, F.y + Math.sin(t * 1.3 + j) * 0.6, cz + Math.cos(hd) * bx - Math.sin(hd) * by); bO.rotation.set(0, hd, side * 0.05 + Math.sign(F.sp) * 0.25); bO.scale.setScalar(1.3); bO.updateMatrix();
+      imBirdB.setMatrixAt(n, bO.matrix); const fl = Math.sin(t * 10 + j * 0.9) * 0.75;
+      imBirdL.setMatrixAt(n, bW.copy(bO.matrix).multiply(new T.Matrix4().makeRotationZ(fl))); imBirdR.setMatrixAt(n, bW.copy(bO.matrix).multiply(new T.Matrix4().makeRotationZ(-fl))); } });
+  for (const m of [imBirdB, imBirdL, imBirdR]) m.instanceMatrix.needsUpdate = true; }
 const RN = 1600, rainArr = new Float32Array(RN * 6);
 for (let i = 0; i < RN; i++) { const x = (Math.random() - 0.5) * 70, y = (Math.random() - 0.5) * 40, z = (Math.random() - 0.5) * 70; rainArr.set([x, y, z, x, y + 1, z], i * 6); }
 const rainGeo = new T.BufferGeometry(); rainGeo.setAttribute('position', new T.BufferAttribute(rainArr, 3));
@@ -1252,6 +1271,21 @@ glowM.userData.glow = sh => { sh.uniforms.uGlow = GLOW; sh.fragmentShader = 'uni
       WONDERS.push({ kind: 'ruin', n: 'Tàn tích thành cổ', x: s[0], z: s[1], y, r: 14, clam: top, chest: { x: s[0], z: s[1], id: 'pearl', pearl: 1 } }); kelpPatch(s[0], s[1], 26, 16, true); } }
   { const s = mids[2] || slopeSpot(ISL[1], -12, -9, 4); if (s) { const g = new T.Group(); g.add(new T.Mesh(bonesGeo(), vcM)); place(g, s[0], s[1], 0.25, WR() * TAU); WONDERS.push({ kind: 'bones', n: 'Bộ xương cá voi', x: s[0], z: s[1], r: 12 }); } }
   { const s = slopeSpot(ISL[4], -11, -7, 1.3) || slopeSpot(ISL[1], -11, -7, 1.3); if (s) { const g = new T.Group(); g.add(new T.Mesh(anchorGeo(), vcM)); place(g, s[0], s[1], 0.3, WR() * TAU, g => { g.rotation.z = 0.5; }); WONDERS.push({ kind: 'anchor', n: 'Mỏ neo khổng lồ', x: s[0], z: s[1], r: 9 }); } }
+  // ---- sacred relics on the sea floor: a coral temple with a floating orb, a sea-god statue, a rune gate (each blesses you with ACH) ----
+  { const RL = [];
+    const temple = () => { const P = [B(13, 0.6, 13, STONE[0], 0, 0.2, 0), B(9, 0.5, 9, STONE[1], 0, 0.7, 0), Cy(1.2, 1.5, 1.6, STONE[2], 0, 1.7, 0, 0, 0, 10)];
+      for (let k = 0; k < 8; k++) { const a = k / 8 * TAU, x = Math.cos(a) * 5.2, z = Math.sin(a) * 5.2, h = k % 3 === 1 ? 2.5 : 5.5; P.push(Cy(0.45, 0.55, h, STONE[k % 3], x, 0.95 + h / 2, z), B(1.3, 0.3, 1.3, STONE[2], x, 0.95 + h + 0.15, z), B(1.3, 0.12, 1.3, MOSS, x, 1.15 + h, z)); }
+      for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.4; P.push(paint(new T.ConeGeometry(0.25, 1.1, 5).translate(Math.cos(a) * 1.4, 2.9, Math.sin(a) * 1.4), '#6ff4ff')); } return merge(P); };
+    const statue = () => { const S = STONE[1], P = [B(5, 1.2, 5, STONE[0], 0, 0.6, 0), B(1.1, 3.4, 1.2, S, -0.8, 2.9, 0), B(1.1, 3.4, 1.2, S, 0.8, 2.9, 0), B(3.2, 3.6, 1.8, S, 0, 6.4, 0), B(1.8, 2, 1.8, S, 0, 9.2, 0), B(2.2, 0.5, 2.2, STONE[2], 0, 10.4, 0),
+      B(0.9, 3.4, 0.9, S, 2.1, 7.8, 0, 0, 0, -0.35), B(0.9, 3.2, 0.9, S, -2.1, 5.8, 0, 0, 0, 0.15), Cy(0.12, 0.12, 9, '#8a7a5a', 2.7, 8.5, 0.6), B(1.6, 0.3, 0.3, '#c9a240', 2.7, 12.6, 0.6), B(0.25, 1.1, 0.25, '#c9a240', 2.1, 13.1, 0.6), B(0.25, 1.1, 0.25, '#c9a240', 3.3, 13.1, 0.6), B(0.25, 1.4, 0.25, '#c9a240', 2.7, 13.3, 0.6),
+      B(0.35, 0.2, 0.1, '#6ff4ff', -0.4, 9.4, 0.92), B(0.35, 0.2, 0.1, '#6ff4ff', 0.4, 9.4, 0.92), B(3.3, 0.25, 1.9, MOSS, 0, 8.3, 0)]; return merge(P); };
+    const gate = () => { const P = [B(9, 0.5, 4, STONE[0], 0, 0.25, 0), paint(new T.TorusGeometry(3.6, 0.75, 8, 24).translate(0, 4.2, 0), STONE[1])];
+      for (let k = 0; k < 9; k++) { const a = PI * 0.1 + k / 8 * PI * 0.8 + PI, x = Math.cos(a + PI) * 3.6, y = 4.2 + Math.sin(a + PI) * 3.6; P.push(B(0.5, 0.5, 0.3, '#ffd36a', x, y, 0.75)); }
+      P.push(B(1.6, 0.9, 1.6, STONE[2], -4.4, 0.9, 0), B(1.6, 0.9, 1.6, STONE[2], 4.4, 0.9, 0)); return merge(P); };
+    [[ISL[0], -10, -7, 3.0, temple, 'Đền thánh tích san hô', 0.3], [ISL[2], -11, -8, 5.0, statue, 'Tượng thần biển', 0.5], [ISL[5], -10, -7, 0.9, gate, 'Cổng đá thánh', 0.2]].forEach(([I, lo, hi, a0, fn, n, sink], k) => {
+      const sp = slopeSpot(I, lo, hi, a0) || slopeSpot(I, -12, -6, a0 + 1); if (!sp) return; const g = new T.Group(), body = new T.Mesh(fn(), vcM); g.add(body);
+      const glowParts = new T.Mesh(paint(new T.IcosahedronGeometry(k === 0 ? 0.7 : 0.45, 1), k === 0 ? '#9ff8ff' : '#ffe08a'), glowM); glowParts.position.set(k === 1 ? 2.7 : 0, k === 0 ? 3.6 : k === 1 ? 14.4 : 4.2, k === 1 ? 0.6 : 0); g.add(glowParts);
+      const y = place(g, sp[0], sp[1], sink, WR() * TAU); WONDERS.push({ kind: 'relic', n, x: sp[0], z: sp[1], y, r: 16, orb: glowParts, chest: { x: sp[0], z: sp[1], id: 'relic' + k, relic: 1 } }); kelpPatch(sp[0], sp[1], 20, 14, true); }); }
   // ---- kelp forests and seaweed meadows on every island's slope ----
   for (const I of ISL) { for (let k = 0; k < 3; k++) { const s = slopeSpot(I, -11, -4, k * 2.1 + I.a); if (s) kelpPatch(s[0], s[1], MOB ? 24 : 40, 9, true); }
     for (let k = 0; k < 5; k++) { const s = slopeSpot(I, -5, -1.6, k * 1.3 + I.b); if (s) kelpPatch(s[0], s[1], MOB ? 30 : 55, 6, false); } }
@@ -1263,7 +1297,7 @@ glowM.userData.glow = sh => { sh.uniforms.uGlow = GLOW; sh.fragmentShader = 'uni
 // discovery toasts and the treasure chests a diver can open (each refills after 30 minutes)
 const WSEEN = new Set();
 function updateWonders(t, dt) {
-  for (const w of WONDERS) { if (w.clam) w.clam.rotation.x = -0.15 - 0.35 * (0.5 + 0.5 * Math.sin(t * 0.5));
+  for (const w of WONDERS) { if (w.clam) w.clam.rotation.x = -0.15 - 0.35 * (0.5 + 0.5 * Math.sin(t * 0.5)); if (w.orb) { w.orb.rotation.y = t * 0.8; w.orb.scale.setScalar(1 + Math.sin(t * 2) * 0.12); }
     if (!playing || (w.land ? P.swim : !P.swim)) continue; const d = Math.hypot(P.x - w.x, P.z - w.z);
     if (d < w.r && !WSEEN.has(w.n)) { WSEEN.add(w.n); toast('Khám phá: ' + w.n + (w.chest ? (w.land ? '. Vào sâu bên trong để tìm rương kho báu' : '. Lặn sát xuống để tìm kho báu') : '')); SFX.play('pick'); }
     if (w.chest && (w.land || P.depth > 0) && Math.hypot(P.x - w.chest.x, P.z - w.chest.z) < 3.2) { const key = 'os-chest-' + w.chest.id, last = +localStorage.getItem(key) || 0;
@@ -2540,9 +2574,12 @@ function updateSky() {
 }
 
 // ---------- minimap ----------
-const MR = 1100, mctx = $('mm').getContext('2d');
+const MR = 1100, mctx = $('mm').getContext('2d'), MZ = [1, 2.5, 6]; let mzI = 0;
+const MKIND = { ship: ['#ffd24a', 'Thuyền đắm'], ruin: ['#e8d6a8', 'Tàn tích cổ'], bones: ['#f4efe0', 'Xương cá voi'], anchor: ['#c9a27a', 'Mỏ neo'], relic: ['#7ff8ff', 'Thánh tích'], cave: ['#b07aff', 'Hang động'], fall: ['#5fd0ff', 'Thác nước'] };
+function setMapZoom(i) { mzI = clamp(i, 0, MZ.length - 1); $('mmw').classList.toggle('big', mzI > 0 && !MOB); drawMap(); }
+$('mm').addEventListener('click', () => setMapZoom((mzI + 1) % MZ.length)); $('mm-in').addEventListener('click', e => { e.stopPropagation(); setMapZoom(mzI + 1); }); $('mm-out').addEventListener('click', e => { e.stopPropagation(); setMapZoom(mzI - 1); });
 function drawMap() {
-  const g = mctx, W = 328, s = W / (2 * MR), X = x => W / 2 + x * s, Y = z => W / 2 + z * s;
+  const g = mctx, W = 328, z0 = MZ[mzI], s = W / (2 * MR) * z0, cx = z0 > 1 ? P.x : 0, cz = z0 > 1 ? P.z : 0, X = x => W / 2 + (x - cx) * s, Y = z => W / 2 + (z - cz) * s;
   g.clearRect(0, 0, W, W); g.fillStyle = '#0d5470'; g.fillRect(0, 0, W, W);
   g.strokeStyle = 'rgba(160,225,255,.08)'; g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * W / 4, 0); g.lineTo(i * W / 4, W); g.moveTo(0, i * W / 4); g.lineTo(W, i * W / 4); g.stroke(); }
   for (const I of ISL) for (const [k, col] of [[0.92, '#ecd59a'], [0.72, '#5fae4f']]) { g.fillStyle = col; g.beginPath();
@@ -2552,6 +2589,13 @@ function drawMap() {
   for (const b of boars) if (!b.dead) { g.fillStyle = b.rabbit ? '#efe6d6' : b.deer ? '#d39a5a' : b.angry > 0 ? '#ff4a3a' : b.wolf ? '#a8aeb6' : b.tiger ? '#ff9a2a' : b.croc ? '#6f9a40' : '#8a5a3a'; g.beginPath(); g.arc(X(b.x), Y(b.z), b.rabbit ? 1.6 : 2.2, 0, TAU); g.fill(); }
   for (const v of RV) { g.fillStyle = v.own ? '#f7e7ce' : '#d9a86a'; for (const k of v.cells.keys()) { const [i, j] = k.split(',').map(Number); g.fillRect(X(v.ox + i * TS) - 1, Y(v.oz + j * TS) - 1, Math.max(3, TS * s + 1), Math.max(3, TS * s + 1)); } }
   g.fillStyle = '#ffd34d'; for (const d of drops) g.fillRect(X(d.x) - 2, Y(d.z) - 2, 4, 4);
+  { const lab = z0 >= 2.5; g.font = '700 11px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center';
+    for (const w of WONDERS) { const mk = MKIND[w.kind]; if (!mk) continue; const x = X(w.x), y = Y(w.z); if (x < -10 || y < -10 || x > W + 10 || y > W + 10) continue; const r = w.kind === 'relic' || w.kind === 'ruin' ? 5 : 4;
+      g.fillStyle = mk[0]; g.strokeStyle = '#04324a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke();
+      if (lab) { g.lineWidth = 3; g.strokeText(w.n, x, y - 8); g.fillStyle = '#eaf8ff'; g.fillText(w.n, x, y - 8); } }
+    for (const v of VILLAGES) { const x = X(v.x), y = Y(v.z); g.fillStyle = '#e0a050'; g.strokeStyle = '#04324a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y); g.lineTo(x + 5, y + 4); g.lineTo(x - 5, y + 4); g.lineTo(x - 5, y); g.closePath(); g.fill(); g.stroke();
+      if (lab) { g.lineWidth = 3; g.strokeText('Làng', x, y - 9); g.fillStyle = '#eaf8ff'; g.fillText('Làng', x, y - 9); } }
+    g.textAlign = 'left'; }
   g.font = '700 15px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center';
   for (const o of others.values()) { if (o.dead) continue; g.fillStyle = '#8ff0f5'; g.strokeStyle = '#04324a'; g.lineWidth = 2; g.beginPath(); g.arc(X(o.x), Y(o.z), 5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#eaf8ff'; g.fillText(o.d.n || '', X(o.x), Y(o.z) - 9); }
   g.textAlign = 'left';
@@ -2561,6 +2605,7 @@ function drawMap() {
   const px = X(P.x), py = Y(P.z); g.save(); g.translate(px, py); g.rotate(-P.dir); g.fillStyle = '#ff8a5c'; g.strokeStyle = '#fff'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(0, 11); g.lineTo(-7, -7); g.lineTo(0, -3); g.lineTo(7, -7); g.closePath(); g.stroke(); g.fill(); g.restore();
   g.fillStyle = 'rgba(160,225,255,.8)'; g.font = '700 18px "Be Vietnam Pro",sans-serif'; g.fillText('B', W / 2 - 6, 22);
+  g.font = '800 14px "Be Vietnam Pro",sans-serif'; g.textAlign = 'right'; g.fillText('x' + MZ[mzI], W - 8, W - 8); g.textAlign = 'left';
 }
 
 // ---------- under the sea: fog, light shafts, plankton, bubbles ----------
@@ -2737,6 +2782,7 @@ function frame() {
   floor.position.x = water.position.x; floor.position.z = water.position.z;
   sky.position.copy(camera.position); stars.position.copy(camera.position);
   for (const c of clouds) { c.position.x += gdt * (3 + WX.storm * 12); if (c.position.x > 1200) c.position.x -= 2400; }
+  updateBirds(t);
   for (const g of gulls) { const d = g.userData, a = t * d.sp + d.ph; g.visible = SKY.day > 0.3 && WX.storm < 0.5;
     g.position.set(ME.ox + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, ME.oz + Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
