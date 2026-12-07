@@ -20,7 +20,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#041a2a}
 body{font:15px/1.45 "Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 .card{position:fixed;background:var(--panel);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);border-radius:18px;box-shadow:inset 0 1px 0 rgba(190,240,255,.18),0 10px 30px rgba(0,20,40,.35)}
-#vgn{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(2,18,34,.38) 100%)}
+#vgn{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 55%,rgba(2,18,34,.38) 100%);transition:background .4s}
+#vgn.uw{background:radial-gradient(ellipse at 50% 40%,rgba(40,200,220,.05) 40%,rgba(0,30,50,.55) 100%)}
 .wave{display:block;flex:none;width:100%;height:14px;color:var(--acc);opacity:.55}
 button{font:700 14px "Be Vietnam Pro",sans-serif;color:var(--ink);cursor:pointer;border-radius:999px;min-height:40px;padding:0 16px;border:1px solid var(--line);background:rgba(160,225,255,.06)}
 button:hover{background:rgba(160,225,255,.12)}
@@ -55,7 +56,7 @@ button[disabled]{opacity:.4;cursor:default}
 .vr svg{width:18px;height:18px}
 .vr .bar{margin:0;height:7px;grid-column:2}
 .vr b{font-weight:800;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
-#v-hp i{background:linear-gradient(90deg,#e05a3a,#f0a24e)}#v-fd i{background:linear-gradient(90deg,#b8741f,#f0b54e)}#v-wt i{background:linear-gradient(90deg,#2b8fd6,#7fd0ff)}#v-en i{background:linear-gradient(90deg,#7b5cd6,#b6a2ff)}
+#v-hp i{background:linear-gradient(90deg,#e05a3a,#f0a24e)}#v-o2 i{background:linear-gradient(90deg,#1f8fd6,#8ff0f5)}#v-fd i{background:linear-gradient(90deg,#b8741f,#f0b54e)}#v-wt i{background:linear-gradient(90deg,#2b8fd6,#7fd0ff)}#v-en i{background:linear-gradient(90deg,#7b5cd6,#b6a2ff)}
 #v-tp i{background:linear-gradient(90deg,#4aa8ff,#5fd07a 45%,#ffb347 70%,#ff4a3a)}
 #v-tp{position:relative}
 .vr.low b{color:#ff8a7a}
@@ -206,6 +207,7 @@ button[disabled]{opacity:.4;cursor:default}
   <button id="act-build" title="Xây dựng (phím B)" aria-pressed="false"></button>
   <button id="act-sleep" title="Ngủ (phím Z)" aria-pressed="false"></button>
   <button id="act-bag" title="Đồ đạc: bỏ bớt hoặc tặng (phím I)"></button>
+  <button id="act-dive" class="hidden" title="Lặn xuống / nổi lên (phím Q)" aria-pressed="false"></button>
 </div>
 <div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button></div>
 <div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ"></canvas></div>
@@ -313,18 +315,21 @@ const ICON = {
   clear: '<svg viewBox="0 0 40 40"><path d="M24 6a14 14 0 1 0 10 22A12 12 0 0 1 24 6z" fill="#e8ecf5"/><circle cx="30" cy="10" r="1.4" fill="#fff"/><circle cx="35" cy="18" r="1" fill="#fff"/></svg>',
   cloudy: '<svg viewBox="0 0 40 40"><circle cx="14" cy="13" r="6" fill="#ffc94a"/><path d="M11 31h19a6 6 0 0 0 0-12 8 8 0 0 0-15-1 6.5 6.5 0 0 0-4 13z" fill="#e8edf2"/></svg>',
   rain: '<svg viewBox="0 0 40 40"><path d="M10 24h19a6 6 0 0 0 0-12 8 8 0 0 0-15-1 6.5 6.5 0 0 0-4 13z" fill="#b8c4cf"/><g stroke="#7fc4ff" stroke-width="2.2" stroke-linecap="round"><path d="M13 28l-2 5M20 28l-2 5M27 28l-2 5"/></g></svg>',
+  dive: '<svg viewBox="0 0 24 24"><path d="M3 9h18v4a4 4 0 0 1-4 4h-1.5l-1.5-2h-4L8.5 17H7a4 4 0 0 1-4-4z" fill="#36c6e4" stroke="#032033" stroke-width="1.2"/><circle cx="8" cy="12.5" r="2" fill="#eaf8ff"/><circle cx="16" cy="12.5" r="2" fill="#eaf8ff"/><path d="M19 9V5" stroke="#ffd34d" stroke-width="2" stroke-linecap="round"/></svg>',
+  o2: '<svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5" fill="none" stroke="#8ff0f5" stroke-width="2"/><circle cx="16.5" cy="7.5" r="3" fill="none" stroke="#8ff0f5" stroke-width="1.8"/><circle cx="19" cy="15" r="1.6" fill="#8ff0f5"/></svg>',
+  wreck: '<svg viewBox="0 0 40 40"><path d="M8 32L30 10" stroke="#c79358" stroke-width="4" stroke-linecap="round"/><path d="M24 6l10 10-4 4-10-10z" fill="#cfd6dc" stroke="#2a1206"/><path d="M6 14l6 2-2 5 5 1M30 26l-4 6 6 1" stroke="#ff5a4a" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
   bag: '<svg viewBox="0 0 24 24"><path d="M5 9h14l-1.2 11H6.2z" fill="#c79358" stroke="#2a1206" stroke-width="1"/><path d="M9 9V7a3 3 0 0 1 6 0v2" fill="none" stroke="#8ff0f5" stroke-width="2"/><path d="M8 13h8" stroke="#2a1206" stroke-width="1.2"/></svg>',
   crate: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="1.5" fill="#c79358" stroke="#2a1206"/><path d="M4 11h16M10 7v12" stroke="#2a1206" stroke-width="1.1"/></svg>',
   storm: '<svg viewBox="0 0 40 40"><path d="M10 22h19a6 6 0 0 0 0-12 8 8 0 0 0-15-1 6.5 6.5 0 0 0-4 13z" fill="#7d8894"/><path d="M21 21l-5 8h5l-3 8 9-11h-5l3-5z" fill="#ffd54a"/><g stroke="#7fc4ff" stroke-width="2" stroke-linecap="round"><path d="M11 26l-2 5M30 26l-2 5"/></g></svg>'
 };
 $('act-craft').innerHTML = ICON.craft + '<span>Chế tạo</span>'; $('act-build').innerHTML = ICON.hammer.replace('viewBox="0 0 40 40"', 'viewBox="0 0 40 40" width="20" height="20"') + '<span>Xây dựng</span>';
-$('act-sleep').innerHTML = ICON.sleep + '<span id="act-sleep-t">Ngủ</span>'; $('act-bag').innerHTML = ICON.bag + '<span>Đồ đạc</span>';
+$('act-sleep').innerHTML = ICON.sleep + '<span id="act-sleep-t">Ngủ</span>'; $('act-bag').innerHTML = ICON.bag + '<span>Đồ đạc</span>'; $('act-dive').innerHTML = ICON.dive + '<span id="act-dive-t">Lặn</span>';
 $('fb-pick-b').innerHTML = ICON.crate + '<span id="fb-pick-t">Nhặt đồ</span>';
 $('fb-atk-b').innerHTML = ICON.knife.replace('<svg ', '<svg width="20" height="20" ') + '<span id="fb-atk-t">Tấn công</span>';
 $('fb-chop-b').innerHTML = ICON.axe.replace('<svg ', '<svg width="20" height="20" ') + 'Chặt cây';
 $('fb-coco-b').innerHTML = ICON.coco + 'Hái dừa'; $('fb-water-b').innerHTML = ICON.drop + 'Lấy nước suối';
 $('warn-i').innerHTML = ICON.warn;
-$('vit').innerHTML = [['hp', 'heart', 'Máu'], ['fd', 'food', 'No'], ['wt', 'drop', 'Nước'], ['en', 'bolt', 'Năng lượng'], ['tp', 'therm', 'Thân nhiệt']]
+$('vit').innerHTML = [['o2', 'o2', 'Dưỡng khí'], ['hp', 'heart', 'Máu'], ['fd', 'food', 'No'], ['wt', 'drop', 'Nước'], ['en', 'bolt', 'Năng lượng'], ['tp', 'therm', 'Thân nhiệt']]
   .map(([k, ic, n]) => `<div class="vr" id="vr-${k}" title="${n}">${ICON[ic]}<div class="bar" id="v-${k}"><i></i></div><b id="vb-${k}"></b></div>`).join('') + '<div class="torch hidden" id="v-torch"></div>';
 
 // ---------- renderer / scene ----------
@@ -364,10 +369,10 @@ function waveOff(x, z, t, o) {
 const waveH = (x, z, t) => { waveOff(x, z, t, tv); waveOff(x - tv.x, z - tv.z, t, tv); return tv.y; };
 const U = { uTime: { value: 0 }, uW: { value: WAVES }, uL: { value: SKY.light }, uLC: { value: SKY.lightC }, uDeep: { value: SKY.deep }, uShallow: { value: SKY.shal },
   uSky: { value: SKY.hor }, uZen: { value: SKY.zen }, uFog: { value: scene.fog.color }, uFogD: { value: FOG }, uAmb: { value: 0.5 }, uFoam: { value: 0 },
-  uI: { value: [...Array(6)].map(() => new T.Vector4(0, 0, 1, 0)) }, uIb: { value: [0, 0, 0, 0, 0, 0] } };
+  uI: { value: [...Array(6)].map(() => new T.Vector4(0, 0, 1, 0)) }, uIb: { value: [0, 0, 0, 0, 0, 0] }, uUnder: { value: 0 }, uUWF: { value: new T.Color('#0c5a73') } };
 
 // ---------- underwater tint for lit materials (see about 2 m down) ----------
-const UWC = { value: new T.Color('#0a4d68') };
+const UWC = { value: new T.Color('#0a4d68') }, CAU = { value: 1 }, GLOW = { value: 0.3 };
 function uw(m) {
   if (m.userData.uw) return m; m.userData.uw = 1;
   m.onBeforeCompile = sh => {
@@ -378,12 +383,16 @@ function uw(m) {
         wpU = instanceMatrix * wpU;
       #endif
       vWP = (modelMatrix * wpU).xyz;`);
-    sh.fragmentShader = `uniform vec3 uWCol; uniform float uTimeW; uniform vec4 uWv[4]; varying vec3 vWP;
+    sh.uniforms.uCau = CAU;
+    sh.fragmentShader = `uniform vec3 uWCol; uniform float uTimeW; uniform vec4 uWv[4]; uniform float uCau; varying vec3 vWP;
       float surfY(vec2 p){ float h=0.0; for(int i=0;i<4;i++){ vec4 w=uWv[i]; float k=6.2831853/w.w; h+=(w.z/k)*sin(k*(dot(w.xy,p)-sqrt(9.8/k)*uTimeW)); } return h; }
+      float caus(vec2 p, float t){ float c=0.0; vec2 q=p; for(int i=0;i<3;i++){ q=vec2(q.x+sin(q.y*1.3+t*0.7),q.y+cos(q.x*1.1-t*0.55)); c+=pow(abs(sin(q.x+q.y)),7.0); } return c/3.0; }
 ` + sh.fragmentShader.replace('#include <fog_fragment>', `
       float uwDepth = surfY(vWP.xz) - vWP.y;
-      if (uwDepth > 0.0) { float uwD = clamp(uwDepth / 11.0, 0.0, 1.0); gl_FragColor.rgb = mix(gl_FragColor.rgb * vec3(0.92, 0.99, 1.0), uWCol, 0.02 + 0.36 * uwD * (2.0 - uwD)); }
+      if (uwDepth > 0.0) { float uwD = clamp(uwDepth / 11.0, 0.0, 1.0); gl_FragColor.rgb = mix(gl_FragColor.rgb * vec3(0.92, 0.99, 1.0), uWCol, 0.02 + 0.36 * uwD * (2.0 - uwD));
+        gl_FragColor.rgb += vec3(0.55, 0.9, 0.95) * caus(vWP.xz * 0.6, uTimeW) * uCau * (1.0 - uwD) * 0.32; }
       #include <fog_fragment>`);
+    if (m.userData.glow) m.userData.glow(sh);
   };
   return m;
 }
@@ -394,13 +403,13 @@ const patchAll = () => scene.traverse(o => { if (o.material && (o.material.isMes
 const GRID = 2, SIZE = 900;
 const waterGeo = new T.PlaneGeometry(SIZE, SIZE, SIZE / GRID, SIZE / GRID); waterGeo.rotateX(-PI / 2);
 const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
-  uniforms: U, transparent: true,
+  uniforms: U, transparent: true, side: T.DoubleSide,
   vertexShader: `uniform float uTime; uniform vec4 uW[4]; varying vec3 vW; varying vec3 vN; varying float vH;
     void main(){ vec3 p=(modelMatrix*vec4(position,1.0)).xyz; vec3 o=vec3(0.0); vec3 n=vec3(0.0,1.0,0.0);
       for(int i=0;i<4;i++){ vec4 w=uW[i]; float k=6.2831853/w.w; float c=sqrt(9.8/k); float f=k*(dot(w.xy,p.xz)-c*uTime); float a=w.z/k;
         o+=vec3(w.x*a*cos(f),a*sin(f),w.y*a*cos(f)); n.x-=w.x*w.z*cos(f); n.z-=w.y*w.z*cos(f); n.y-=w.z*sin(f); }
       p+=o; vW=p; vN=n; vH=o.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
-  fragmentShader: `uniform vec3 uL,uLC,uDeep,uShallow,uSky,uZen,uFog; uniform float uFogD,uAmb,uTime,uFoam; uniform vec4 uI[6]; uniform float uIb[6];
+  fragmentShader: `uniform vec3 uL,uLC,uDeep,uShallow,uSky,uZen,uFog,uUWF; uniform float uFogD,uAmb,uTime,uFoam,uUnder; uniform vec4 uI[6]; uniform float uIb[6];
     varying vec3 vW; varying vec3 vN; varying float vH;
     float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
     float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
@@ -408,6 +417,14 @@ const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
     float rip(vec2 p){ return noise(p*0.22+vec2(uTime*0.16,uTime*0.09))*0.55+noise(p*0.6-vec2(uTime*0.22,-uTime*0.15))*0.3+noise(p*1.5+vec2(-uTime*0.35,uTime*0.28))*0.15; }
     void main(){
       float d=length(cameraPosition-vW);
+      if(uUnder>0.5){ // looking up at the surface from below: bright window, rippling light
+        if(gl_FrontFacing && cameraPosition.y<vW.y-0.2) discard;
+        vec3 v=normalize(cameraPosition-vW); float up=clamp(-v.y,0.0,1.0);
+        float rp=rip(vW.xz*1.6); float L=length(uLC)*0.45;
+        vec3 c=mix(uUWF*1.1, uShallow*1.35+uSky*0.35+uLC*0.12, smoothstep(0.35,0.9,up))*(0.7+0.5*rp)*(0.45+0.9*L+uAmb*0.4);
+        c+=uLC*pow(max(dot(-v,uL),0.0),40.0)*0.6;
+        float f=1.0-exp(-d*0.045); gl_FragColor=vec4(mix(c,uUWF,f),0.96); return; }
+      if(!gl_FrontFacing) discard;
       float det=1.0-smoothstep(25.0,180.0,d);
       float r0=rip(vW.xz), rx=rip(vW.xz+vec2(0.3,0.0)), rz=rip(vW.xz+vec2(0.0,0.3));
       vec3 n=normalize(vN+vec3(r0-rx,0.0,r0-rz)*(0.25+0.6*det)*(1.0+uFoam));
@@ -627,8 +644,10 @@ trees.forEach(treeM);
   const im = new T.InstancedMesh(gB, vcM2, spots.length), m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = new T.Vector3(), s4 = new T.Vector3();
   spots.forEach(([x, y, z], i) => { e4.set((rnd() - 0.5) * 0.18, rnd() * TAU, (rnd() - 0.5) * 0.18); const sc = 0.8 + rnd() * 0.5; im.setMatrixAt(i, m4.compose(v4.set(x, y - 0.1, z), q4.setFromEuler(e4), s4.set(1, sc, 1))); });
   scene.add(im); }
-// coral reefs and seaweed in the shallow water around every island
-const REEF = [];
+// coral reefs and seaweed in the shallow water around every island (some corals glow, brightest at night)
+const REEF = [], SEA = (() => { let q = 424242; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+const coralGlowM = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); coralGlowM.userData.noSh = 1; coralGlowM.customProgramCacheKey = () => 'coral-glow';
+coralGlowM.userData.glow = sh => { sh.uniforms.uGlow = GLOW; sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * uGlow * (0.7 + 0.3 * sin(uTimeW * 1.6 + vWP.x * 0.9 + vWP.z * 0.7));'); };
 { const brain = (() => { const g = new T.SphereGeometry(0.5, 18, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.07 * Math.sin(x * 22 + Math.sin(z * 9) * 2) ; p.setXYZ(i, x * k, Math.max(-0.05, y) * 0.62 * k, z * k); } g.computeVertexNormals(); return paint(g, '#ffffff'); })();
   const branch = (() => { const ps = [paint(new T.CylinderGeometry(0.05, 0.08, 0.5, 6).translate(0, 0.25, 0), '#ffffff')];
     for (let k = 0; k < 7; k++) { const h = 0.35 + (k % 3) * 0.18, c = paint(new T.CylinderGeometry(0.025, 0.045, h, 6).translate(0, h / 2, 0), '#ffffff'); c.rotateZ(0.35 + (k % 2) * 0.3); c.rotateY(k * 0.9); c.translate(0, 0.3 + (k % 3) * 0.08, 0);
@@ -638,15 +657,71 @@ const REEF = [];
   const tube = merge([0, 1, 2, 3, 4].map(k => { const h = 0.3 + (k * 37 % 5) * 0.12, a = k * 1.3, r = k ? 0.13 : 0; return paint(new T.CylinderGeometry(0.06, 0.05, h, 8, 1, true).translate(Math.cos(a) * r, h / 2, Math.sin(a) * r), '#ffffff'); }));
   const weed = merge([0, 1, 2].map(k => { const g = new T.PlaneGeometry(0.14, 2.4, 1, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = (p.getY(i) + 1.2) / 2.4; p.setX(i, p.getX(i) * (1 - v * 0.6) + Math.sin(v * 5 + k) * 0.18 * v); p.setY(i, v * 2.4); }
     g.computeVertexNormals(); { const nn = g.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 0.6, 0.8); } g.rotateY(k * 2.1); g.translate((k - 1) * 0.12, 0, (k % 2) * 0.1); return paint(g, '#ffffff'); }));
-  const TYPES = [[brain, ['#ff7fb0', '#d07dff', '#ffd45a', '#a8e05a', '#ffa06b'], 1.0, 2.4], [branch, ['#ff6a5a', '#ffa3cc', '#b98aff', '#ffb347'], 1.1, 2.2], [fan, ['#e05af0', '#ff6d88', '#ffa24d'], 0.6, 1.2], [tube, ['#35e0d0', '#55b8ff', '#a07fff', '#ffd23f'], 1.0, 2.0], [weed, ['#46b04f', '#62c24f', '#9aab3a', '#c0503f'], 0.8, 1.5]];
+  const table = merge([paint(new T.CylinderGeometry(0.05, 0.08, 0.35, 6).translate(0, 0.17, 0), '#dddddd'), ...[0, 1, 2].map(k => { const g = new T.CylinderGeometry(0.42 - k * 0.1, 0.36 - k * 0.1, 0.05, 14); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 0.03 * Math.sin(p.getX(i) * 9 + k)); g.computeVertexNormals(); g.translate(0.08 * k, 0.36 + k * 0.12, -0.05 * k); return paint(g, '#ffffff'); })]);
+  const anem = merge([paint(new T.CylinderGeometry(0.13, 0.16, 0.16, 10).translate(0, 0.08, 0), '#ffffff'), ...[...Array(18)].map((_, k) => { const a = k / 18 * TAU, r = 0.06 + (k % 3) * 0.035, c = new T.ConeGeometry(0.022, 0.3, 5); c.translate(0, 0.15, 0); c.rotateZ(0.35 + (k % 3) * 0.15); c.rotateY(a); c.translate(Math.cos(a) * r * 0.4, 0.15, Math.sin(a) * r * 0.4); return paint(c, '#fffcf2'); })]);
+  const TYPES = [[brain, ['#ff7fb0', '#d07dff', '#ffd45a', '#a8e05a', '#ffa06b'], 1.0, 2.4, 1], [branch, ['#ff6a5a', '#ffa3cc', '#b98aff', '#ffb347'], 1.1, 2.2, 0], [fan, ['#e05af0', '#ff6d88', '#ffa24d'], 0.6, 1.2, 0], [tube, ['#35e0d0', '#55b8ff', '#a07fff', '#ffd23f'], 1.0, 2.0, 1], [weed, ['#46b04f', '#62c24f', '#9aab3a', '#c0503f'], 0.8, 1.5, 0],
+    [table, ['#8fd6c9', '#e8a6d8', '#d9c27a'], 1.0, 2.0, 0], [anem, ['#ff6fd8', '#58f0ff', '#b6ff6a', '#ffcf5a'], 1.0, 1.8, 1]];
   const spots = TYPES.map(() => []);
   for (const I of ISL) for (let n = 0; n < I.R * 22; n++) { const th = rnd() * TAU, u = -0.3 + rnd() * 0.33, d = reOf(I, th) * (1 - u), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, y = islBase(I, x, z);
-    if (y > -0.9 || y < -6.5 || rockH(I, x, z) > 0.1) continue; const t = rnd() < 0.22 ? 4 : Math.floor(rnd() * 4); spots[t].push([x, y, z]); if (rnd() < 0.035) REEF.push({ x, y, z, I }); }
+    if (y > -0.9 || y < -6.5 || rockH(I, x, z) > 0.1) continue; const t = rnd() < 0.22 ? 4 : Math.floor(rnd() * 4); spots[t].push([x, y, z]); if (rnd() < 0.035) REEF.push({ x, y, z, I });
+    const r2 = SEA(); if (r2 < 0.16) spots[5].push([x + 0.8, islBase(I, x + 0.8, z), z]); else if (r2 < 0.36) spots[6].push([x - 0.6, islBase(I, x - 0.6, z + 0.5), z + 0.5]); }
   const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = new T.Vector3(), s4 = new T.Vector3(), c4 = new T.Color();
-  TYPES.forEach(([geo, cols, s0, s1], t) => { const im = new T.InstancedMesh(geo, vcM2, spots[t].length); im.userData.noSh = 1;
+  TYPES.forEach(([geo, cols, s0, s1, glow], t) => { const im = new T.InstancedMesh(geo, glow ? coralGlowM : vcM2, spots[t].length); im.userData.noSh = 1;
     spots[t].forEach(([x, y, z], i) => { e4.set((rnd() - 0.5) * 0.3, rnd() * TAU, (rnd() - 0.5) * 0.3); const sc = s0 + rnd() * (s1 - s0); im.setMatrixAt(i, m4.compose(v4.set(x, y - 0.08, z), q4.setFromEuler(e4), s4.setScalar(sc))); im.setColorAt(i, c4.set(cols[i % cols.length]).multiplyScalar(0.85 + rnd() * 0.3)); });
     im.frustumCulled = false; scene.add(im); }); }
 vcM2.userData.noSh = 1; vcM2.emissive = new T.Color(0x1a1c22);
+// ---------- reef animals: sea urchins, starfish, snails, crabs, octopuses, glowing jellyfish ----------
+const SEALIFE = { crabs: [], octo: [], jelly: [], snails: null, snailData: [] };
+{ const spotsU = [], spotsS = [], spotsN = [];
+  for (const I of ISL) for (let n = 0; n < I.R * 6; n++) { const th = SEA() * TAU, u = -0.25 + SEA() * 0.27, d = reOf(I, th) * (1 - u), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, y = islBase(I, x, z);
+    if (y > -0.8 || y < -6.5 || rockH(I, x, z) > 0.1) continue; const r = SEA(); (r < 0.45 ? spotsU : r < 0.8 ? spotsS : spotsN).push([x, y, z]); }
+  const m4 = new T.Matrix4(), q4 = new T.Quaternion(), e4 = new T.Euler(), v4 = new T.Vector3(), s4 = new T.Vector3(), c4 = new T.Color();
+  // urchins
+  const gU = merge([paint(new T.SphereGeometry(0.11, 10, 8).scale(1, 0.75, 1), '#3a1f4a'), ...[...Array(34)].map((_, k) => { const c = new T.ConeGeometry(0.012, 0.24, 4); c.translate(0, 0.12, 0); const ph = Math.acos(1 - 2 * (k + 0.5) / 34) * 0.62, a = k * 2.39996; c.rotateZ(ph); c.rotateY(a); return paint(c, '#4b2a66'); })]);
+  const imU = new T.InstancedMesh(gU, vcM, spotsU.length); spotsU.forEach(([x, y, z], i) => { imU.setMatrixAt(i, m4.compose(v4.set(x, y, z), q4.setFromEuler(e4.set(0, SEA() * TAU, 0)), s4.setScalar(0.7 + SEA() * 0.6))); imU.setColorAt(i, c4.set(['#ffffff', '#ffb0a0', '#a0d0ff'][i % 3])); }); imU.frustumCulled = false; scene.add(imU);
+  // starfish
+  const star = new T.Shape(); for (let k = 0; k <= 10; k++) { const a = k / 10 * TAU + PI / 2, r = k % 2 ? 0.07 : 0.2; k ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const gS = paint(new T.ExtrudeGeometry(star, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }).rotateX(-PI / 2), '#ffffff');
+  const imS = new T.InstancedMesh(gS, vcM, spotsS.length); spotsS.forEach(([x, y, z], i) => { imS.setMatrixAt(i, m4.compose(v4.set(x, y + 0.02, z), q4.setFromEuler(e4.set(0, SEA() * TAU, 0)), s4.setScalar(0.8 + SEA() * 0.7))); imS.setColorAt(i, c4.set(['#ff7a3d', '#ff4a6a', '#b36bff', '#ffcf4a'][i % 4])); }); imS.frustumCulled = false; scene.add(imS);
+  // snails: spiral shell + soft foot, crawl slowly
+  const shell = []; for (let k = 0; k < 9; k++) { const t = k / 8, a = t * TAU * 1.6, r = 0.09 * (1 - t * 0.8); const sp = new T.SphereGeometry(r, 10, 8); sp.translate(Math.cos(a) * 0.05 * (1 - t), 0.08 + t * 0.12, Math.sin(a) * 0.05 * (1 - t) - 0.03); const cc = new T.Color('#f2d2a8').lerp(new T.Color('#8a4b2a'), (k % 2) * 0.6); shell.push(paint(sp, cc)); }
+  const gN = merge([...shell, paint(new T.SphereGeometry(0.07, 10, 6).scale(0.9, 0.45, 2.1).translate(0, 0.025, 0.04), '#c9b49a'), ...[-1, 1].map(s => paint(new T.CylinderGeometry(0.006, 0.008, 0.09, 4).rotateX(-0.5).translate(s * 0.025, 0.07, 0.18), '#c9b49a'))]);
+  const imN = new T.InstancedMesh(gN, vcM, spotsN.length); imN.frustumCulled = false; scene.add(imN); SEALIFE.snails = imN;
+  spotsN.forEach(([x, y, z], i) => { SEALIFE.snailData.push({ x, y, z, a: SEA() * TAU, w: (SEA() < 0.5 ? -1 : 1) * (0.03 + SEA() * 0.03), r: 0.4 + SEA() * 0.6, s: 0.9 + SEA() * 0.8 }); imN.setColorAt(i, c4.set(['#ffffff', '#ffe2c0', '#d8f0ff'][i % 3])); });
+  // crabs walk sideways along the beach line
+  const crabM = soft('#e0552f'), crabD = soft('#a8331c'), eyeK = soft('#111');
+  for (const I of ISL) for (let k = 0; k < 4; k++) { const g = new T.Group(), body = ell(0.16, 0.07, 0.12, crabM, 14, 10); body.position.y = 0.1; g.add(body); const legs = [];
+    for (const s of [-1, 1]) { for (let l = 0; l < 3; l++) { const lg = new T.Group(); lg.position.set(s * 0.12, 0.1, (l - 1) * 0.07); const seg = new T.Mesh(new T.CylinderGeometry(0.012, 0.009, 0.17, 5), crabD); seg.position.x = s * 0.07; seg.rotation.z = s * 1.0; lg.add(seg); g.add(lg); legs.push(lg); }
+      const cl = new T.Group(); cl.position.set(s * 0.1, 0.12, 0.13); const arm = new T.Mesh(new T.CylinderGeometry(0.018, 0.015, 0.12, 6), crabM); arm.rotation.x = PI / 2.4; arm.position.z = 0.05; cl.add(arm); const claw = ell(0.05, 0.03, 0.065, crabM, 10, 8); claw.position.set(0, 0.02, 0.12); cl.add(claw); g.add(cl);
+      const st = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, 0.07, 4), crabD); st.position.set(s * 0.045, 0.17, 0.08); g.add(st); const ey = new T.Mesh(new T.SphereGeometry(0.018, 6, 5), eyeK); ey.position.set(s * 0.045, 0.21, 0.08); g.add(ey); }
+    g.scale.setScalar(1.3 + SEA() * 0.6); scene.add(g); SEALIFE.crabs.push({ g, I, th: I.a + k * 1.6 + SEA(), sp: (SEA() < 0.5 ? -1 : 1) * (0.004 + SEA() * 0.004), legs, u: -0.02 + SEA() * 0.06 }); }
+  // octopus near a reef: mantle, eyes and eight curling arms
+  const octM = new T.MeshLambertMaterial({ color: 0xd8664a }), octD = new T.MeshLambertMaterial({ color: 0xb84a36 });
+  for (const I of ISL) { const r = REEF.find(q => q.I === I); if (!r) continue; const g = new T.Group(), head = ell(0.28, 0.34, 0.3, octM, 18, 14); head.position.set(0, 0.62, -0.08); head.rotation.x = -0.35; g.add(head);
+    for (const s of [-1, 1]) { const e = ell(0.06, 0.07, 0.05, soft('#f6e7c8'), 10, 8); e.position.set(s * 0.16, 0.42, 0.14); g.add(e); const p = ell(0.03, 0.045, 0.02, eyeK, 8, 6); p.position.set(s * 0.17, 0.42, 0.18); g.add(p); }
+    const arms = []; for (let k = 0; k < 8; k++) { let par = new T.Group(); par.position.set(Math.cos(k / 8 * TAU) * 0.13, 0.32, Math.sin(k / 8 * TAU) * 0.13); par.rotation.y = -k / 8 * TAU; g.add(par); const chain = [par];
+      for (let n = 0; n < 6; n++) { const w = 0.07 * (1 - n / 7); const seg = new T.Mesh(new T.CylinderGeometry(w * 0.8, w, 0.14, 7), n % 2 ? octD : octM); seg.rotation.z = -PI / 2; seg.position.x = 0.07; par.add(seg); const nx = new T.Group(); nx.position.x = 0.14; par.add(nx); par = nx; chain.push(nx); } arms.push(chain); }
+    g.scale.setScalar(1.3); scene.add(g); SEALIFE.octo.push({ g, r, arms, ph: SEA() * 6 }); }
+  // jellyfish drifting over the reefs, they glow softly at night
+  const jM = new T.MeshLambertMaterial({ color: 0xffc6f0, transparent: true, opacity: 0.55, emissive: 0x9a4c90, side: T.DoubleSide, depthWrite: false }); jM.userData.noSh = 1;
+  const jT = new T.MeshBasicMaterial({ color: 0xffd8f6, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide });
+  for (const I of ISL) for (let k = 0; k < 3; k++) { const g = new T.Group(), bell = new T.Mesh(new T.SphereGeometry(0.3, 16, 8, 0, TAU, 0, PI / 2), jM); bell.scale.y = 0.75; g.add(bell);
+    for (let n = 0; n < 6; n++) { const tt = new T.Mesh(new T.PlaneGeometry(0.035, 1.1, 1, 6).translate(0, -0.55, 0), jT); tt.position.set(Math.cos(n) * 0.16, 0, Math.sin(n) * 0.16); tt.rotation.y = n; g.add(tt); }
+    const th = SEA() * TAU, d = reOf(I, th) * (1.18 + SEA() * 0.15); scene.add(g); SEALIFE.jelly.push({ g, bell, x: I.x + Math.cos(th) * d, z: I.z + Math.sin(th) * d, ph: SEA() * 6 }); } }
+function updateSea(t) {
+  const near = (x, z) => Math.abs(x - camera.position.x) < 140 && Math.abs(z - camera.position.z) < 140, m4 = new T.Matrix4(), q4 = new T.Quaternion(), v4 = new T.Vector3(), s4 = new T.Vector3(), yax = new T.Vector3(0, 1, 0);
+  SEALIFE.snailData.forEach((n, i) => { if (!near(n.x, n.z)) return; const a = n.a + t * n.w, x = n.x + Math.cos(a) * n.r, z = n.z + Math.sin(a) * n.r, I = ISL.find(q => Math.hypot(q.x - x, q.z - z) < q.R * 1.6);
+    SEALIFE.snails.setMatrixAt(i, m4.compose(v4.set(x, I ? islBase(I, x, z) : n.y, z), q4.setFromAxisAngle(yax, -a + (n.w > 0 ? 0 : PI)), s4.setScalar(n.s))); });
+  SEALIFE.snails.instanceMatrix.needsUpdate = true;
+  for (const c of SEALIFE.crabs) { c.g.visible = Math.hypot(c.I.x - camera.position.x, c.I.z - camera.position.z) < c.I.R + 140; if (!c.g.visible) continue;
+    const ph = t * 0.6 + c.th, th = c.th + Math.sin(ph * 0.35) * 0.08 + c.sp * t * 6, rr = reOf(c.I, th) * (1 + c.u), x = c.I.x + Math.cos(th) * rr, z = c.I.z + Math.sin(th) * rr;
+    c.g.position.set(x, Math.max(islBase(c.I, x, z), -6) + 0.02, z); c.g.rotation.y = -th; c.legs.forEach((l, i) => l.rotation.x = Math.sin(t * 14 + i * 1.3) * 0.5); }
+  for (const o of SEALIFE.octo) { o.g.visible = near(o.r.x, o.r.z); if (!o.g.visible) continue; const a = t * 0.08 + o.ph, x = o.r.x + Math.cos(a) * 2.2, z = o.r.z + Math.sin(a) * 2.2, I = o.r.I;
+    o.g.position.set(x, islBase(I, x, z) + 0.15 + Math.max(0, Math.sin(t * 0.7 + o.ph)) * 0.6, z); o.g.rotation.y = -a;
+    o.arms.forEach((ch, k) => ch.forEach((j, n) => { if (n) j.rotation.z = Math.sin(t * 1.6 + k * 0.8 - n * 0.6) * 0.32 - 0.12; else j.rotation.z = -0.55 + Math.sin(t * 1.1 + k) * 0.15; })); }
+  for (const j of SEALIFE.jelly) { j.g.visible = near(j.x, j.z); if (!j.g.visible) continue; const p = (t * 0.9 + j.ph) % TAU, sq = Math.sin(p); j.g.position.set(j.x + Math.sin(t * 0.05 + j.ph) * 3, waveH(j.x, j.z, t) - 3.2 + Math.sin(t * 0.25 + j.ph) * 1.2, j.z + Math.cos(t * 0.05 + j.ph) * 3);
+    j.bell.scale.set(1 + sq * 0.12, 0.75 - sq * 0.12, 1 + sq * 0.12); j.bell.material.emissiveIntensity = 0.35 + GLOW.value; }
+}
 const treesDirty = () => { for (const m of [imTrunk, imCanopy, imPTrunk, imCrown, imNuts]) m.instanceMatrix.needsUpdate = true; };
 const rockM = flat('#7d8580');
 for (let i = 0; i < 24; i++) { const rk = new T.Mesh(new T.DodecahedronGeometry(2 + rnd() * 5, 0), rockM); let x, z, n = 0;
@@ -737,7 +812,7 @@ function rebuildRails(v = ME) {
 }
 function edgesOf(i, j) { return ['h:' + i + ':' + j, 'h:' + i + ':' + (j + 1), 'v:' + i + ':' + j, 'v:' + (i + 1) + ':' + j]; }
 function rebuildGhosts() {
-  ghosts.clear(); if (!buildType) return; const seen = new Set();
+  ghosts.clear(); if (!buildType || buildType === 'wreck') return; const seen = new Set();
   for (const key of cells.keys()) { const [i, j] = key.split(',').map(Number);
     if (buildType === 'raft') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = ck(i + a, j + b); if (cells.has(nk) || seen.has(nk)) continue; seen.add(nk);
       const m = new T.Mesh(new T.PlaneGeometry(TS - 0.25, TS - 0.25), ghostM); m.rotation.x = -PI / 2; m.position.set((i + a + 0.5) * TS, 0.25, (j + b + 0.5) * TS); m.userData = { tile: [i + a, j + b] }; ghosts.add(m); }
@@ -750,6 +825,9 @@ function rebuildGhosts() {
 }
 for (const [i, j] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) addTile(i, j);
 const raftR = () => { let m = 0; for (const k of cells.keys()) { const [i, j] = k.split(',').map(Number); m = Math.max(m, Math.hypot((i + 0.5) * TS, (j + 0.5) * TS)); } return m + TS; };
+// sea bed under a point (open sea floor sits 12 m down); deep water is where sharks live
+const seabed = (x, z) => { const h = islandH(x, z); return h <= -9 ? -12 : h; };
+const DEEP = -7.5, isDeep = (x, z) => seabed(x, z) < DEEP;
 const nearRaft = (x, z, m) => occ(x, z) || occ(x + m, z) || occ(x - m, z) || occ(x, z + m) || occ(x, z - m);
 const mast = new T.Mesh(new T.CylinderGeometry(0.08, 0.11, 4.2, 6), logM2); mast.position.set(-1.6, 2.4, -1.6); deck.add(mast);
 const sc = document.createElement('canvas'); sc.width = 256; sc.height = 256; const sg = sc.getContext('2d');
@@ -817,11 +895,12 @@ function buildAvatar(k) {
   const legL = leg(-0.1), legR = leg(0.1);
   // hông, thân, cổ
   const hip = put(C(f ? 0.16 : 0.18, f ? 0.19 : 0.185, 0.18, 8), o.pants, 0, 0.98, 0); hip.scale.z = 0.72;
-  const tor = put(C(f ? 0.19 : 0.235, f ? 0.15 : 0.185, 0.48, 8), o.shirt, 0, 1.3, 0); tor.scale.z = 0.66;
+  const torP = (f ? [[0.165, -0.25], [0.152, -0.16], [0.146, -0.07], [0.168, 0.04], [0.188, 0.12], [0.186, 0.19], [0.17, 0.25]] : [[0.172, -0.25], [0.18, -0.17], [0.196, -0.05], [0.222, 0.07], [0.236, 0.15], [0.232, 0.21], [0.205, 0.25]]).map(([r, y]) => new T.Vector2(r, y));
+  const tor = put(new T.LatheGeometry(torP, 28), o.shirt, 0, 1.3, 0); tor.scale.z = 0.66;
   { const sh = put(new T.SphereGeometry(f ? 0.19 : 0.235, 20, 10, 0, PI * 2, 0, PI / 2), o.shirt, 0, 1.53, 0); sh.scale.set(1, 0.32, 0.66); }
-  put(C(0.055, 0.062, 0.1, 6), o.skin, 0, 1.58, 0);
+  put(C(0.05, 0.06, 0.15, 6), o.skin, 0, 1.6, 0.005);
   // đầu
-  const head = new T.Group(); head.position.set(0, 1.75, 0); head.scale.setScalar(1.05); body.add(head); const hat = o.x === "farmer" || o.x === "engineer";
+  const head = new T.Group(); head.position.set(0, 1.77, 0.01); head.scale.setScalar(0.94); body.add(head); const hat = o.x === "farmer" || o.x === "engineer";
   put(new T.SphereGeometry(0.15, 28, 20), o.skin, 0, 0, 0, head).scale.set(0.98, 1.16, 1.04);
   for (const s of [-1, 1]) {
     put(new T.SphereGeometry(0.026, 14, 10), 0xf6f3ee, s * 0.055, 0.015, 0.142, head).scale.set(1, 0.9, 0.5); put(new T.SphereGeometry(0.015, 12, 8), 0x2a1c14, s * 0.053, 0.012, 0.153, head).scale.set(1, 1.1, 0.5);
@@ -829,7 +908,8 @@ function buildAvatar(k) {
     put(B(0.03, 0.05, 0.035), o.skin, s * 0.152, 0, 0, head);
     if (f) put(new T.IcosahedronGeometry(0.014, 0), 0xe2bd55, s * 0.156, -0.045, 0, head);
   }
-  put(B(0.034, 0.055, 0.04), o.skin, 0, -0.025, 0.168, head);
+  put(new T.ConeGeometry(0.024, 0.075, 10), o.skin, 0, -0.03, 0.168, head, [PI / 2 - 0.45, 0, 0]).scale.set(1, 1, 0.8); put(new T.SphereGeometry(0.02, 10, 8), o.skin, 0, -0.052, 0.17, head).scale.set(1.3, 0.8, 1);
+  for (const s of [-1, 1]) put(new T.SphereGeometry(0.035, 10, 8), o.skin, s * 0.075, -0.045, 0.125, head).scale.set(1, 0.8, 0.6);
   put(B(f ? 0.055 : 0.06, f ? 0.016 : 0.012, 0.02), f ? 0xc23d5a : 0x8a4b3b, 0, -0.088, 0.146, head);
   // tóc
   if (!hat) { const cap = put(half(0.162), o.hair, 0, 0.025, -0.006, head); cap.scale.set(1, 1.12, 1.08); }
@@ -851,7 +931,7 @@ function buildAvatar(k) {
     put(C(r0 + 0.012, r0 + 0.008, 0.12, 7), o.sleeve === "none" ? o.shirt : up, 0, -0.03, 0, piv);
     if (o.sleeve === "rolled") { put(C(r0, r0 * 0.9, 0.3, 7), up, 0, -0.16, 0, piv); put(C(r0 + 0.008, r0 + 0.008, 0.05, 7), up, 0, -0.31, 0, piv); put(C(r0 * 0.85, r0 * 0.75, 0.27, 7), o.skin, 0, -0.46, 0, piv); }
     else put(C(r0, r0 * 0.75, 0.56, 7), up, 0, -0.3, 0, piv);
-    put(new T.SphereGeometry(0.048, 14, 10), o.skin, 0, -0.62, 0.005, piv).scale.set(0.85, 1.15, 0.7); put(new T.SphereGeometry(r0 + 0.012, 14, 10), o.sleeve === 'none' ? o.skin : (o.arm ?? o.shirt), 0, 0.0, 0, piv);
+    put(B(0.062, 0.09, 0.034), o.skin, 0, -0.655, 0.008, piv); put(C(0.012, 0.014, 0.055, 5), o.skin, s * -0.03, -0.635, 0.03, piv, [0.5, 0, s * 0.5]); put(new T.SphereGeometry(0.036, 12, 8), o.skin, 0, -0.6, 0.005, piv).scale.set(1, 0.8, 0.75); put(new T.SphereGeometry(r0 + 0.012, 14, 10), o.sleeve === 'none' ? o.skin : (o.arm ?? o.shirt), 0, 0.0, 0, piv);
     if (f) put(new T.TorusGeometry(0.042, 0.009, 4, 10), 0xe2bd55, 0, -0.55, 0, piv, [PI / 2, 0, 0]);
     return piv;
   };
@@ -941,7 +1021,7 @@ function makeTorch() {
 // ---------- player ----------
 const P = { wrap: new T.Group(), pivot: new T.Group(), av: null, key: AVKEYS[0], x: 0, z: 0, tx: 0, tz: 0, y: 0, pitch: 0, dir: 0, mode: 'raft', level: 0,
   swim: false, water: 0, alert: false, dead: false, deadT: 0, live: 0, best: 0, deaths: 0, kills: 0, ph: 0, mv: 0, shake: 0,
-  hp: 100, food: 100, drink: 100, energy: 100, temp: 37, wet: 0, bottle: 5, rainAcc: 0,
+  hp: 100, food: 100, drink: 100, energy: 100, temp: 37, wet: 0, bottle: 5, rainAcc: 0, depth: 0, o2: 100, knock: null,
   inBoat: false, wantBoat: false, fly: null, swing: 0, swingKind: 'knife', torchFuel: 0, torchLit: false, sleep: false, tools: {}, row: 0, rowing: false };
 P.wrap.add(P.pivot); P.pivot.position.y = 1; scene.add(P.wrap);
 const zzz = [0, 1, 2].map(k => { const s = mkSprite(zTex, 0.5); s.visible = false; scene.add(s); return s; });
@@ -1033,15 +1113,15 @@ function updateShark(s, t, dt, R) {
   const dx = gx - s.x, dz = gz - s.z, d = Math.hypot(dx, dz);
   if (s.mode === 'return' && d < 2) s.mode = 'patrol';
   if (d > 0.01) { const st = Math.min(d, sp * dt); let nx = s.x + dx / d * st, nz = s.z + dz / d * st;
-    if (islandH(nx, nz) > -1.6) { nx = s.x; nz = s.z; }
+    if (seabed(nx, nz) > DEEP + 0.5) { nx = s.x; nz = s.z; if (s.mode !== 'hunt') s.a += s.w * 0.6; }
     s.x = nx; s.z = nz; s.head += wrapA(Math.atan2(dx, dz) - s.head) * Math.min(1, dt * (s.mode === 'hunt' ? 6 : 2.5)); }
   if (s.mode !== 'hunt' && nearRaft(s.x, s.z, 1.8)) { const v = viewAt(s.x, s.z) || ME, ax = s.x - v.ox, az = s.z - v.oz, rd = Math.hypot(ax, az) || 1; s.x += ax / rd * dt * 8; s.z += az / rd * dt * 8; }
-  const surf = waveH(s.x, s.z, t), depth = s.mode === 'hunt' ? 0.55 : 0.85;
+  const surf = waveH(s.x, s.z, t), depth = s.mode === 'hunt' ? (P.depth > 0 ? Math.max(0.55, surf - P.y - 0.9) : 0.55) : 0.85;
   s.lunge = Math.max(0, s.lunge - dt);
   s.y += (surf - depth + s.lunge * 1.4 - s.y) * Math.min(1, dt * 4);
   s.g.position.set(s.x, s.y, s.z); s.g.rotation.set(-s.lunge * 0.8, s.head, Math.sin(s.hit * 30) * s.hit);
   s.g.userData.tail.rotation.y = Math.sin(t * (s.mode === 'hunt' ? 14 : 6) + s.a) * 0.45;
-  if (s.mode === 'hunt' && !P.dead && P.swim && !P.fly && s.cool <= 0 && Math.hypot(P.x - s.x, P.z - s.z) < 1.3 + s.sc * 0.4) { s.lunge = 0.7; s.cool = 2.4; hurt(10, 'Bạn đã bị cá mập cắn'); }
+  if (s.mode === 'hunt' && !P.dead && P.swim && !P.fly && s.cool <= 0 && Math.hypot(P.x - s.x, P.z - s.z) < 1.3 + s.sc * 0.4 && Math.abs(s.y - P.y - 0.9) < 2.2) { s.lunge = 0.7; s.cool = 2.4; hurt(10, 'Bạn đã bị cá mập cắn'); }
 }
 function setAlert(on) {
   P.alert = on;
@@ -1130,36 +1210,52 @@ function updateFish(t, dt, R) {
   updateReefFish(t);
   let idx = 0;
   for (const sc of SCHOOLS) { sc.a += sc.w * dt; const rr = sc.r + R * 0.9, cx = ME.ox + Math.cos(sc.a) * rr, cz = ME.oz + Math.sin(sc.a) * rr, head = Math.atan2(-Math.sin(sc.a) * sc.w, Math.cos(sc.a) * sc.w);
-    for (let i = 0; i < sc.n; i++, idx++) { const o = fOff[idx], wob = Math.sin(t * 3 + o[3]);
+    const ok = seabed(cx, cz) < sc.y - 1.5;
+    for (let i = 0; i < sc.n; i++, idx++) { const o = fOff[idx], wob = Math.sin(t * 3 + o[3]); if (!ok) { fish.setMatrixAt(idx, ZERO); continue; }
       dummy.position.set(cx + o[0] + wob * 0.2, sc.y + o[1] + Math.sin(t * 1.3 + o[3]) * 0.15, cz + o[2] + Math.cos(t * 2 + o[3]) * 0.2);
       dummy.rotation.set(0, head + Math.sin(t * 7 + o[3]) * 0.2, 0); dummy.updateMatrix(); fish.setMatrixAt(idx, dummy.matrix); } }
   fish.instanceMatrix.needsUpdate = true;
 }
-const dolM = soft('#7d98ad'), dolB = soft('#e6eef2'), dolF = flat('#6c879c', T.DoubleSide);
-const gDolBody = finBody(2.9, u => { const w = u < 0.86 ? 0.36 * Math.pow(Math.sin(PI * (0.05 + u / 0.86 * 0.9)), 0.8) + 0.03 : 0.11 * Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.86) / 0.14, 2))) + 0.002; return [w, u < 0.86 ? w * 1.1 : w * 0.8, u < 0.86 ? 0 : -0.08]; }, '#6f8ea6', '#e8eef2', 0, 1, 26, 14);
+// dolphins: sleek counter-shaded body with a beak and melon, curved dorsal fin, flippers and a two-lobed fluke
+const dolF = new T.MeshLambertMaterial({ color: 0x55697c, side: T.DoubleSide }), dolW = new T.MeshLambertMaterial({ color: 0xd9e3e8, side: T.DoubleSide });
+const gDolBody = finBody(2.9, u => { const b = u < 0.92 ? 0.35 * Math.pow(Math.sin(PI * Math.min(1, (u + 0.02) / 0.95)), 0.72) : 0, beak = u > 0.82 ? 0.07 * Math.sqrt(Math.max(0, 1 - (u - 0.82) / 0.18)) : 0, melon = u > 0.72 && u < 0.9 ? 0.03 * Math.sin((u - 0.72) / 0.18 * PI) : 0;
+  const w = Math.max(b, beak) + 0.012; return [w, w * 1.08 + melon, u > 0.86 ? -0.07 * (u - 0.86) / 0.14 : 0]; }, '#4f6377', '#eef3f5', 0, 1, 34, 18);
+const gDolDorsal = finGeo([[0.28, 0.22], [0.16, 0.55, -0.26, 0.7], [-0.1, 0.45, -0.2, 0.2], [0.28, 0.22]], 0.035);
+const gDolPect = finGeo([[0, 0], [0.12, -0.12, -0.2, -0.42], [-0.05, -0.2, -0.14, 0]], 0.028);
+const gFluke = (() => { const g = finGeo([[0.12, 0], [0, 0.18, -0.32, 0.5], [-0.24, 0.22, -0.16, 0.02], [-0.24, -0.22, -0.32, -0.5], [0, -0.18, 0.12, 0]], 0.03); g.rotateZ(PI / 2); return g; })();
+const dolEyeM = soft('#101418');
 function makeDolphin() {
   const g = new T.Group(); g.add(new T.Mesh(gDolBody, vcM));
-  g.add(new T.Mesh(tri([0, 0.3, 0.2], [0, 0.75, -0.35], [0, 0.3, -0.4]), dolF));
-  for (const s of [-1, 1]) g.add(new T.Mesh(tri([s * 0.25, -0.15, 0.4], [s * 0.7, -0.4, -0.05], [s * 0.25, -0.15, 0.05]), dolF));
-  const tail = new T.Group(); tail.position.z = -1.2; g.add(tail); tail.add(new T.Mesh(tri([0, 0, 0.15], [0.55, 0, -0.35], [-0.55, 0, -0.35]), dolF)); g.userData.tail = tail; return g;
+  const d = new T.Mesh(gDolDorsal, dolF); d.position.set(0, 0.28, -0.05); g.add(d);
+  for (const s of [-1, 1]) { const p = new T.Mesh(gDolPect, dolF); p.position.set(s * 0.25, -0.16, 0.62); p.rotation.set(0, s * 0.5, s * 0.9); g.add(p);
+    const e = new T.Mesh(new T.SphereGeometry(0.028, 8, 6), dolEyeM); e.position.set(s * 0.16, 0.02, 1.08); g.add(e); }
+  const tail = new T.Group(); tail.position.z = -1.38; g.add(tail); const f = new T.Mesh(gFluke, dolF); f.scale.set(1.05, 0.7, 0.95); tail.add(f); g.userData.tail = tail; return g;
 }
 const dolphins = [0, 1, 2].map(i => { const g = makeDolphin(); scene.add(g); return { g, off: i * 1.1, lat: (i - 1) * 2.2 }; });
-const whaleM = soft('#3e566c'), whaleB = soft('#c9d4da'), whaleF = flat('#34495c', T.DoubleSide);
+// humpback whale: long dark body, pale grooved throat, very long white flippers, small dorsal hump, wide fluke
 const whale = new T.Group();
-{ whale.add(ell(2.2, 1.9, 8, whaleM, 20, 14)); const b = ell(2.0, 1.2, 7.2, whaleB, 20, 12); b.position.set(0, -0.8, 0.6); whale.add(b);
-  for (const s of [-1, 1]) whale.add(new T.Mesh(tri([s * 1.8, -0.6, 2.5], [s * 4.6, -1.6, 0.4], [s * 1.8, -0.6, 0.6]), whaleF));
-  whale.add(new T.Mesh(tri([0, 1.7, -3.5], [0, 2.5, -4.6], [0, 1.6, -4.8]), whaleF));
-  const tail = new T.Group(); tail.position.z = -7.8; whale.add(tail); tail.add(new T.Mesh(tri([0, 0, 0.6], [3.2, 0.2, -1.6], [-3.2, 0.2, -1.6]), whaleF));
+{ const WL = 15, gb = finBody(WL, u => { const sn = Math.sin(PI * clamp(u * 0.97 + 0.025, 0, 1)), w = 0.16 + 1.95 * Math.pow(sn, 0.62) * (u > 0.78 ? 1 - 0.3 * Math.pow((u - 0.78) / 0.22, 2) : 1);
+    return [w, w * (u > 0.65 ? 0.78 : 0.92), u > 0.72 ? -0.35 * (u - 0.72) / 0.28 : 0]; }, '#2b3947', '#cfd7dc', 0, 1, 44, 24);
+  { const p = gb.attributes.position, c = gb.attributes.color; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), y = p.getY(i), x = p.getX(i); if (z > WL * 0.12 && y < -0.5) { const band = Math.floor((Math.atan2(x, -y) + PI) * 9) % 2; if (band) c.setXYZ(i, c.getX(i) * 0.82, c.getY(i) * 0.84, c.getZ(i) * 0.86); } } }
+  const wM = new T.MeshLambertMaterial({ vertexColors: true }); whale.add(new T.Mesh(gb, wM));
+  const finM2 = new T.MeshLambertMaterial({ color: 0xdfe5e8, side: T.DoubleSide }), darkM = new T.MeshLambertMaterial({ color: 0x2b3947, side: T.DoubleSide });
+  const flip = finGeo([[0, 0], [0.4, -1.2, 0.2, -2.4], [0.5, -3.6, 0.1, -4.6], [-0.35, -4.5, -0.55, -3.4], [-0.75, -1.8, -0.45, 0]], 0.09);
+  for (const s of [-1, 1]) { const f = new T.Mesh(flip, finM2); f.position.set(s * 1.45, -0.7, 3.6); f.rotation.set(0.15, s * 0.35, s * 1.05); whale.add(f);
+    const e = new T.Mesh(new T.SphereGeometry(0.09, 8, 6), dolEyeM); e.position.set(s * 1.25, -0.25, 5.4); whale.add(e); }
+  const hump = new T.Mesh(finGeo([[0.6, 0.7], [0.2, 1.25, -0.4, 1.15], [-0.6, 0.9, -0.9, 0.6], [0.6, 0.7]], 0.25), darkM); hump.position.set(0, 0.35, -2.8); whale.add(hump);
+  for (let k = 0; k < 7; k++) { const b = new T.Mesh(new T.SphereGeometry(0.12, 6, 5), new T.MeshLambertMaterial({ color: 0x3c4b58 })); b.position.set((k % 2 ? 1 : -1) * (0.2 + k * 0.06), 1.0 - k * 0.02, 6.6 - k * 0.25); whale.add(b); }
+  const tail = new T.Group(); tail.position.z = -WL / 2 + 0.2; whale.add(tail);
+  const fl = new T.Mesh(gFluke, darkM); fl.scale.set(5.6, 3.2, 4.6); tail.add(fl);
   whale.userData.tail = tail; scene.add(whale); }
 const spout = new T.Mesh(new T.ConeGeometry(0.9, 4, 7, 1, true), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); spout.userData.noUW = 1; scene.add(spout);
 function updateLife(t, dt, R) {
   const dr = R + 26;
   for (const d of dolphins) { const a = t * 0.11 + d.off * 0.06, x = ME.ox + Math.cos(a) * (dr + d.lat), z = ME.oz + Math.sin(a) * (dr + d.lat), head = Math.atan2(-Math.sin(a), Math.cos(a));
     const cyc = ((t + d.off) % 5.5) / 5.5, jump = cyc < 0.24 ? Math.sin(cyc / 0.24 * PI) : 0, slope = cyc < 0.24 ? Math.cos(cyc / 0.24 * PI) : 0;
-    d.g.position.set(x, waveH(x, z, t) - 1.1 + jump * 3.0, z); d.g.rotation.set(-slope * 0.9, head, 0); d.g.userData.tail.rotation.x = Math.sin(t * 8 + d.off) * 0.35; }
+    d.g.position.set(x, waveH(x, z, t) - 1.1 + jump * 3.0, z); d.g.rotation.set(-slope * 0.9, head, 0); d.g.userData.tail.rotation.x = Math.sin(t * 8 + d.off) * 0.35; d.g.visible = seabed(x, z) < -5; }
   const wa = -t * 0.02, wr = R + 70, wx = ME.ox + Math.cos(wa) * wr, wz = ME.oz + Math.sin(wa) * wr, cyc = (t % 30) / 30, up = cyc > 0.55 && cyc < 0.8 ? Math.sin((cyc - 0.55) / 0.25 * PI) : 0;
   whale.position.set(wx, waveH(wx, wz, t) - 3.6 + up * 2.8, wz); whale.rotation.set(Math.cos(t * 0.6) * 0.04, Math.atan2(Math.sin(wa), -Math.cos(wa)), 0);
-  whale.userData.tail.rotation.x = Math.sin(t * 1.2) * 0.3;
+  whale.userData.tail.rotation.x = Math.sin(t * 1.2) * 0.3; whale.visible = seabed(wx, wz) < -10.5 && seabed(wx + Math.cos(wa) * 9, wz + Math.sin(wa) * 9) < -10.5;
   const sp = cyc > 0.64 && cyc < 0.72 ? Math.sin((cyc - 0.64) / 0.08 * PI) : 0;
   spout.position.set(wx, waveH(wx, wz, t) + 1.2 + sp * 1.5, wz); spout.material.opacity = sp * 0.55; spout.scale.set(1, 0.3 + sp, 1);
 }
@@ -1179,7 +1275,7 @@ function updateWeather(gdt, dt) {
   { const k = sharedWeather(); if (k !== WX.cur) setWeather(k); }
   const g = WT[WX.cur], k = 1 - Math.exp(-gdt * 0.3);
   for (const p of ['cloud', 'rain', 'storm', 'dark']) WX[p] += (g[p] - WX[p]) * k;
-  WAVES.forEach((w, i) => { w.z = WBASE[i] * (1 + 1.9 * WX.storm); }); U.uFoam.value = WX.storm;
+  WAVES.forEach((w, i) => { w.z = WBASE[i] * (1 + 0.5 * WX.rain + 2.6 * WX.storm); }); U.uFoam.value = WX.storm;
   if (WX.storm > 0.6 && (WX.nextFlash -= dt) <= 0) { WX.flash = 1; WX.nextFlash = 3 + Math.random() * 7; }
   WX.flash = Math.max(0, WX.flash - dt * 3.5); $('flash').style.opacity = WX.flash * 0.45;
   WX.kick = Math.max(0, WX.kick - dt * 0.5);
@@ -1200,11 +1296,13 @@ function bigWave(s) {
     while (occ(x, z) && n++ < 200) { x += dx * 0.3; z += dz * 0.3; }
     P.fly = { t: 0, d: 1.0, x0: P.x, z0: P.z, y0: P.y, x1: x + dx * (1.5 + s * 3), z1: z + dz * (1.5 + s * 3), h: 1.5 + s * 2 }; P.level = 0;
     toast('Sóng cấp ' + lvl + ' hất bạn xuống biển!');
-  } else toast('Sóng lớn cấp ' + lvl + '! Bè chao đảo');
+  } else if (P.swim && !P.dead && P.depth <= 0) { const a = Math.random() * TAU, f = 3 + s * 5; P.knock = { vx: Math.sin(a) * f, vz: Math.cos(a) * f, t: 0 }; P.shake = 0.5; hurt(Math.round(2 + s * 4), 'Bạn bị sóng lớn đánh chìm'); toast('Sóng cấp ' + lvl + ' đánh bạn dạt đi!'); }
+  else toast('Sóng lớn cấp ' + lvl + '! Bè chao đảo');
 }
 
 // ---------- health, needs, temperature, sleep ----------
 function hurt(n, why) {
+  if (!n) { $('vig').style.opacity = 0.6; setTimeout(() => { if (!P.dead) $('vig').style.opacity = 0; }, 200); return; }
   P.hp = Math.max(0, P.hp - n); P.shake = 0.35; if (P.sleep) wake(); $('vit').classList.remove('hit'); void $('vit').offsetWidth; $('vit').classList.add('hit');
   $('vig').style.opacity = 1; setTimeout(() => { if (!P.dead) $('vig').style.opacity = 0; }, 260);
   blood.position.set(P.x, waveH(P.x, P.z, clockT) + 0.05, P.z); blood.material.opacity = P.swim ? 0.7 : 0; blood.scale.setScalar(0.4);
@@ -1216,7 +1314,7 @@ function die(why) {
   $('dead-h').textContent = why || 'Bạn đã hết máu!'; blood.material.opacity = P.swim ? 0.85 : 0; setAlert(false); $('dead').classList.remove('hidden'); $('vig').style.opacity = 1;
 }
 function respawn() {
-  Object.assign(P, { dead: false, x: ME.ox, z: ME.oz, tx: ME.ox, tz: ME.oz, swim: false, water: 0, live: 0, hp: 100, pitch: 0, inBoat: false, wantBoat: false, fly: null, level: 0, temp: 37, wet: 0 });
+  Object.assign(P, { dead: false, x: ME.ox, z: ME.oz, tx: ME.ox, tz: ME.oz, swim: false, water: 0, live: 0, hp: 100, pitch: 0, inBoat: false, wantBoat: false, fly: null, level: 0, temp: 37, wet: 0, depth: 0, o2: 100, knock: null });
   P.food = Math.max(P.food, 60); P.drink = Math.max(P.drink, 60); P.energy = Math.max(P.energy, 60);
   P.y = deckY(ME.ox, ME.oz); P.wrap.visible = true; $('dead').classList.add('hidden'); $('vig').style.opacity = 0;
 }
@@ -1262,6 +1360,8 @@ function wake(silent, msg) {
 }
 $('act-sleep').addEventListener('click', e => { e.currentTarget.blur(); P.sleep ? wake() : sleep(); });
 $('sl-wake').addEventListener('click', () => wake());
+function toggleDive() { if (!playing || P.dead || !P.swim) return; if (P.depth > 0) { P.depth = 0; toast('Nổi lên mặt nước'); } else { const sd = waveH(P.x, P.z, clockT) - seabed(P.x, P.z); P.depth = clamp(sd - 1.0, 1.6, 6.5); toast(isDeep(P.x, P.z) ? 'Đang lặn ở vùng nước sâu, cẩn thận cá mập!' : 'Đang lặn ngắm san hô. Theo dõi dưỡng khí'); } }
+$('act-dive').addEventListener('click', e => { e.currentTarget.blur(); toggleDive(); });
 // warnings
 const WARN = {
   tired: [() => P.energy < 15, () => P.energy > 25, 'Bạn đang rất mệt', 'Hãy bấm Ngủ trên bè hoặc trên đảo. Mỗi ngày cần ngủ khoảng 1/3 thời gian, nếu năng lượng về 0 bạn sẽ mất máu dần.'],
@@ -1299,7 +1399,7 @@ const RECIPES = [
   { id: 'stairs', n: 'Cầu thang', d: '8 gỗ', cost: { wood: 8 }, out: 'stairs' }
 ];
 $('rlist').innerHTML = RECIPES.map(r => `<div class="rc">${ICON[r.id]}<div><b>${r.n}</b><small>${r.d}</small></div><div class="btns"><button data-r="${r.id}" data-n="1">Làm ${r.k || 1}</button><button data-r="${r.id}" data-n="5">×5</button></div></div>`).join('');
-const BUILD = [['raft', 'Tấm bè'], ['wall', 'Tường'], ['door', 'Cửa ra vào'], ['window', 'Cửa sổ'], ['roof', 'Mái nhà'], ['stairs', 'Cầu thang']];
+const BUILD = [['wreck', 'Đập bỏ'], ['raft', 'Tấm bè'], ['wall', 'Tường'], ['door', 'Cửa ra vào'], ['window', 'Cửa sổ'], ['roof', 'Mái nhà'], ['stairs', 'Cầu thang']];
 $('bgrid').innerHTML = BUILD.map(([k, n]) => `<button data-b="${k}" aria-pressed="false">${ICON[k]}${n}<small id="bc-${k}"></small></button>`).join('');
 const canPay = (r, n) => Object.entries(r.cost).every(([k, v]) => INV[k] >= v * n);
 function invUI() {
@@ -1309,10 +1409,11 @@ function invUI() {
   $('sl-cooked').disabled = INV.cooked <= 0; $('sl-bottle').disabled = P.bottle <= 0;
   $('cr-w').textContent = INV.wood; $('cr-m').textContent = INV.meat; $('cr-t').textContent = INV.torch;
   document.querySelectorAll('#rlist [data-r]').forEach(b => { b.disabled = !canPay(RECIPES.find(r => r.id === b.dataset.r), +b.dataset.n); });
-  for (const [k] of BUILD) { $('bc-' + k).textContent = 'còn ' + INV[k]; const b = document.querySelector(`#bgrid [data-b="${k}"]`); b.disabled = INV[k] <= 0; b.setAttribute('aria-pressed', buildType === k); }
+  for (const [k] of BUILD) { $('bc-' + k).textContent = k === 'wreck' ? 'hoàn lại đồ' : 'còn ' + INV[k]; const b = document.querySelector(`#bgrid [data-b="${k}"]`); b.disabled = k !== 'wreck' && INV[k] <= 0; b.setAttribute('aria-pressed', buildType === k); }
   $('act-build').setAttribute('aria-pressed', !!buildType); $('sl-hammer').setAttribute('aria-pressed', !!buildType);
 }
-function setBuild(type) { buildType = type && INV[type] > 0 ? type : null; ghosts.visible = !!buildType; rebuildGhosts(); invUI(); if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
+function setBuild(type) { buildType = type && (type === 'wreck' || INV[type] > 0) ? type : null; ghosts.visible = !!buildType && buildType !== 'wreck'; wreckHi.visible = false; rebuildGhosts(); invUI();
+  if (buildType === 'wreck') toast('Nhấp vào tường, cửa, mái, cầu thang hoặc tấm bè ở mép để đập bỏ'); else if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
 const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.close, false)));
 $('act-craft').addEventListener('click', e => { e.currentTarget.blur(); openPanel('craft', $('craft').classList.contains('hidden')); });
@@ -1358,6 +1459,7 @@ addEventListener('keydown', e => {
   if (!playing || /INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); attack(); } else if (e.code === 'KeyF') chop(); else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
+  else if (e.code === 'KeyQ') toggleDive();
   else if (e.code === 'KeyI') openPanel('bag', $('bag').classList.contains('hidden'));
   else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); }
 });
@@ -1388,6 +1490,7 @@ canvas.addEventListener('pointerup', e => {
   if (wasDrag || !playing || P.dead || P.fly || P.sleep) return;
   const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  if (buildType === 'wreck') { const w = wreckPick(); if (w) wreck(w); else toast('Hãy nhấp vào một phần đã xây trên bè của bạn'); return; }
   if (buildType) { const gh = ray.intersectObjects(ghosts.children, true)[0];
     if (gh) { let o = gh.object; while (o && !o.userData.key && !o.userData.tile) o = o.parent;
       if (o) { if (o.userData.tile) addTile(...o.userData.tile); else placePiece(o.userData.key, buildType, stairDir); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
@@ -1406,7 +1509,50 @@ canvas.addEventListener('pointerup', e => {
   marker.material.opacity = 1; marker.scale.setScalar(1.6);
 });
 canvas.addEventListener('pointercancel', () => { down = null; });
+// wreck mode: highlight what would be removed under the cursor
+canvas.addEventListener('pointermove', e => { if (buildType !== 'wreck' || e.pointerType === 'touch') return; const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); showWreck(wreckPick()); });
+const wreckM = new T.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: 0.35, depthWrite: false }); wreckM.userData.noUW = 1;
+const wreckHi = new T.Mesh(new T.BoxGeometry(1, 1, 1), wreckM); wreckHi.visible = false; wreckHi.userData.noUW = 1; scene.add(wreckHi);
+const wbox = new T.Box3();
+function showWreck(w) { if (!w) { wreckHi.visible = false; return; } wbox.setFromObject(w.obj); wbox.getCenter(wreckHi.position); wbox.getSize(wreckHi.scale).addScalar(0.08); wreckHi.visible = true; }
+function wreckPick() {
+  const objs = [...[...PIECES].filter(([k]) => k[0] !== 'p').map(([, p]) => p.m), ...cells.values()];
+  const h = visHit(ray.intersectObjects(objs, true)); if (!h) return null;
+  let o = h.object; while (o.parent && o.parent !== deck) o = o.parent;
+  for (const [k, p] of PIECES) if (p.m === o) return { key: k, type: p.type, obj: o };
+  for (const [k, g] of cells) if (g === o) return { tile: k, type: 'raft', obj: o };
+  return null;
+}
+function tileFree(k) { const [i, j] = k.split(',').map(Number); return !edgesOf(i, j).some(e => PIECES.has(e)) && !PIECES.has('r:' + i + ':' + j) && !PIECES.has('s:' + i + ':' + j); }
+function wreck(w) {
+  if (w.tile) {
+    const [i, j] = w.tile.split(',').map(Number);
+    if (cells.size <= 4 || (i >= -1 && i <= 0 && j >= -1 && j <= 0)) { toast('Không đập được 4 tấm bè gốc có cột buồm'); return; }
+    if (!tileFree(w.tile)) { toast('Hãy đập tường, mái, cầu thang trên tấm này trước'); return; }
+    if (cellOf(P.x - ME.ox) === i && cellOf(P.z - ME.oz) === j) { toast('Hãy bước ra khỏi tấm bè này trước'); return; }
+    const rest = [...cells.keys()].filter(k => k !== w.tile), seen = new Set([rest[0]]), q = [rest[0]];
+    while (q.length) { const [a, b] = q.pop().split(',').map(Number); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = ck(a + di, b + dj); if (rest.includes(n) && !seen.has(n)) { seen.add(n); q.push(n); } } }
+    if (seen.size !== rest.length) { toast('Đập tấm này sẽ làm bè bị tách đôi'); return; }
+    deck.remove(w.obj); cells.delete(w.tile); INV.raft++; rebuildRails(); raftChanged();
+  } else {
+    deck.remove(w.obj); const p = PIECES.get(w.key); PIECES.delete(w.key);
+    for (const m of [...walkables]) { let o = m; while (o && o !== w.obj) o = o.parent; if (o) walkables.splice(walkables.indexOf(m), 1); }
+    if (w.key[0] === 'r') { const [, a, b] = w.key.split(':').map(Number); for (const [ci, cj] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]) { const pk = 'p:' + ci + ':' + cj;
+        if (PIECES.has(pk) && ![[ci - 1, cj - 1], [ci, cj - 1], [ci - 1, cj], [ci, cj]].some(([x, y]) => PIECES.has('r:' + x + ':' + y))) { deck.remove(PIECES.get(pk).m); PIECES.delete(pk); } } }
+    INV[p.type] = (INV[p.type] || 0) + 1; if (w.key[0] === 'h' || w.key[0] === 'v') rebuildRails(); raftChanged();
+  }
+  wreckHi.visible = false; P.swing = 0.4; P.swingKind = 'axe'; P.shake = 0.15; toast('Đã đập bỏ ' + (BUILD.find(b => b[0] === w.type) || [0, 'phần xây'])[1].toLowerCase() + ', hoàn lại 1 vào túi'); invUI();
+}
 canvas.addEventListener('wheel', e => { e.preventDefault(); camDist = Math.max(5, Math.min(40, camDist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+
+// push the player out of tree trunks, the boat, crates and other players
+function collide() {
+  const push = (cx, cz, r) => { const dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { P.x = cx + dx / d * r; P.z = cz + dz / d * r; if (Math.hypot(P.tx - cx, P.tz - cz) < r) { P.tx = P.x; P.tz = P.z; } } };
+  if (islandH(P.x, P.z) > -0.5) for (const t of trees) { if (t.gone || t.fall > 0 || Math.abs(t.x - P.x) > 2 || Math.abs(t.z - P.z) > 2) continue; push(t.x, t.z, (t.palm ? 0.42 : 0.5) * t.s); }
+  if (P.swim && !P.wantBoat) { const hx = Math.sin(B.head), hz = Math.cos(B.head); for (const k of [-1.1, 0, 1.1]) push(B.x + hx * k, B.z + hz * k, 0.95); }
+  for (const o of others.values()) if (!o.dead && !o.inBoat) push(o.x, o.z, 0.55);
+  for (const d of drops) push(d.x, d.z, 0.5);
+}
 
 // ---------- boat movement ----------
 function updateBoat(t, dt) {
@@ -1422,7 +1568,7 @@ function updateBoat(t, dt) {
     } else { B.x = nx; B.z = nz; }
   }
   if (!P.inBoat && nearRaft(B.x, B.z, 1.3)) { const v = viewAt(B.x, B.z) || ME, ax = B.x - v.ox, az = B.z - v.oz, rd = Math.hypot(ax, az) || 1; B.x += ax / rd * dt * 3; B.z += az / rd * dt * 3; }
-  const amp = 0.55 + WX.storm * 0.7;
+  const amp = 0.85 + WX.storm * 1.4;
   B.y = waveH(B.x, B.z, t) + 0.36;
   B.g.position.set(B.x, B.y, B.z);
   B.g.rotation.set(-Math.atan((waveH(B.x + Math.sin(B.head) * 1.5, B.z + Math.cos(B.head) * 1.5, t) - waveH(B.x - Math.sin(B.head) * 1.5, B.z - Math.cos(B.head) * 1.5, t)) / 3) * amp, B.head, Math.sin(t * 1.7) * 0.035 * amp, 'YXZ');
@@ -1501,6 +1647,31 @@ function drawMap() {
   g.fillStyle = 'rgba(160,225,255,.8)'; g.font = '700 18px "Be Vietnam Pro",sans-serif'; g.fillText('B', W / 2 - 6, 22);
 }
 
+// ---------- under the sea: fog, light shafts, plankton, bubbles ----------
+const UWF = new T.Color(), skyFog = new T.Color(); let isUnder = false, bubbleT = 0;
+const shaftTex = canTex((g, n) => { const gr = g.createLinearGradient(0, 0, 0, n); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, n, n);
+  const gx = g.createLinearGradient(0, 0, n, 0); gx.addColorStop(0, 'rgba(0,0,0,1)'); gx.addColorStop(0.5, 'rgba(0,0,0,0)'); gx.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = gx; g.fillRect(0, 0, n, n); }, 128);
+const shaftM = new T.MeshBasicMaterial({ map: shaftTex, color: 0x9ff0ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }); shaftM.userData.noUW = 1;
+const shafts = new T.Group(); for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.PlaneGeometry(1.4 + Math.random() * 2.2, 16), shaftM); m.position.set((Math.random() - 0.5) * 26, -7, (Math.random() - 0.5) * 26); m.rotation.set(0.15, Math.random() * PI, 0.1); m.userData.noUW = 1; shafts.add(m); } scene.add(shafts); shafts.visible = false;
+const plankGeo = new T.BufferGeometry(), plankArr = new Float32Array(900 * 3); for (let i = 0; i < 900; i++) plankArr.set([(Math.random() - 0.5) * 30, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 30], i * 3);
+plankGeo.setAttribute('position', new T.BufferAttribute(plankArr, 3));
+const plankton = new T.Points(plankGeo, new T.PointsMaterial({ color: 0xcff8ff, size: 0.06, transparent: true, opacity: 0.55, depthWrite: false, fog: false })); plankton.frustumCulled = false; plankton.visible = false; plankton.userData.noUW = 1; scene.add(plankton);
+const bubbleM = new T.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.55, depthWrite: false }); bubbleM.userData.noUW = 1;
+const bubbles = [...Array(24)].map(() => { const b = new T.Mesh(new T.SphereGeometry(0.05, 8, 6), bubbleM); b.visible = false; b.userData.noUW = 1; scene.add(b); return b; }); let bubbleI = 0;
+function puffBubble(x, y, z) { for (let k = 0; k < 3; k++) { const b = bubbles[bubbleI++ % bubbles.length]; b.position.set(x + (Math.random() - 0.5) * 0.15, y + k * 0.1, z + (Math.random() - 0.5) * 0.15); b.scale.setScalar(0.6 + Math.random()); b.visible = true; b.userData.v = 0.8 + Math.random() * 0.6; } }
+function underwater(t, dt) {
+  const surf = waveH(camera.position.x, camera.position.z, t); isUnder = camera.position.y < surf - 0.08;
+  U.uUnder.value = isUnder ? 1 : 0; CAU.value = 0.25 + 0.75 * SKY.day * (1 - WX.dark * 0.7); GLOW.value = 0.32 + 0.9 * (1 - SKY.day);
+  UWF.copy(SKY.shal).lerp(SKY.deep, 0.55).multiplyScalar(0.8 + 0.3 * SKY.day); U.uUWF.value.copy(UWF);
+  if (isUnder) { scene.fog.color.copy(UWF); scene.fog.density = 0.045; renderer.setClearColor(UWF); }
+  sky.visible = !isUnder; sunS.visible = sunS.visible && !isUnder; moonS.visible = moonS.visible && !isUnder; stars.visible = !isUnder; rain.visible = rain.visible && !isUnder;
+  shafts.visible = plankton.visible = isUnder; $('vgn').classList.toggle('uw', isUnder);
+  if (isUnder) { shafts.position.set(camera.position.x, 0, camera.position.z); shaftM.opacity = 0.16 * SKY.day * (1 - WX.dark * 0.6) * (0.8 + 0.2 * Math.sin(t * 0.7));
+    shafts.children.forEach((m, i) => { m.position.y = surf - 7.5; m.rotation.y += dt * 0.03 * (i % 2 ? 1 : -1); });
+    plankton.position.set(Math.round(camera.position.x / 30) * 30, camera.position.y, Math.round(camera.position.z / 30) * 30); plankton.rotation.y = t * 0.01; }
+  for (const b of bubbles) if (b.visible) { b.position.y += b.userData.v * dt; b.position.x += Math.sin(t * 6 + b.id) * dt * 0.1; if (b.position.y > waveH(b.position.x, b.position.z, t)) b.visible = false; }
+}
+
 // ---------- floating action buttons over their targets ----------
 const proj = new T.Vector3();
 function placeFB(id, x, y, z) {
@@ -1542,7 +1713,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = (clockT += dt), scale = P.sleep ? 8 : 1, gdt = dt * scale; gT += gdt; U.uTime.value = t;
   updateWeather(gdt, dt); updateSky();
   const R = raftR();
-  const tilt = 0.5 * (1 + 1.4 * WX.storm);
+  const tilt = 0.8 * (1 + 1.8 * WX.storm);
   { const ox = ME.ox, oz = ME.oz; rS = ME.rS = { h: waveH(ox, oz, t) - 0.05, sx: (waveH(ox + 2, oz, t) - waveH(ox - 2, oz, t)) / 4 * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick, sz: (waveH(ox, oz + 2, t) - waveH(ox, oz - 2, t)) / 4 * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick }; }
   raft.position.set(ME.ox, rS.h, ME.oz); raft.rotation.z = Math.atan(rS.sx); raft.rotation.x = -Math.atan(rS.sz);
   if (ghosts.visible) { ghostM.opacity = 0.3 + Math.sin(t * 4) * 0.15; if (buildType === 'stairs') { const sd = ((Math.round((camYaw + PI) / (PI / 2)) % 4) + 4) % 4; if (sd !== stairDir) { stairDir = sd; rebuildGhosts(); } } }
@@ -1568,21 +1739,34 @@ function frame() {
         else { P.x = nx; P.z = nz; moving = true; P.dir += wrapA(Math.atan2(dx, dz) - P.dir) * Math.min(1, dt * 8); } }
       if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Nhấp vào đảo để chèo tới'); } }
     }
+    if (!P.inBoat && !P.fly && !P.dead) collide();
     const gH = islandH(P.x, P.z);
     P.mode = P.inBoat ? 'boat' : P.fly ? 'fly' : occ(P.x, P.z) ? 'raft' : gH > 0.15 ? 'land' : 'swim';
     if (P.mode === 'raft') { const st = stairAt(P.x, P.z); if (st) { const u = stairU(st, P.x, P.z); if (u > 0.85) P.level = 1; else if (u < 0.3) P.level = 0; } else if (P.level === 1 && !roofAt(P.x, P.z)) P.level = 0; } else P.level = 0;
     const wasSwim = P.swim; P.swim = P.mode === 'swim';
-    if (wasSwim && !P.swim && P.mode !== 'fly') { P.water = 0; if (P.alert) setAlert(false); }
+    if (wasSwim && !P.swim && P.mode !== 'fly') { if (P.alert) setAlert(false); }
     if (!P.swim && P.mode !== 'fly' && P.alert) setAlert(false);
     if (P.swim && P.sleep) wake();
     const surf = waveH(P.x, P.z, t);
     if (!P.fly) {
-      const ground = P.mode === 'boat' ? B.y - 1.0 : P.mode === 'raft' ? raftFloor(P.x, P.z, P.level) : P.mode === 'land' ? gH : surf - (P.mv > 0.5 ? 1.12 : 1.52);
+      if (!P.swim) P.depth = 0;
+      const dive = P.swim && P.depth > 0, ground = P.mode === 'boat' ? B.y - 1.0 : P.mode === 'raft' ? raftFloor(P.x, P.z, P.level) : P.mode === 'land' ? gH : dive ? Math.max(surf - 1.1 - P.depth, seabed(P.x, P.z) - 0.4) : surf - (P.mv > 0.5 ? 1.12 : 1.52);
       const goalY = P.sleep ? ground - 0.8 : ground;
-      const goalP = P.sleep ? -1.5 : P.swim ? (P.mv > 0.5 ? 1.35 : 0.22) : P.mode === 'boat' ? 0 : 0.07 * P.mv;
-      P.y += (goalY - P.y) * Math.min(1, dt * (P.mode === 'boat' ? 20 : P.swim ? 5 : 9)); P.pitch += (goalP - P.pitch) * Math.min(1, dt * 4);
+      const goalP = P.sleep ? -1.5 : dive ? (P.mv > 0.5 ? 1.4 : 1.0) : P.swim ? (P.mv > 0.5 ? 1.35 : 0.22) : P.mode === 'boat' ? 0 : 0.07 * P.mv;
+      P.y += (goalY - P.y) * Math.min(1, dt * (P.mode === 'boat' ? 20 : dive ? 2.2 : P.swim ? 5 : 9)); P.pitch += (goalP - P.pitch) * Math.min(1, dt * 4);
+      if (P.swim && !dive) { // the waves push and roll a swimmer on the surface
+        const gx = (waveH(P.x + 1, P.z, t) - waveH(P.x - 1, P.z, t)) / 2, gz = (waveH(P.x, P.z + 1, t) - waveH(P.x, P.z - 1, t)) / 2, k = (0.9 + 4.5 * WX.storm) * dt;
+        P.x -= gx * k; P.z -= gz * k; if (!moving) { P.tx -= gx * k; P.tz -= gz * k; } P.wrap.rotation.z = gx * 0.8; } else P.wrap.rotation.z = 0;
+      if (P.knock) { const f = Math.min(1, (P.knock.t += dt) / 0.9); P.x += P.knock.vx * dt * (1 - f); P.z += P.knock.vz * dt * (1 - f); P.tx = P.x; P.tz = P.z; if (f >= 1) P.knock = null; }
     }
-    if (playing) { P.live += gdt; if (P.swim) { P.water += dt; if (P.water >= 5 && !P.alert) setAlert(true); } else if (P.mode !== 'fly') P.water = 0; }
+    if (playing) { P.live += gdt; const deep = isDeep(P.x, P.z);
+      if (P.swim && deep) { P.water += dt; if (P.water >= 10 && !P.alert) setAlert(true); }
+      else if (P.mode !== 'fly') { P.water = Math.max(0, P.water - dt * 3); if (P.alert && (!P.swim || !deep)) setAlert(false); }
+      // oxygen while under water
+      const under = P.swim && P.y + 1.55 < waveH(P.x, P.z, t);
+      if (under) { P.o2 = Math.max(0, P.o2 - dt * 100 / 50); if (P.o2 <= 0) { hurt(0); P.hp -= dt * 6; if (P.hp <= 0) { P.hp = 0; die('Bạn đã chết đuối'); } if (P.depth > 0) { P.depth = 0; toast('Hết dưỡng khí! Đang nổi lên'); } } }
+      else P.o2 = Math.min(100, P.o2 + dt * 40);
+      bubbleT -= dt; if (under && bubbleT <= 0) { bubbleT = 0.25 + Math.random() * 0.4; puffBubble(P.x + Math.sin(P.dir) * 0.3, P.y + 1.6, P.z + Math.cos(P.dir) * 0.3); } }
     P.wrap.position.set(P.x, P.y, P.z); P.wrap.rotation.y = P.dir; P.pivot.rotation.x = P.pitch;
     P.swing = Math.max(0, P.swing - dt); P.rowing = P.inBoat && !!B.dest; pose(t, dt, moving);
     ripple.visible = P.swim; if (P.swim) { const k = (t * 0.9) % 1; ripple.position.set(P.x, surf + 0.06, P.z); ripple.scale.setScalar(0.8 + k * 1.4); ripple.material.opacity = 0.5 * (1 - k); }
@@ -1603,12 +1787,15 @@ function frame() {
   for (const s of sharks) updateShark(s, t, dt, R);
   for (const b of boars) updateBoar(b, t, dt);
   updateNet(t, dt);
-  updateFish(t, dt, R); updateLife(t, dt, R);
+  updateFish(t, dt, R); updateLife(t, dt, R); updateSea(t);
 
   if (playing) {
-    lookGoal.set(P.x, (P.dead ? rS.h : Math.max(P.y, waveH(P.x, P.z, t) - 0.5)) + (P.sleep ? 0.4 : 1.2), P.z);
-    camGoal.set(lookGoal.x + Math.sin(camYaw) * Math.cos(camEl) * camDist, lookGoal.y + Math.sin(camEl) * camDist, lookGoal.z + Math.cos(camYaw) * Math.cos(camEl) * camDist);
-    const gy = islandH(camGoal.x, camGoal.z) + 1.5; if (camGoal.y < gy) camGoal.y = gy;
+    const diving = P.swim && P.depth > 0 && !P.dead;
+    lookGoal.set(P.x, (P.dead ? rS.h : diving ? P.y + 0.3 : Math.max(P.y, waveH(P.x, P.z, t) - 0.5)) + (P.sleep ? 0.4 : diving ? 0.6 : 1.2), P.z);
+    const cd = diving ? Math.min(camDist, 9) : camDist, ce = diving ? Math.min(camEl, 0.35) : camEl;
+    camGoal.set(lookGoal.x + Math.sin(camYaw) * Math.cos(ce) * cd, lookGoal.y + Math.sin(ce) * cd, lookGoal.z + Math.cos(camYaw) * Math.cos(ce) * cd);
+    if (diving) camGoal.y = clamp(camGoal.y, seabed(camGoal.x, camGoal.z) + 0.8, waveH(camGoal.x, camGoal.z, t) - 0.7);
+    else { const gy = islandH(camGoal.x, camGoal.z) + 1.5; if (camGoal.y < gy) camGoal.y = gy; }
   } else {
     const a = t * 0.15, side = innerWidth > 860 ? 1 : 0;
     lookGoal.set(P.x - Math.cos(a) * 1.3 * side, P.y + (side ? 1.1 : 0.3), P.z + Math.sin(a) * 1.3 * side);
@@ -1625,6 +1812,7 @@ function frame() {
     g.position.set(ME.ox + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, ME.oz + Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
 
+  underwater(t, dt);
   renderer.render(scene, camera);
   updateFB();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
@@ -1638,16 +1826,19 @@ function hud() {
   const sheltered = P.mode === 'raft' && P.level === 0 && roofAt(P.x, P.z);
   if (P.dead) { title = $('dead-h').textContent; sub = 'Đang chờ hồi sinh…'; danger = true; pct = 1; }
   else if (P.sleep) { title = 'Đang ngủ'; sub = 'Năng lượng ' + Math.floor(P.energy) + '% · hồi sức nhanh gấp 8'; pct = P.energy / 100; }
+  else if (buildType === 'wreck') { title = 'Đang đập bỏ'; sub = 'Nhấp vào phần xây sai để gỡ ra, đồ được hoàn lại vào túi'; }
   else if (buildType) { title = 'Đang xây: ' + BUILD.find(b => b[0] === buildType)[1]; sub = buildType === 'stairs' ? 'Cầu thang đi lên theo hướng nhìn của camera. Xoay camera để đổi hướng' : 'Nhấp vào ô sáng màu xanh để đặt · còn ' + INV[buildType]; }
   else if (P.mode === 'fly') { title = 'Sóng lớn!'; sub = 'Bạn bị hất khỏi bè'; danger = true; }
   else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
   else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level === 1 ? 'Trên mái nhà' : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
-  else if (!P.alert) { const left = Math.max(0, 5 - P.water); title = 'Đang bơi'; sub = 'Cá mập đánh hơi thấy bạn sau ' + left.toFixed(1) + ' giây'; pct = P.water / 5; danger = left < 2; }
+  else if (!P.alert && !isDeep(P.x, P.z)) { title = P.depth > 0 ? 'Đang lặn · nước nông' : 'Đang bơi · nước nông'; sub = 'Gần đảo cá mập không tới. Dưỡng khí ' + Math.round(P.o2) + '%'; pct = P.depth > 0 ? P.o2 / 100 : 0; danger = P.o2 < 25; }
+  else if (!P.alert) { const left = Math.max(0, 10 - P.water); title = (P.depth > 0 ? 'Đang lặn' : 'Đang bơi') + ' · vùng nước sâu'; sub = 'Cá mập đánh hơi thấy bạn sau ' + left.toFixed(1) + ' giây' + (P.depth > 0 ? ' · dưỡng khí ' + Math.round(P.o2) + '%' : ''); pct = P.water / 10; danger = left < 3; }
   else { title = 'Cá mập đang tấn công!'; sub = 'Bấm Tấn công trên con cá mập, hoặc bơi lên bè'; pct = 1; danger = true; }
   $('st-t').textContent = title; $('st-s').textContent = sub; $('bar-i').style.width = (pct * 100).toFixed(0) + '%';
   $('status').classList.toggle('danger', danger); $('status').classList.toggle('build', !!buildType && !danger);
-  vbar('hp', P.hp, Math.ceil(P.hp), P.hp < 30); vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
+  vbar('hp', P.hp, Math.ceil(P.hp), P.hp < 30); vbar('o2', P.o2, Math.ceil(P.o2), P.o2 < 30); $('vr-o2').classList.toggle('hidden', !(P.swim && (P.depth > 0 || P.o2 < 100)));
+  $('act-dive').classList.toggle('hidden', !P.swim || P.dead); $('act-dive').setAttribute('aria-pressed', P.depth > 0); $('act-dive-t').textContent = P.depth > 0 ? 'Nổi lên' : 'Lặn'; vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
   vbar('tp', (P.temp - 34) / 7 * 100, P.temp.toFixed(1) + '°C · trời ' + Math.round(ambient) + '°', P.temp >= 38.5 || P.temp <= 35.5);
   $('v-torch').classList.toggle('hidden', P.torchFuel <= 0); $('v-torch').textContent = (P.torchLit ? 'Đuốc đang cháy · còn ' : 'Đuốc đã tắt · còn ') + fmt(P.torchFuel);
   $('sl-s').textContent = 'Năng lượng ' + Math.floor(P.energy) + '% · ' + $('wx-s').textContent.split(' · ')[0] + ' · hồi sức nhanh gấp 8';
@@ -2003,7 +2194,7 @@ $('swap').addEventListener('click', async e => { e.currentTarget.blur(); $('swap
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; } };
+window.__os = { toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; } };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();

@@ -43,3 +43,13 @@ Kéo chuột để xoay camera, lăn chuột để phóng to/thu nhỏ.
 Giao diện theo chủ đề đại dương: kính biển sâu, dải màu aqua #9AF3F6 → #1478C4, chữ trắng bọt sóng #EAF8FF, vẫn giữ logo 3DARCHTECH (trong `assets/`).
 
 Đồ họa: nước biển phản chiếu bầu trời, ánh nắng lấp lánh, gợn sóng nhỏ, bọt trên đỉnh sóng, vùng nước nông xanh ngọc và sóng vỗ bờ quanh đảo; bóng đổ mềm theo mặt trời và mặt trăng; bè gỗ có vân, sàn ván và lan can cọc gỗ + dây thừng; bầu trời xanh tươi với mây sợi mỏng trôi chậm; dừa lá bản to chuyển xanh vàng; đảo có cỏ, mỏm đá lớn và bụi tre; nước trong thấy rạn san hô, rong và đàn cá nhiệt đới quanh đảo; cá mập, cá heo, cá nhỏ có thân mượt; nhân vật Smart Cam bo tròn, khớp mượt.
+
+## Cập nhật vòng 11: lặn biển, đáy biển phát sáng, sóng mạnh hơn
+
+- **Lặn** (phím Q hoặc nút **Lặn / Nổi lên** khi đang bơi): xuống sâu tối đa khoảng 6,5 m, có thanh **dưỡng khí** (hết trong khoảng 50 giây, hết khí sẽ mất máu). Camera theo người xuống dưới mặt nước, có sương xanh, tia nắng xuyên nước, bọt khí và phù du.
+- **Cá mập chỉ sống ở vùng nước sâu**, không vào vùng nước nông gần đảo. Khi bạn lặn ra vùng nước sâu, sau 10 giây cá mập sẽ tới tấn công (đồng hồ hiện trên màn hình).
+- **Đáy biển**: nhiều loại san hô (cành, bàn, hải quỳ), rặng san hô phát sáng nhẹ nhịp nhàng (rõ nhất về đêm), ánh sáng gợn (caustics), cua bò ven bờ, ốc, sao biển, nhím biển, bạch tuộc quanh mỗi đảo, sứa phát sáng và đàn cá dưới nước.
+- **Vật lý**: sóng lớn hơn khi mưa/bão, bè và thuyền nhấp nhô mạnh hơn, người đang bơi bị sóng đẩy trôi và có thể bị sóng lớn đánh choáng. Người không còn xuyên qua cây, thuyền, người chơi khác và thùng đồ.
+- **Cá heo và cá voi lưng gù** mới, dáng giống thật hơn; cá heo chỉ ở vùng nước đủ sâu, cá voi ở ngoài khơi.
+- **Đập bỏ** trong chế độ Xây dựng: chọn công cụ Đập bỏ rồi nhấp vào phần xây sai (tường, cửa, mái, cầu thang được hoàn lại vào túi; tấm bè rời được hoàn lại nếu không phải 4 ô gốc, không có gì đứng trên và không làm bè bị tách rời).
+- Nhân vật có thân, cổ, mũi và bàn tay tỉ lệ tự nhiên hơn.
