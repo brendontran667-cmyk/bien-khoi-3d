@@ -2052,20 +2052,22 @@ function remoteShark(o, i) {
   scene.add(s.g); patchAll(); o.sh[i] = s; return s;
 }
 function updateOthers(t, dt) {
-  const k = 1 - Math.exp(-dt * 8), tnow = NET.now();
+  const k = 1 - Math.exp(-dt * 8), kp = 1 - Math.exp(-dt * 14), tnow = NET.now();
   for (const o of [...others.values()]) {
     const d = o.d, f = d.f || 0;
     if (tnow - (d.t || 0) > 25000) { dropRemote(o); continue; }
     o.swim = !!(f & 1); o.sleep = !!(f & 2); o.inBoat = !!(f & 4); o.torchLit = !!(f & 8); o.dead = !!(f & 16); o.rowing = !!(f & 32);
-    const dx = d.x - o.x, dz = d.z - o.z, dist = Math.hypot(dx, dz);
-    if (dist > 25) { o.x = d.x; o.z = d.z; o.y = d.y; } else { o.x += dx * k; o.z += dz * k; o.y += (d.y - o.y) * k; }
+    // dead reckoning: carry the last known position forward along the sender's velocity, then glide there
+    const lead = clamp((tnow - (d.t || tnow)) / 1000, 0, 0.5), v = d.v || [0, 0], px = d.x + v[0] * lead, pz = d.z + v[1] * lead;
+    const dx = px - o.x, dz = pz - o.z, dist = Math.hypot(dx, dz);
+    if (dist > 25) { o.x = px; o.z = pz; o.y = d.y; } else { o.x += dx * kp; o.z += dz * kp; o.y += (d.y - o.y) * k; }
     o.dir += wrapA(d.d - o.dir) * k; o.pitch += ((d.p || 0) - o.pitch) * k;
     if (d.ac && d.ac !== o.ac) { o.ac = d.ac; const k = d.ac.split(':')[1], du = k === 'wave' ? 1.8 : k === 'eat' ? 1.6 : 1.4; o.act = { k, t: du, d: du }; }
     if (d.sw !== o.sw) { o.sw = d.sw; o.swing = 0.4; o.swingKind = d.sk ? 'axe' : 'knife'; }
     o.swing = Math.max(0, o.swing - dt);
     o.wrap.visible = !o.dead; o.wrap.position.set(o.x, o.y, o.z); o.wrap.rotation.y = o.dir; o.pivot.rotation.x = o.pitch;
     o.tag.position.y = o.sleep ? 1.2 : 2.25;
-    if (o.wrap.visible && Math.abs(o.x - P.x) < 220 && Math.abs(o.z - P.z) < 220) pose(t, dt, dist > 0.08 && !o.inBoat, o);
+    if (o.wrap.visible && Math.abs(o.x - P.x) < 220 && Math.abs(o.z - P.z) < 220) pose(t, dt, (Math.hypot(v[0], v[1]) > 0.3 || dist > 0.3) && !o.inBoat, o);
     if (d.b) { if (!o.boat) { o.boat = B.g.clone(); scene.add(o.boat); o.bx = d.b[0]; o.bz = d.b[1]; o.bh = d.b[2]; }
       o.bx += (d.b[0] - o.bx) * k; o.bz += (d.b[1] - o.bz) * k; o.bh += wrapA(d.b[2] - o.bh) * k;
       o.boat.position.set(o.bx, waveH(o.bx, o.bz, t) + 0.36, o.bz); o.boat.rotation.set(0, o.bh, Math.sin(t * 1.7 + o.bx) * 0.03, 'YXZ'); }
@@ -2239,17 +2241,20 @@ function moveRaft(x, z) {
 function sendPresence(force) {
   if (!netOn || !ME_ID.uid) return;
   if (P.swing > 0 && !wasSwing) swingN++; wasSwing = P.swing > 0;
-  const d = { n: ME_ID.nick, c: P.key, x: r2(P.x), z: r2(P.z), y: r2(P.y), d: r2(wrapA(P.dir)), p: r2(P.pitch),
+  const d = { n: ME_ID.nick, c: P.key, x: r2(P.x), z: r2(P.z), y: r2(P.y), v: [r2(NV.vx), r2(NV.vz)], d: r2(wrapA(P.dir)), p: r2(P.pitch),
     f: (P.swim ? 1 : 0) | (P.sleep ? 2 : 0) | (P.inBoat ? 4 : 0) | (P.torchLit && !P.swim ? 8 : 0) | (P.dead ? 16 : 0) | (P.rowing ? 32 : 0), sw: swingN, sk: P.swingKind === 'axe' ? 1 : 0, ac: P.act ? actN + ':' + P.act.k : 0, hp: Math.ceil(P.hp),
     b: [r2(B.x), r2(B.z), r2(wrapA(B.head))], sh: sharks.map(s => [r2(s.x), r2(s.z), r2(s.y), r2(wrapA(s.head)), s.hp, s.dead ? 1 : 0, r2(s.sc), r2(s.lunge)]) };
   const sig = JSON.stringify(d); const tn = NET.now();
   if (sig === presLast && !force && tn - presBeat < 3000) return;
   presLast = sig; presBeat = tn; d.t = tn; NET.set('presence/' + ME_ID.uid, d).catch(() => {});
 }
+const NV = { x: 0, z: 0, vx: 0, vz: 0 };
 function updateNet(t, dt) {
   updateViews(t); updateOthers(t, dt); updateDrops(t);
+  if (dt > 0) { const a = 1 - Math.exp(-dt * 10); NV.vx += ((P.x - NV.x) / dt - NV.vx) * a; NV.vz += ((P.z - NV.z) / dt - NV.vz) * a; if (Math.hypot(P.x - NV.x, P.z - NV.z) > 5) NV.vx = NV.vz = 0; NV.x = P.x; NV.z = P.z; }
   if (!playing || !netOn) return;
-  if ((presT += dt) > 0.2) { presT = 0; sendPresence(); }
+  const moving = Math.hypot(NV.vx, NV.vz) > 0.2 || P.inBoat;
+  if ((presT += dt) > (moving ? 0.1 : 0.25)) { presT = 0; sendPresence(); }
   if ((saveT += dt) > 8) { saveT = 0; save(); }
   if ((worldT += dt) > 5) { worldT = 0; applyTrees(); applyBoars(WORLD.boars); }
 }
