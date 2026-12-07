@@ -158,6 +158,7 @@ button[disabled]{opacity:.4;cursor:default}
 #zoom{left:14px;bottom:214px;padding:4px;display:grid;gap:4px;border-radius:999px}
 #zoom button{width:40px;height:40px;min-height:0;padding:0;font-size:22px;line-height:1;border-radius:50%}
 #online{font-size:12px;color:var(--mute)}
+#charge{left:50%;bottom:120px;transform:translateX(-50%);padding:8px 14px;width:220px;display:grid;gap:6px;font-size:12px;font-weight:700;pointer-events:none}#charge .pbar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}#charge .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9AF3F6,#ffb347,#ff5a4a)}
 #mus .mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}#mus .mrow b{flex:1;font-size:14px}#mus .vol{display:flex;gap:10px;align-items:center;font-size:13px;margin:8px 0}#mus .vol input{flex:1}#mus-stop{margin-top:10px;width:100%}
 .bi{display:grid;grid-template-columns:34px 1fr 64px auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .bi svg{width:32px;height:32px}.bi b{display:block;font-size:14px}.bi small{color:var(--mute);font-size:12px}
@@ -212,6 +213,7 @@ button[disabled]{opacity:.4;cursor:default}
   <button id="act-run" title="Chạy / bơi nhanh, tốn năng lượng (giữ Shift)" aria-pressed="false"><span id="act-run-t">Chạy nhanh</span></button>
   <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
 </div>
+<div class="card hidden" id="charge"><span id="charge-t">Lực phóng</span><div class="pbar"><i id="charge-i"></i></div></div>
 <div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button><button id="z-mus" aria-label="Nhạc nền" title="Nhạc nền">🎵</button></div>
 <div class="card panel hidden" id="mus" role="dialog" aria-label="Nhạc nền"><button class="x" data-close="mus" aria-label="Đóng">✕</button><h2>Nhạc nền</h2><p>Nhạc do quản trị viên tải lên máy chủ. Chọn bài để nghe trong lúc chơi.</p><label class="vol">Âm lượng <input type="range" id="mus-v" min="0" max="1" step="0.05" value="0.5"></label><div id="mus-l"></div><button id="mus-stop">Tắt nhạc</button></div>
 <div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ"></canvas></div>
@@ -958,7 +960,7 @@ for (const [i, j] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) addTile(i, j);
 const raftR = () => { let m = 0; for (const k of cells.keys()) { const [i, j] = k.split(',').map(Number); m = Math.max(m, Math.hypot((i + 0.5) * TS, (j + 0.5) * TS)); } return m + TS; };
 // sea bed under a point (open sea floor sits 12 m down); deep water is where sharks live
 const seabed = (x, z) => { const h = islandH(x, z); return h <= -9 ? -12 : h; };
-const DEEP = -7.5, isDeep = (x, z) => seabed(x, z) < DEEP;
+const DEEP = -8.6, isDeep = (x, z) => seabed(x, z) < DEEP, shallowAt = (x, z) => seabed(x, z) > DEEP; // sharks keep to the dark open water
 const nearRaft = (x, z, m) => occ(x, z) || occ(x + m, z) || occ(x - m, z) || occ(x, z + m) || occ(x, z - m);
 const mast = new T.Mesh(new T.CylinderGeometry(0.08, 0.11, 4.2, 6), logM2); mast.position.set(-1.6, 2.4, -1.6); deck.add(mast); ME.chestM = makeChest(); deck.add(ME.chestM);
 const sc = document.createElement('canvas'); sc.width = 256; sc.height = 256; const sg = sc.getContext('2d');
@@ -1231,6 +1233,15 @@ function pose(t, dt, moving, E = P) {
     else if (c === 3) { a.armL.rotation.z = -0.75 * ph; a.armR.rotation.z = 0.75 * ph; a.armL.rotation.x = 0.5 * ph; a.armR.rotation.x = 0.5 * ph; a.body.rotation.z = 0.05 * ph; } // hands on hips
     else { hy = 0.5 * ph; hx = -0.35 * ph; } } // gaze at the sky
   if (E.flinch > 0) { E.flinch -= dt; const f = Math.max(0, E.flinch) / 0.4; a.body.rotation.x = -0.35 * f; hx += -0.3 * f; } else if (!E.sleep) a.body.rotation.x *= 0.8;
+  const aimK = E === P ? (P.aim ? P.aim.k : -1) : (E.aimK ?? -1); E.rel = Math.max(0, (E.rel || 0) - dt);
+  const wpn = E.weapon || (E.rel > 0 ? E.relW : null); if (E.weapon) E.relW = E.weapon;
+  if (wpn === 'spear' && !E.swim && !E.sleep && (aimK >= 0 || E.rel > 0)) { // spear: draw back over the shoulder, then whip forward
+    if (E.rel > 0) { const u = 1 - E.rel / 0.4; a.armR.rotation.x = -2.9 + 2.4 * Math.min(1, u * 2.2); a.armR.rotation.z = 0.15; a.body.rotation.y = 0.35 * (1 - Math.min(1, u * 2)); a.armL.rotation.x = -0.6 + 0.4 * u; }
+    else { a.armR.rotation.x = -2.5 - 0.45 * aimK; a.armR.rotation.z = 0.25 + 0.15 * aimK; a.armL.rotation.x = -1.3; a.armL.rotation.z = -0.1; a.body.rotation.y = -0.45 * aimK; a.legL.rotation.x = -0.35 * aimK; a.legR.rotation.x = 0.3 * aimK; hy = 0.4 * aimK; } }
+  if (wpn === 'bow' && !E.swim && !E.sleep && (aimK >= 0 || E.rel > 0)) { // bow: arm out, string pulled back to the cheek
+    const pull = E.rel > 0 ? 0 : aimK; a.body.rotation.y = 0.55; hy = -0.5;
+    a.armL.rotation.x = -1.57; a.armL.rotation.z = -0.55; a.armR.rotation.x = -1.57 + 0.15 * pull; a.armR.rotation.z = 0.25 + 0.75 * pull;
+    if (E.tools && E.tools.bow) E.tools.bow.children[1].position.x = -0.05 - 0.22 * pull; }
   if (H) { H.rotation.y += (hy - H.rotation.y) * k; H.rotation.x += (hx - H.rotation.x) * k; }
   const lit = E.torchLit && !E.swim && !E.sleep;
   if (lit) { L(a.armL, 'x', -0.9); L(a.armL, 'z', -0.15); }
@@ -1286,13 +1297,13 @@ function updateShark(s, t, dt, R) {
   if (s.mode === 'return' && d < 2) s.mode = 'patrol';
   if (d > 0.01) { const st = Math.min(d, sp * dt); let nx = s.x + dx / d * st, nz = s.z + dz / d * st;
     let hx = dx, hz = dz;
-    if (seabed(s.x, s.z) > DEEP + 0.5) { // stranded in shallow water: swim straight out to the deep
+    if (shallowAt(s.x, s.z)) { // stranded in shallow water: swim straight out to the deep
       let best = null, bd = 1e9; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, ex = s.x + Math.sin(a) * 6, ez = s.z + Math.cos(a) * 6, sb = seabed(ex, ez); if (sb < bd) { bd = sb; best = a; } }
       hx = Math.sin(best); hz = Math.cos(best); nx = s.x + hx * sp * dt; nz = s.z + hz * sp * dt; if (s.mode === 'hunt') { s.mode = 'return'; s.cool = 3; } }
-    else if (seabed(nx, nz) > DEEP + 0.5) { // reef ahead: slide along the edge of the deep water instead of freezing
+    else if (shallowAt(nx, nz) || shallowAt(s.x + dx / d * 3, s.z + dz / d * 3)) { // reef ahead: slide along the edge of the deep water instead of freezing
       const base = Math.atan2(dx, dz); let ok = false;
       for (const off of [0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1, 2.7, -2.7]) { const a = base + off * (s.w > 0 ? 1 : -1), ex = s.x + Math.sin(a) * st, ez = s.z + Math.cos(a) * st;
-        if (seabed(ex, ez) <= DEEP + 0.5 && seabed(s.x + Math.sin(a) * 3, s.z + Math.cos(a) * 3) <= DEEP + 0.5) { nx = ex; nz = ez; hx = Math.sin(a); hz = Math.cos(a); ok = true; break; } }
+        if (!shallowAt(ex, ez) && !shallowAt(s.x + Math.sin(a) * 3, s.z + Math.cos(a) * 3)) { nx = ex; nz = ez; hx = Math.sin(a); hz = Math.cos(a); ok = true; break; } }
       if (!ok) { nx = s.x; nz = s.z; }
       if (s.mode !== 'hunt') s.a += s.w * dt * 3; else if (!ok || seabed(gx, gz) > DEEP) { s.stuck = (s.stuck || 0) + dt; if (s.stuck > 2.5) { s.stuck = 0; s.mode = 'return'; s.cool = 4; } } }
     else s.stuck = 0;
@@ -1402,19 +1413,20 @@ function aimTarget() {
   if (ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), hit)) return { kind: 'spot', p: hit.clone() };
   return null;
 }
-function shoot() {
-  const w = P.weapon; if (!w || P.dead || P.sleep || P.inBoat) return false;
+function shoot(power = 0.6) {
+  const w = P.weapon; power = clamp(power, 0.15, 1); if (!w || P.dead || P.sleep || P.inBoat) return false;
   if (w === 'bow' && INV.arrow <= 0) { toast('Hết mũi tên. Chế tạo thêm: 1 gỗ = 1 mũi tên'); return true; }
-  if (w === 'spear' && spearCD > 0) return true;
+  if (w === 'spear' && (spearCD > 0 || INV.spear <= 0)) return true;
   const tg = aimTarget(); if (!tg) return true;
-  const from = new T.Vector3(P.x, P.y + 1.55, P.z), range = w === 'spear' ? 20 : 32, d = from.distanceTo(tg.p);
-  if (d > range) { toast('Quá xa, tầm ' + (w === 'spear' ? 'lao' : 'cung') + ' là ' + range + ' m'); return true; }
-  P.dir = Math.atan2(tg.p.x - P.x, tg.p.z - P.z); P.swing = 0.4; P.swingKind = 'knife';
-  if (w === 'bow') { INV.arrow--; invUI(); } else spearCD = 1.2;
-  const dmg = w === 'spear' ? 30 : 15, f = tg.f, aimP = tg.p.clone();
+  const from = new T.Vector3(P.x, P.y + 1.55, P.z), range = (w === 'spear' ? 6 + 18 * power : 10 + 26 * power), d = from.distanceTo(tg.p);
+  P.dir = Math.atan2(tg.p.x - P.x, tg.p.z - P.z); P.rel = 0.4;
+  if (w === 'bow') INV.arrow--; else { INV.spear--; spearCD = 0.8; } invUI();
+  let aimP = tg.p.clone(), short = false; if (d > range) { short = true; aimP = from.clone().lerp(tg.p, range / d); aimP.y = Math.max(waveH(aimP.x, aimP.z, clockT), islandH(aimP.x, aimP.z)); toast('Chưa đủ lực, giữ lâu hơn để ' + (w === 'spear' ? 'phóng' : 'bắn') + ' xa hơn'); }
+  const dmg = w === 'spear' ? 30 : 15, f = short ? null : tg.f;
   pjN++; pjLast = [pjN, w === 'spear' ? 1 : 0, r2(from.x), r2(from.y), r2(from.z), r2(aimP.x), r2(aimP.y), r2(aimP.z)];
   launch(w, from, aimP, () => {
-    if (tg.kind === 'foe') { const fx = f.kind === 'player' ? f.x : f.x, fz = f.z; if (Math.hypot(fx - aimP.x, fz - aimP.z) < 3) dealDamage(f, dmg); else toast('Trượt rồi!'); }
+    if (short) return;
+    if (tg.kind === 'foe') { if (Math.hypot(f.x - aimP.x, f.z - aimP.z) < 3) dealDamage(f, dmg); else toast('Trượt rồi!'); }
     else if (tg.kind === 'fish') { if (Math.random() < (w === 'spear' ? 0.85 : 0.65)) { INV.fish++; invUI(); SFX.play('pick'); toast('Bắt được 1 con cá! (' + INV.fish + ' cá)'); } else toast('Cá đã bơi mất'); }
   });
   return true;
@@ -1659,8 +1671,8 @@ const RECIPES = [
   { id: 'torch', n: 'Đuốc', d: '1 gỗ · sáng 3 phút', cost: { wood: 1 }, out: 'torch' },
   { id: 'cooked', n: 'Nướng thịt', d: '3 thịt sống + 1 đuốc → 3 thịt chín', cost: { meat: 3, torch: 1 }, out: 'cooked', k: 3 },
   { id: 'cookfish', n: 'Nướng cá', d: '3 cá + 1 đuốc → 3 thịt chín', cost: { fish: 3, torch: 1 }, out: 'cooked', k: 3 },
-  { id: 'spear', n: 'Cây lao', d: '2 gỗ · phóng xa 20 m, gây 30 sát thương', cost: { wood: 2 }, out: 'spear' },
-  { id: 'bow', n: 'Cung', d: '4 gỗ · bắn xa 32 m, mỗi mũi tên gây 15 sát thương', cost: { wood: 4 }, out: 'bow' },
+  { id: 'spear', n: 'Cây lao', d: '2 gỗ · giữ chuột để lấy lực, phóng xa tới 24 m, 30 sát thương', cost: { wood: 2 }, out: 'spear' },
+  { id: 'bow', n: 'Cung', d: '4 gỗ · giữ chuột để kéo dây, bắn xa tới 36 m, mỗi mũi tên 15 sát thương', cost: { wood: 4 }, out: 'bow' },
   { id: 'arrow', n: 'Mũi tên', d: '1 gỗ', cost: { wood: 1 }, out: 'arrow' },
   { id: 'wall', n: 'Tường gỗ', d: '5 gỗ', cost: { wood: 5 }, out: 'wall' },
   { id: 'door', n: 'Cửa ra vào', d: '6 gỗ', cost: { wood: 6 }, out: 'door' },
@@ -1751,25 +1763,26 @@ let down = null;
 const touches = new Map(); let pinch = null;
 canvas.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cd: camDist }; if (down) down.drag = true; return; }
-  down = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false }; canvas.setPointerCapture(e.pointerId); });
-const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  down = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false }; canvas.setPointerCapture(e.pointerId);
+  if (playing && P.weapon && !buildType && !P.inBoat && !P.dead && !P.sleep && (P.weapon !== 'bow' || INV.arrow > 0) && spearCD <= 0) P.aim = { t0: performance.now(), k: 0 }; });
+const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (touches.size >= 1) P.aim = null; };
 canvas.addEventListener('pointercancel', e => { endTouch(e); down = null; });
 canvas.addEventListener('pointermove', e => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && touches.size >= 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y); camDist = Math.max(4, Math.min(40, pinch.cd * pinch.d / Math.max(20, d))); return; }
   if (!down || e.pointerId !== down.id) return;
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
-  if (!down.drag && Math.hypot(dx, dy) > 7) down.drag = true;
+  if (!down.drag && Math.hypot(dx, dy) > (P.aim ? 18 : 7)) { down.drag = true; P.aim = null; }
   if (down.drag) { camYaw -= dx * 0.006; camEl = Math.max(0.12, Math.min(1.3, camEl + dy * 0.004)); down.x = e.clientX; down.y = e.clientY; canvas.style.cursor = 'grabbing'; }
 });
 const isBoat = o => { while (o) { if (o === B.g) return true; o = o.parent; } return false; };
 canvas.addEventListener('pointerup', e => {
   const wasPinch = touches.size >= 2 || pinch; endTouch(e); if (wasPinch && down) down.drag = true;
   if (!down) return; const wasDrag = down.drag; down = null; canvas.style.cursor = 'pointer';
-  if (wasDrag || !playing || P.dead || P.fly || P.sleep) return;
+  if (wasDrag || !playing || P.dead || P.fly || P.sleep) { P.aim = null; return; }
   const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
-  if (!buildType && P.weapon && shoot()) return;
+  { const a = P.aim; P.aim = null; if (!buildType && P.weapon && a && shoot(a.k)) return; if (!buildType && P.weapon && !a) { if (P.weapon === 'bow' && INV.arrow <= 0) toast('Hết mũi tên. Chế tạo thêm: 1 gỗ = 1 mũi tên'); return; } }
   if (buildType === 'wreck') { const w = wreckPick(); if (w) wreck(w); else toast('Hãy nhấp vào một phần đã xây trên bè của bạn'); return; }
   if (buildType) { const gh = ray.intersectObjects(ghosts.children, true)[0];
     if (gh) { let o = gh.object; while (o && !o.userData.key && !o.userData.tile) o = o.parent;
@@ -2106,6 +2119,7 @@ function frame() {
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
 
   underwater(t, dt); updateWallTorches(t); updateProj(dt); spearCD = Math.max(0, spearCD - dt);
+  if (P.aim) { P.aim.k = clamp((performance.now() - P.aim.t0) / 1100, 0, 1); if (!P.weapon) P.aim = null; } $('charge').classList.toggle('hidden', !P.aim); if (P.aim) { $('charge-i').style.width = P.aim.k * 100 + '%'; $('charge-t').textContent = (P.weapon === 'bow' ? 'Kéo dây cung ' : 'Lực phóng lao ') + Math.round(P.aim.k * 100) + '%'; }
   { let shore = 0; for (const I of ISL) shore = Math.max(shore, 1 - clamp((Math.hypot(camera.position.x - I.x, camera.position.z - I.z) - I.R) / 90, 0, 1));
     SFX.update(dt, { under: isUnder, rain: WX.rain, storm: WX.storm, cloud: WX.cloud, day: SKY.day, shore, walk: playing && !P.dead && !P.swim && !P.inBoat && !P.sleep && P.mv > 0.5, ground: P.mode }); }
   renderer.render(scene, camera);
@@ -2210,8 +2224,8 @@ function updateOthers(t, dt) {
     if (dist > 25) { o.x = px; o.z = pz; o.y = d.y; } else { o.x += dx * kp; o.z += dz * kp; o.y += (d.y - o.y) * k; }
     o.dir += wrapA(d.d - o.dir) * k; o.pitch += ((d.p || 0) - o.pitch) * k;
     if (d.ac && d.ac !== o.ac) { o.ac = d.ac; const k = d.ac.split(':')[1], du = k === 'wave' ? 1.8 : k === 'eat' ? 1.6 : 1.4; o.act = { k, t: du, d: du }; }
-    if (d.pj && (!o.pj || d.pj[0] !== o.pj)) { const first = o.pj === undefined; o.pj = d.pj[0]; if (!first) launch(d.pj[1] ? 'spear' : 'bow', new T.Vector3(d.pj[2], d.pj[3], d.pj[4]), new T.Vector3(d.pj[5], d.pj[6], d.pj[7])); }
-    o.weapon = d.wp || null;
+    if (d.pj && (!o.pj || d.pj[0] !== o.pj)) { const first = o.pj === undefined; o.pj = d.pj[0]; if (!first) o.rel = 0.4; if (!first) launch(d.pj[1] ? 'spear' : 'bow', new T.Vector3(d.pj[2], d.pj[3], d.pj[4]), new T.Vector3(d.pj[5], d.pj[6], d.pj[7])); }
+    o.weapon = d.wp || null; o.aimK = d.am ?? -1;
     if (d.sw !== o.sw) { o.sw = d.sw; o.swing = 0.4; o.swingKind = d.sk ? 'axe' : 'knife'; }
     o.swing = Math.max(0, o.swing - dt);
     o.wrap.visible = !o.dead; o.wrap.position.set(o.x, o.y, o.z); o.wrap.rotation.y = o.dir; o.pivot.rotation.x = o.pitch;
@@ -2433,7 +2447,7 @@ function sendPresence(force) {
   if (!netOn || !ME_ID.uid) return;
   if (P.swing > 0 && !wasSwing) swingN++; wasSwing = P.swing > 0;
   const d = { n: ME_ID.nick, c: P.key, x: r2(P.x), z: r2(P.z), y: r2(P.y), v: [r2(NV.vx), r2(NV.vz)], d: r2(wrapA(P.dir)), p: r2(P.pitch),
-    f: (P.swim ? 1 : 0) | (P.sleep ? 2 : 0) | (P.inBoat ? 4 : 0) | (P.torchLit && !P.swim ? 8 : 0) | (P.dead ? 16 : 0) | (P.rowing ? 32 : 0), sw: swingN, sk: P.swingKind === 'axe' ? 1 : 0, wp: P.weapon || 0, pj: pjLast || 0, ac: P.act ? actN + ':' + P.act.k : 0, hp: Math.ceil(P.hp),
+    f: (P.swim ? 1 : 0) | (P.sleep ? 2 : 0) | (P.inBoat ? 4 : 0) | (P.torchLit && !P.swim ? 8 : 0) | (P.dead ? 16 : 0) | (P.rowing ? 32 : 0), sw: swingN, sk: P.swingKind === 'axe' ? 1 : 0, wp: P.weapon || 0, pj: pjLast || 0, am: P.aim ? Math.round(P.aim.k * 10) / 10 : -1, ac: P.act ? actN + ':' + P.act.k : 0, hp: Math.ceil(P.hp),
     b: [r2(B.x), r2(B.z), r2(wrapA(B.head))], sh: sharks.map(s => [r2(s.x), r2(s.z), r2(s.y), r2(wrapA(s.head)), s.hp, s.dead ? 1 : 0, r2(s.sc), r2(s.lunge)]) };
   const sig = JSON.stringify(d); const tn = NET.now();
   if (sig === presLast && !force && tn - presBeat < 3000) return;
