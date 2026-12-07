@@ -300,6 +300,8 @@ body.aiming canvas{cursor:none!important}
   <h2>Xây dựng</h2><p>Chọn một món rồi nhấp vào ô sáng màu xanh trên bè để đặt. Tường và cửa sổ chặn lối đi, hãy chừa cửa ra vào.</p>
   <div id="blv" role="group" aria-label="Chọn tầng để xây"><span>Xây ở tầng:</span><button data-l="-1" aria-pressed="true">Tự động</button><button data-l="0" aria-pressed="false">1</button><button data-l="1" aria-pressed="false">2</button><button data-l="2" aria-pressed="false">3</button></div>
   <div id="bgrid"></div>
+  <h3 style="margin:14px 0 6px;font-size:15px">Đất xây nhà trên đảo</h3>
+  <div id="landp"></div>
   <h3 style="margin:14px 0 6px;font-size:15px">Cờ trên bè</h3>
   <div id="fskins" role="radiogroup" aria-label="Chọn mẫu cờ"></div>
   <button id="f-move" style="margin-top:8px;width:100%">Dời cột cờ</button>
@@ -1117,9 +1119,10 @@ const barkTex = canTex((g, n) => { g.fillStyle = '#b48552'; g.fillRect(0, 0, n, 
 const logM = new T.MeshLambertMaterial({ map: barkTex, color: 0xf2dcc0 }), logM2 = new T.MeshLambertMaterial({ map: barkTex, color: 0xcdb08c }), beamM = new T.MeshLambertMaterial({ map: plankTex, color: 0xa88060 }), ropeM = soft('#d8c08a');
 const ghostM = new T.MeshBasicMaterial({ color: 0x3fd2ea, transparent: true, opacity: 0.45, depthWrite: false }); ghostM.userData.noUW = 1;
 const plankM = new T.MeshLambertMaterial({ map: plankTex }), deckM = new T.MeshLambertMaterial({ map: plankTex, color: 0xe8cfa8 }), darkWood = flat('#5a3a22'), roofM = new T.MeshLambertMaterial({ map: plankTex, color: 0xffb08a });
-const PIECES = new Map(), walkables = [];
+const PIECES = new Map(), walkables = []; let LAND = null, landRev = 0;
 let buildType = null, stairDir = 0;
 function addTile(i, j, v = ME) {
+  if (v.land) return addLandTile(i, j, v);
   const g = new T.Group(), rot = (i + j) & 1;
   for (let k = 0; k < 4; k++) { const lg = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, TS + 0.12, 14), k & 1 ? logM : logM2); lg.rotation.z = PI / 2; lg.position.set(0, 0, (k - 1.5) * 0.65); g.add(lg); }
   for (const s of [-1, 1]) { const b = new T.Mesh(new T.BoxGeometry(0.22, 0.12, TS - 0.1), beamM); b.position.set(s * (TS / 2 - 0.35), 0.3, 0); g.add(b);
@@ -1152,13 +1155,13 @@ function placePiece(key, type, dir, v = ME) {
   if (k === 's') { m = new T.Group(); for (let s = 0; s < 8; s++) { const top = (s + 1) * ROOF / 8, st = box(1.15, top, TS / 8 + 0.01, plankM, 0, top / 2, -TS / 2 + (s + 0.5) * TS / 8); st.userData.walk = 1; m.add(st); v.walk.push(st); }
     for (const sx of [-1, 1]) { const str = box(0.08, 0.2, Math.hypot(TS, ROOF), darkWood, sx * 0.62, ROOF / 2, 0); str.rotation.x = -Math.atan2(ROOF, TS); m.add(str); }
     m.position.set((i + 0.5) * TS, y0, (j + 0.5) * TS); m.rotation.y = dir * PI / 2; }
-  v.deck.add(m); v.pieces.set(key, { type, m, dir, v, sx: Math.sin(dir * PI / 2), sz: Math.cos(dir * PI / 2) }); if (k === 'h' || k === 'v') rebuildRails(v); patchAll(); if (v === ME) raftChanged();
+  v.deck.add(m); v.pieces.set(key, { type, m, dir, v, sx: Math.sin(dir * PI / 2), sz: Math.cos(dir * PI / 2) }); if (k === 'h' || k === 'v') rebuildRails(v); patchAll(); if (v === ME || v === LAND) vChanged(v);
 }
 const rails = new T.Group(), postM = new T.MeshLambertMaterial({ map: barkTex, color: 0xc9a27a }), railRope = soft('#cdb07a');
 const ME = { own: true, ox: 0, oz: 0, cells, pieces: PIECES, raft, deck, rails, walk: walkables, rS: { h: 0, sx: 0, sz: 0 } }; RV.push(ME);
 let raftRev = 0; const raftChanged = () => { raftRev++; const f = ME.flag; if (f && cells.size && !cells.has(ck(cellOf(f.position.x), cellOf(f.position.z)))) { const [i, j] = [...cells.keys()][0].split(',').map(Number); f.position.set((i + 0.5) * TS, 0.3, (j + 0.5) * TS); } };
 const gPost = merge([new T.CylinderGeometry(0.075, 0.085, 1.15, 8).translate(0, 0.575, 0), new T.ConeGeometry(0.075, 0.16, 8).translate(0, 1.23, 0)]);
-function rebuildRails(v = ME) {
+function rebuildRails(v = ME) { if (v.land) return;
   const rails = v.rails, cells = v.cells, PIECES = v.pieces;
   if (!rails.parent) v.deck.add(rails);
   rails.children.forEach(c => c.geometry !== gPost && c.geometry.dispose()); rails.clear(); const posts = new Map();
@@ -1175,32 +1178,35 @@ function rebuildRails(v = ME) {
 const LV = L => L ? ':' + L : '', MAXL = 2, pKey = key => { const q = key.split(':'); return { k: q[0], i: +q[1], j: +q[2], L: +(q[3] || 0) }; };
 function edgesOf(i, j) { return ['h:' + i + ':' + j, 'h:' + i + ':' + (j + 1), 'v:' + i + ':' + j, 'v:' + (i + 1) + ':' + j]; }
 let ghostSig = '', bLevel = -1;
-const pLevel = () => P.mode === 'raft' && viewAt(P.x, P.z) === ME ? P.level : 0;
+const pLevel = () => P.mode === 'raft' && viewAt(P.x, P.z) === BV() ? P.level : 0;
 // storey being built: chosen in the build panel, or the one the builder stands on
 const buildL = () => bLevel < 0 ? pLevel() : bLevel;
 // ghosts only appear within reach of the builder, on the storey the builder stands on
-function rebuildGhosts() {
+function rebuildGhosts() { const V = BV(); if (ghosts.parent !== V.raft) V.raft.add(ghosts);
   ghosts.clear(); if (!buildType || buildType === 'wreck') return; const seen = new Set(), L = buildL(), y0 = 0.3 + L * ROOF;
-  const px = P.x - ME.ox, pz = P.z - ME.oz, near = (x, z) => Math.hypot(x - px, z - pz) < 4.4 + Math.abs(L - pLevel()) * 1.5;
+  const px = P.x - V.ox, pz = P.z - V.oz, near = (x, z) => Math.hypot(x - px, z - pz) < 4.4 + Math.abs(L - pLevel()) * 1.5;
   if (buildType === 'floor') { if (L === 0) return;
-    for (const key of cells.keys()) { const [i, j] = key.split(',').map(Number), fk = 'r:' + i + ':' + j + LV(L - 1); if (PIECES.has(fk) || (L > 1 && !PIECES.has('r:' + i + ':' + j + LV(L - 2))) || !near((i + 0.5) * TS, (j + 0.5) * TS)) continue;
+    for (const key of V.cells.keys()) { const [i, j] = key.split(',').map(Number), fk = 'r:' + i + ':' + j + LV(L - 1); if (V.pieces.has(fk) || (L > 1 && !V.pieces.has('r:' + i + ':' + j + LV(L - 2))) || !near((i + 0.5) * TS, (j + 0.5) * TS)) continue;
       const m = new T.Mesh(new T.BoxGeometry(TS - 0.1, 0.12, TS - 0.1), ghostM); m.position.set((i + 0.5) * TS, y0 - 0.08, (j + 0.5) * TS); m.userData = { key: fk }; ghosts.add(m); }
     return; }
-  const valid = L === 0 ? [...cells.keys()] : [...cells.keys()].filter(k => { const [i, j] = k.split(',').map(Number); return PIECES.has('r:' + i + ':' + j + LV(L - 1)); });
+  const valid = L === 0 ? [...V.cells.keys()] : [...V.cells.keys()].filter(k => { const [i, j] = k.split(',').map(Number); return V.pieces.has('r:' + i + ':' + j + LV(L - 1)); });
+  if (V.land && buildType === 'raft' && L === 0) for (let i = 0; i < V.N; i++) for (let j = 0; j < V.N; j++) { if (V.cells.has(ck(i, j)) || !near((i + 0.5) * TS, (j + 0.5) * TS) || !landTileOK(V, i, j)) continue;
+    const m = new T.Mesh(new T.PlaneGeometry(TS - 0.25, TS - 0.25), ghostM); m.rotation.x = -PI / 2; m.position.set((i + 0.5) * TS, 0.25, (j + 0.5) * TS); m.userData = { tile: [i, j] }; ghosts.add(m); }
   for (const key of valid) { const [i, j] = key.split(',').map(Number);
-    if (buildType === 'raft' && L === 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = ck(i + a, j + b); if (cells.has(nk) || seen.has(nk) || !near((i + a + 0.5) * TS, (j + b + 0.5) * TS)) continue; seen.add(nk);
+    if (buildType === 'raft' && L === 0 && V.land) continue;
+    if (buildType === 'raft' && L === 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = ck(i + a, j + b); if (V.cells.has(nk) || seen.has(nk) || !near((i + a + 0.5) * TS, (j + b + 0.5) * TS)) continue; seen.add(nk);
       const m = new T.Mesh(new T.PlaneGeometry(TS - 0.25, TS - 0.25), ghostM); m.rotation.x = -PI / 2; m.position.set((i + a + 0.5) * TS, 0.25, (j + b + 0.5) * TS); m.userData = { tile: [i + a, j + b] }; ghosts.add(m); }
-    if (buildType === 'wall' || buildType === 'door' || buildType === 'window') for (const e0 of edgesOf(i, j)) { const ek = e0 + LV(L); if (PIECES.has(ek) || seen.has(ek)) continue;
+    if (buildType === 'wall' || buildType === 'door' || buildType === 'window') for (const e0 of edgesOf(i, j)) { const ek = e0 + LV(L); if (V.pieces.has(ek) || seen.has(ek)) continue;
       const [k, a, b] = e0.split(':'), x = k === 'h' ? (+a + 0.5) * TS : +a * TS, z = k === 'h' ? +b * TS : (+b + 0.5) * TS; if (!near(x, z)) continue; seen.add(ek);
       const m = new T.Mesh(new T.BoxGeometry(TS - 0.15, WH, 0.12), ghostM); m.position.set(x, y0 + WH / 2, z); m.rotation.y = k === 'h' ? 0 : PI / 2; m.userData = { key: ek }; ghosts.add(m); }
-    if (buildType === 'torch') for (const e0 of edgesOf(i, j)) { const ek = e0 + LV(L), pc = PIECES.get(ek); if (!pc || pc.type === 'door' || seen.has(ek)) continue;
+    if (buildType === 'torch') for (const e0 of edgesOf(i, j)) { const ek = e0 + LV(L), pc = V.pieces.get(ek); if (!pc || pc.type === 'door' || seen.has(ek)) continue;
       const [k, a, b] = e0.split(':'), x = k === 'h' ? (+a + 0.5) * TS : +a * TS, z = k === 'h' ? +b * TS : (+b + 0.5) * TS; if (!near(x, z)) continue; seen.add(ek);
       // a torch can hang on either face of the wall: side 0 faces +z (h walls) / +x (v walls), side 1 the other way
-      const taken = d => ['x', 'y'].some(c => { const q = PIECES.get(c + ek); return q && (q.dir || 0) === d; });
-      for (const side of [0, 1]) { if (taken(side) || PIECES.has((side ? 'y' : 'x') + ek)) continue; const off = side ? -0.24 : 0.24;
+      const taken = d => ['x', 'y'].some(c => { const q = V.pieces.get(c + ek); return q && (q.dir || 0) === d; });
+      for (const side of [0, 1]) { if (taken(side) || V.pieces.has((side ? 'y' : 'x') + ek)) continue; const off = side ? -0.24 : 0.24;
         const m = new T.Mesh(new T.BoxGeometry(0.2, 0.6, 0.2), ghostM); m.position.set(x + (k === 'v' ? off : 0), y0 + 1.6, z + (k === 'h' ? off : 0)); m.userData = { key: (side ? 'y' : 'x') + ek, dir: side }; ghosts.add(m); } }
-    if (buildType === 'roof' && !PIECES.has('r:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const m = new T.Mesh(new T.BoxGeometry(TS - 0.1, 0.12, TS - 0.1), ghostM); m.position.set((i + 0.5) * TS, y0 + ROOF, (j + 0.5) * TS); m.userData = { key: 'r:' + i + ':' + j + LV(L) }; ghosts.add(m); }
-    if (buildType === 'stairs' && L < MAXL && !PIECES.has('s:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(1.15, 0.1, Math.hypot(TS, ROOF)), ghostM); m.rotation.x = -Math.atan2(ROOF, TS); m.position.y = ROOF / 2; m.userData = { key: 's:' + i + ':' + j + LV(L) }; g.add(m);
+    if (buildType === 'roof' && !V.pieces.has('r:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const m = new T.Mesh(new T.BoxGeometry(TS - 0.1, 0.12, TS - 0.1), ghostM); m.position.set((i + 0.5) * TS, y0 + ROOF, (j + 0.5) * TS); m.userData = { key: 'r:' + i + ':' + j + LV(L) }; ghosts.add(m); }
+    if (buildType === 'stairs' && L < MAXL && !V.pieces.has('s:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(1.15, 0.1, Math.hypot(TS, ROOF)), ghostM); m.rotation.x = -Math.atan2(ROOF, TS); m.position.y = ROOF / 2; m.userData = { key: 's:' + i + ':' + j + LV(L) }; g.add(m);
       const ar = new T.Mesh(new T.ConeGeometry(0.3, 0.6, 3), ghostM); ar.rotation.x = PI / 2; ar.position.set(0, ROOF + 0.3, TS / 2 - 0.3); g.add(ar); g.position.set((i + 0.5) * TS, y0, (j + 0.5) * TS); g.rotation.y = stairDir * PI / 2; ghosts.add(g); }
   }
 }
@@ -1375,6 +1381,75 @@ const deckY = (x, z, v = ME) => v.rS.h + 0.3 + v.rS.sx * (x - v.ox) + v.rS.sz * 
 const roofAt = (x, z, L = 0) => { const v = viewAt(x, z); return !!v && v.pieces.has('r:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz) + LV(L)); };
 const stairAt = (x, z, L = 0) => { const v = viewAt(x, z); return v && v.pieces.get('s:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz) + LV(L)); };
 function stairU(st, x, z) { x -= st.v.ox; z -= st.v.oz; const cx = (cellOf(x) + 0.5) * TS, cz = (cellOf(z) + 0.5) * TS; return clamp(((x - cx) * st.sx + (z - cz) * st.sz) / TS + 0.5, 0, 1); }
+// ---------- land on the islands: rent a plot from the tribe chief (10 ACH per game day per 10x10 tiles), then build houses on it ----------
+// a plot is a building view like a raft, but standing still: one level floor (just above the highest ground in the plot) on posts down to the terrain
+const LAND_SIZES = [10, 14, 17, 20], landFee = N => 10 * Math.ceil(N * N / 100), LANDS = new Map(); let deed = null;
+const inPlot = (v, x, z, pad = 0) => x > v.ox - pad && z > v.oz - pad && x < v.ox + v.N * TS + pad && z < v.oz + v.N * TS + pad;
+function BV() { return (LAND && !P.inBoat && viewAt(P.x, P.z) !== ME && inPlot(LAND, P.x, P.z, 3)) ? LAND : ME; }
+function vChanged(v) { if (v === ME) raftChanged(); else if (v === LAND) { landRev++; } }
+const stakeM = flat("#6b4a2f");
+function landTileOK(v, i, j) { const x = v.ox + (i + 0.5) * TS, z = v.oz + (j + 0.5) * TS;
+  for (const [dx, dz] of [[0, 0], [-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3], [0, 1.3], [1.3, 0], [0, -1.3], [-1.3, 0]]) { const h = islandH(x + dx, z + dz); if (h < 0.5 || h > v.H - 0.05 || h < v.H - 3.6) return false; }
+  if (trees.some(t => !t.gone && !(t.fall > 0) && Math.abs(t.x - x) < 2.4 && Math.abs(t.z - z) < 2.4)) return false;
+  if (v.I.rocks.some(r => Math.hypot(r.x - x, r.z - z) < (r.r || 2) + 1.6)) return false;
+  return true; }
+function addLandTile(i, j, v) { const g = new T.Group(); g.position.set((i + 0.5) * TS, 0, (j + 0.5) * TS);
+  const dk = new T.Mesh(new T.BoxGeometry(TS + 0.02, 0.16, TS + 0.02), deckM); dk.position.y = 0.24; dk.userData.walk = 1; g.add(dk); v.walk.push(dk);
+  for (const s of [-1, 1]) { const bm = new T.Mesh(new T.BoxGeometry(TS, 0.2, 0.16), darkWood); bm.position.set(0, 0.08, s * (TS / 2 - 0.08)); g.add(bm); }
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const wx = v.ox + (i + 0.5) * TS + sx * (TS / 2 - 0.18), wz = v.oz + (j + 0.5) * TS + sz * (TS / 2 - 0.18), gy = islandH(wx, wz) - v.H, h = 0.2 - gy + 0.35; // post sinks 0.35 m into the ground
+    const po = new T.Mesh(new T.BoxGeometry(0.22, h, 0.22), stakeM); po.position.set(sx * (TS / 2 - 0.18), 0.2 - h / 2, sz * (TS / 2 - 0.18)); g.add(po); }
+  v.deck.add(g); v.cells.set(ck(i, j), g); patchAll(); if (v === LAND) { rebuildGhosts(); vChanged(v); } }
+function makeLandView(d, own) { const I = ISL[d.ii]; if (!I) return null;
+  const v = { uid: own ? 'land' : 'land:' + d.uid, own, land: true, I, ii: d.ii, N: d.N, H: d.H, ox: d.ox, oz: d.oz, cells: new Map(), pieces: new Map(), raft: new T.Group(), deck: new T.Group(), rails: new T.Group(), walk: [], rS: { h: d.H, sx: 0, sz: 0 }, nick: d.nick };
+  v.raft.add(v.deck); v.raft.position.set(v.ox, v.H, v.oz); scene.add(v.raft); RV.push(v);
+  const prevLand = LAND; if (own) LAND = v;
+  for (const [i, j] of d.cells || []) addLandTile(i, j, v); for (const [k, q] of Object.entries(d.pieces || {})) placePiece(k, q[0], q[1] || 0, v);
+  // plot border: little stakes with a rope line, visible on the ground
+  const line = []; const N = v.N * TS, seg = 24; for (let k = 0; k <= seg * 4; k++) { const e = Math.floor(k / seg) % 4, u = (k % seg) / seg; const [x, z] = e === 0 ? [u * N, 0] : e === 1 ? [N, u * N] : e === 2 ? [N - u * N, N] : [0, N - u * N]; line.push(new T.Vector3(x, islandH(v.ox + x, v.oz + z) - v.H + 0.12, z)); }
+  v.border = new T.Line(new T.BufferGeometry().setFromPoints(line), new T.LineBasicMaterial({ color: own ? 0xffd27a : 0xd9a86a, transparent: true, opacity: 0.85 })); v.raft.add(v.border);
+  for (const [x, z] of [[0, 0], [N, 0], [0, N], [N, N]]) { const st = new T.Mesh(new T.CylinderGeometry(0.06, 0.08, 1.2, 6), stakeM); st.position.set(x, islandH(v.ox + x, v.oz + z) - v.H + 0.4, z); v.raft.add(st); }
+  if (!own) { v.tag = nameTag('Đất của ' + (d.nick || '?'), '#ffe2a8'); v.tag.position.set(N / 2, 4, N / 2); v.raft.add(v.tag); }
+  if (own) LAND = v; else LAND = prevLand; return v; }
+function dropLandView(v) { if (!v) return; scene.remove(v.raft); const i = RV.indexOf(v); if (i >= 0) RV.splice(i, 1); }
+function landData() { const v = LAND; if (!v) return null; return { ii: v.ii, N: v.N, H: Math.round(v.H * 100) / 100, ox: r2(v.ox), oz: r2(v.oz), t: Math.round(v.t || 0), owed: Math.round(v.owed || 0), nick: ME_ID.nick, uid: ME_ID.uid,
+  cells: [...v.cells.keys()].map(k => k.split(',').map(Number)), pieces: Object.fromEntries([...v.pieces].filter(([k]) => k[0] !== 'p').map(([k, q]) => [k, [q.type, q.dir || 0]])) }; }
+// where can a plot of N x N tiles go, centred on (x, z)? returns its origin + floor height, or a reason why not
+function plotAt(I, x, z, N, keepOrigin) { const S = N * TS, ox = keepOrigin ? keepOrigin[0] : x - S / 2, oz = keepOrigin ? keepOrigin[1] : z - S / 2; let lo = 1e9, hi = -1e9;
+  // the floor sits at the height where the builder stands; tiles can only go where the ground is below the floor and not more than 3.5 m down (stilts)
+  const cx = ox + S / 2, cz = oz + S / 2, half = S * 0.72; let ok = 0, n = 0, H = keepOrigin ? keepOrigin[2] : 0;
+  if (!keepOrigin) { const hs = []; for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8; b++) { const h = islH1(I, ox + a / 8 * S, oz + b / 8 * S); if (h > 0.5) hs.push(h); } hs.sort((p, q) => p - q);
+    H = Math.max(islH1(I, x, z) + 0.25, (hs[Math.floor(hs.length * 0.8)] || 0) + 0.2); } // floor high enough that most of the plot is buildable
+  if (!keepOrigin && islH1(I, x, z) < 0.8) return { err: 'Hãy đứng trên đất liền của đảo' };
+  for (let a = 0; a <= 8; a++) for (let b = 0; b <= 8; b++) { const h = islH1(I, ox + a / 8 * S, oz + b / 8 * S); n++; if (h > 0.5 && h < H - 0.1 && h > H - 3.5) ok++; }
+  if (ok < n * 0.3) return { err: 'Đất ở đây quá dốc, hãy tìm chỗ bằng phẳng hơn' };
+  if (VILLAGES.some(v => Math.hypot(v.x - cx, v.z - cz) < half + v.r + 4)) return { err: 'Không được xây đè lên làng của thổ dân' };
+  if (Math.hypot(I.sx - cx, I.sz - cz) < half + 5) return { err: 'Quá gần suối nước ngọt' };
+  if (I.cave && Math.hypot(I.cave.cx - cx, I.cave.cz - cz) < half + 10) return { err: 'Quá gần hang động' };
+  if (I.rocks.some(r => r.m && Math.hypot(r.x - cx, r.z - cz) < half + r.r)) return { err: 'Đất lấn vào núi đá' };
+  for (const v of RV) if (v.land && v !== LAND && !(ox + S < v.ox || v.ox + v.N * TS < ox || oz + S < v.oz || v.oz + v.N * TS < oz)) return { err: 'Đã có người thuê khu đất này' };
+  return { ox, oz, H }; }
+function claimLand() { if (!deed) { toast('Hãy tới gặp già làng để trả thuế đất trước'); return; } const I = ISL[deed.ii];
+  if (P.mode !== 'land' || islOf(P.x, P.z) !== I) { toast('Hãy đứng trên đảo của ' + I.tribeN + ' để chọn chỗ đặt đất'); return; }
+  const r = plotAt(I, P.x, P.z, deed.N); if (r.err) { toast(r.err); return; }
+  makeLandView({ ii: deed.ii, N: deed.N, H: r.H, ox: r.ox, oz: r.oz, cells: [], pieces: {} }, true); LAND.t = 0; LAND.owed = 0; deed = null; landRev++;
+  toast('Đã nhận khu đất ' + LAND.N + 'x' + LAND.N + ' ô. Chọn Tấm bè để lát nền rồi xây tường, mái như trên bè'); SFX.play('cheer'); landUI(); save(); }
+function landRefund(v) { INV.raft += v.cells.size; for (const [k, q] of v.pieces) if (k[0] !== 'p') INV[q.type] = (INV[q.type] || 0) + 1; invUI(); }
+function giveUpLand(why) { if (!LAND) return; landRefund(LAND); dropLandView(LAND); LAND = null; landRev++; if (netOn) NET.remove('world/lands/' + ME_ID.uid); toast(why || 'Đã trả lại đất, vật liệu đã hoàn vào túi'); landUI(); save(); }
+function updateLandTax(dt) { if (!LAND) return; const DL = (CFG.day && CFG.day.len > 0 ? CFG.day.len : DAY), gd = dt * (P.sleep ? 8 : 1), fee = landFee(LAND.N), I = LAND.I;
+  LAND.t = (LAND.t || 0) + gd;
+  if (LAND.t >= DL) { LAND.t -= DL; if (INV.ach >= fee) { INV.ach -= fee; LAND.owed = 0; invUI(); toast('Đã nộp thuế đất cho ' + I.tribeN + ': −' + fee + ' ACH'); } else if (!LAND.owed) { LAND.owed = DL; toast('Không đủ ' + fee + ' ACH để nộp thuế đất. Sau 1 ngày nếu vẫn nợ, bộ lạc sẽ thu hồi đất'); } }
+  if (LAND.owed) { LAND.owed -= gd; if ((LAND.retry = (LAND.retry || 0) - dt) <= 0) { LAND.retry = 15; if (INV.ach >= fee) { INV.ach -= fee; LAND.owed = 0; invUI(); toast('Đã trả nợ thuế đất −' + fee + ' ACH'); return; } }
+    if (LAND.owed <= 0) giveUpLand(I.tribeN + ' đã thu hồi đất vì bạn nợ thuế. Vật liệu đã hoàn vào túi'); } }
+function onLands(all) { all = all || {};
+  for (const [uid, d] of Object.entries(all)) { if (uid === ME_ID.uid || !d || typeof d.ox !== 'number') continue; const sig = JSON.stringify(d); const cur = LANDS.get(uid);
+    if (!cur || cur.sig !== sig) { if (cur) dropLandView(cur); const v = makeLandView(Object.assign({ uid }, d), false); if (v) { v.sig = sig; LANDS.set(uid, v); } } }
+  for (const [uid, v] of [...LANDS]) if (!all[uid]) { dropLandView(v); LANDS.delete(uid); } }
+function landUI() { const el = $('landp'); if (!el) return; const fee = LAND ? landFee(LAND.N) : 0;
+  el.innerHTML = LAND ? `<p>Đất của bạn: <b>${LAND.N}x${LAND.N} ô</b> trên đảo ${LAND.I.tribeN}. Thuế <b class="price">${fee} ACH/ngày</b>${LAND.owed ? ' · <b style="color:#ff8a7a">đang nợ thuế</b>' : ''}. Đứng trong khu đất để xây: lát nền bằng Tấm bè rồi xây tường, cửa, mái, cầu thang.</p><button id="land-quit">Trả lại đất</button>`
+    : deed ? `<p>Bạn đã trả thuế cho <b>${ISL[deed.ii].tribeN}</b> (khu ${deed.N}x${deed.N} ô). Đi tới chỗ bằng phẳng trên đảo này rồi bấm:</p><button id="land-claim" class="primary">Đặt khu đất tại đây</button>`
+    : '<p>Muốn xây nhà trên đảo? Hãy gặp già làng của bộ lạc để trả thuế đất (10 ACH/ngày cho khu 10x10 ô).</p>';
+  if ($('land-claim')) $('land-claim').addEventListener('click', claimLand);
+  if ($('land-quit')) $('land-quit').addEventListener('click', () => giveUpLand()); }
 function raftFloor(x, z, level) { const v = viewAt(x, z) || ME, b = deckY(x, z, v);
   const up = stairAt(x, z, level); if (up) return b + (level + stairU(up, x, z)) * ROOF;
   if (level > 0) { const dn = stairAt(x, z, level - 1); if (dn) return b + (level - 1 + stairU(dn, x, z)) * ROOF; if (roofAt(x, z, level - 1)) return b + level * ROOF; }
@@ -1848,10 +1923,11 @@ function makeBoar(v = 0) { const coat = BOAR_COATS[v % BOAR_COATS.length], g = n
 }
 const boars = [];
 function boarSpot(I) { for (let n = 0; n < 40; n++) { const th = Math.random() * TAU, d = reOf(I, th) * (0.25 + Math.random() * 0.5), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d; if (islH1(I, x, z) > 1.2) return [x, z]; } return [I.x, I.z]; }
-const wT = () => (NET.now() / 1000) % 1e6;
+// shared world clock for animal paths: server time, but advanced with the smooth local frame clock so it never steps or stalls (re-synced only on big drift)
+let wT0 = null, wP0 = 0; const wT = () => { const pn = performance.now(), sv = NET.now(); if (wT0 === null || Math.abs(wT0 + (pn - wP0) - sv) > 1500) { wT0 = sv; wP0 = pn; } return ((wT0 + (pn - wP0)) / 1000) % 1e6; };
 function boarPath(b, T) { if (b.croc) { const I = b.I, th = b.p0 + 0.006 * T + 0.25 * Math.sin(0.02 * T + b.p1), r = reOf(I, th) * (1.07 + 0.025 * Math.sin(0.05 * T + b.p2)); return [I.x + Math.cos(th) * r, I.z + Math.sin(th) * r]; }
   const th = b.p0 + (b.rabbit ? 0.07 : b.deer ? 0.045 : b.wolf ? 0.05 : 0.04) * T + 0.6 * Math.sin(0.031 * T + b.p1), r = b.wr * (0.3 + 0.35 * (1 + Math.sin(0.043 * T + b.p2))); return [b.hx + Math.cos(th) * r, b.hz + Math.sin(th) * r]; }
-function spawnBoar(b) { const [x, z] = boarPath(b, wT()); Object.assign(b, { x, z, ox: 0, oz: 0, hp: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : b.tiger ? 80 : b.croc ? 70 : 30, max: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : b.tiger ? 80 : b.croc ? 70 : 30, angry: 0, cool: 0, bite: 0, dead: false, deadT: 0, hit: 0, flee: 0, head: 0, ph: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
+function spawnBoar(b) { const [x, z] = boarPath(b, wT()); Object.assign(b, { x, z, ox: 0, oz: 0, hp: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : b.tiger ? 80 : b.croc ? 70 : 30, max: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : b.tiger ? 80 : b.croc ? 70 : 30, angry: 0, cool: 0, bite: 0, dead: false, deadT: 0, hit: 0, flee: 0, head: 0, ph: 0, rx: undefined, rz: undefined, spd: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
 const fsoft = c => new T.MeshLambertMaterial({ color: c, flatShading: true });
 // ---------- deer and wolves: faceted lofts (body, neck, head, tail) on long legs ----------
 // loft of 8-sided rings [z, half-width, half-height, centre y]; col(u = -1 belly … 1 back, z, face index) gives each face its colour
@@ -2022,11 +2098,14 @@ function updateBoar(b, t, dt) {
   const [px, pz] = boarPath(b, wT());
   if (b.flee > 0) { const ax = b.x - P.x, az = b.z - P.z, ad = Math.hypot(ax, az) || 1; const fs = b.rabbit ? 6.5 : b.deer ? 7.5 : 4.5; b.ox += ax / ad * fs * dt; b.oz += az / ad * fs * dt; }
   else if (!(b.angry > 0)) { const k = Math.exp(-dt * 0.35); b.ox *= k; b.oz *= k; }
-  if (b.croc) { if (islH1(b.I, px + b.ox, pz + b.oz) > 1.6) { b.ox *= 0.9; b.oz *= 0.9; } }
-  else if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox *= 0.9; b.oz *= 0.9; if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox = 0; b.oz = 0; } }
-  const nx = px + b.ox, nz = pz + b.oz, dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz), moving = d > dt * 0.25;
-  if (d > 8) { b.x = nx; b.z = nz; } else if (moving) { b.head += wrapA(Math.atan2(dx, dz) - b.head) * Math.min(1, dt * 6); b.ph += d * 5; b.x = nx; b.z = nz; }
-  b.g.position.set(b.x, islH1(b.I, b.x, b.z) - 0.02, b.z); b.g.rotation.set(0, b.head, Math.sin(b.hit * 30) * b.hit);
+  if (b.croc) { if (islH1(b.I, px + b.ox, pz + b.oz) > 1.6) { const k = Math.exp(-dt * 6); b.ox *= k; b.oz *= k; } }
+  else if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { const k = Math.exp(-dt * 6); b.ox *= k; b.oz *= k; if (islH1(b.I, px + b.ox, pz + b.oz) < 0.1) { b.ox = 0; b.oz = 0; } }
+  const nx = px + b.ox, nz = pz + b.oz, dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz);
+  // smooth movement: legs keep a steady stride (speed is low-pass filtered, no on/off flicker), heading turns gradually, position eases instead of snapping
+  b.spd = (b.spd || 0) + (d / Math.max(dt, 1e-3) - (b.spd || 0)) * Math.min(1, dt * 5); const moving = b.spd > 0.12;
+  if (d > 8) { b.x = nx; b.z = nz; b.rx = nx; b.rz = nz; } else { if (d > 0.002) b.head += wrapA(Math.atan2(dx, dz) - b.head) * Math.min(1, dt * 4); b.ph += b.spd * dt * 5; b.x = nx; b.z = nz; }
+  if (b.rx === undefined) { b.rx = b.x; b.rz = b.z; } const ek = Math.min(1, dt * 14); b.rx += (b.x - b.rx) * ek; b.rz += (b.z - b.rz) * ek;
+  b.g.position.set(b.rx, islH1(b.I, b.rx, b.rz) - 0.02, b.rz); b.g.rotation.set(0, b.head, Math.sin(b.hit * 30) * b.hit);
   if (b.croc) { const gy = islH1(b.I, b.x, b.z), wy = waveH(b.x, b.z, clockT); b.g.position.y = Math.max(gy + 0.02, wy - 0.3); const sw = gy < wy - 0.4;
     b.g.userData.tail.rotation.y = Math.sin(t * (moving ? 4 : 1.2) + b.i) * (moving ? 0.35 : 0.12); b.g.userData.legs.forEach((l, i) => { l.rotation.x = sw ? 0.9 : moving ? Math.sin(b.ph + (i === 0 || i === 3 ? 0 : PI)) * 0.5 : 0; });
     b.g.rotation.x = b.bite > 0 ? -0.25 * Math.sin(b.bite / 0.35 * PI) : 0; return; }
@@ -2050,7 +2129,7 @@ const tribeOf = I => TRIBES[I.tribe] || (TRIBES[I.tribe] = { hunt: {}, trib: {} 
 const huntedBy = (I, uid = ME_ID.uid) => (tribeOf(I).hunt[uid] || 0) > natNow();
 const tribOf = (I, uid = ME_ID.uid) => ((tribeOf(I).trib[uid] || {}).a || 0);
 const topTrib = I => { let best = null; for (const [u, q] of Object.entries(tribeOf(I).trib)) if (q && q.a > 0 && (!best || q.a > best.a)) best = { uid: u, a: q.a, n: q.n }; return best; };
-const islOf = (x, z) => ISL.find(I => Math.hypot(x - I.x, z - I.z) < I.R * 1.5 && islH1(I, x, z) > 0.4) || null;
+const islOf = (x, z) => { let best = null, bh = 0.4; for (const I of ISL) { if (Math.abs(x - I.x) > I.R * 1.6 || Math.abs(z - I.z) > I.R * 1.6) continue; const h = islH1(I, x, z); if (h > bh) { bh = h; best = I; } } return best; };
 function onTribes(all) { all = all || {}; for (const I of ISL) { const d = all[I.tribe] || {}; TRIBES[I.tribe] = { hunt: d.hunt || {}, trib: d.trib || {} }; } if (!$('shop').classList.contains('hidden') && shopTribe) tribeUI(); }
 function setHunt(I, uid, ms) { const until = natNow() + ms; tribeOf(I).hunt[uid] = until; if (netOn) NET.set('world/tribes/' + I.tribe + '/hunt/' + uid, until); }
 const spearHand = () => { const m = new T.Mesh(spearGeo, vcM); m.rotation.x = PI / 2 - 0.15; m.position.set(0, -0.55, 0.12); m.scale.setScalar(0.95); return m; };
@@ -2352,7 +2431,7 @@ function updateWeather(gdt, dt) {
 function bigWave(s) {
   SFX.play('bigwave');
   const lvl = 1 + Math.floor(s * 5); WX.kick = 0.5 + s * 0.9; P.shake = 0.3 + s * 0.4;
-  if (P.mode === 'raft' && !P.dead && !P.fly && s > 0.5 && !roofAt(P.x, P.z)) {
+  if (P.mode === 'raft' && !(viewAt(P.x, P.z) || {}).land && !P.dead && !P.fly && s > 0.5 && !roofAt(P.x, P.z)) {
     if (P.sleep) wake();
     const a = Math.random() * TAU, dx = Math.sin(a), dz = Math.cos(a); let x = P.x, z = P.z, n = 0;
     while (occ(x, z) && n++ < 200) { x += dx * 0.3; z += dz * 0.3; }
@@ -2516,7 +2595,7 @@ function invUI() {
 function setBuild(type) { if (type === 'floor' && buildL() === 0) { bLevel = 1; document.querySelectorAll('#blv [data-l]').forEach(o => o.setAttribute('aria-pressed', o.dataset.l === '1')); }
   buildType = type && (type === 'wreck' || INV[type] > 0) ? type : null; ghosts.visible = !!buildType && buildType !== 'wreck'; wreckHi.visible = false; rebuildGhosts(); invUI();
   if (buildType === 'wreck') toast('Nhấp vào tường, cửa, mái, cầu thang hoặc tấm bè ở mép để đập bỏ'); else if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
-const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus', 'shop'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
+const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (id === 'buildp' && on) landUI(); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus', 'shop'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.close, false)));
 $('act-craft').addEventListener('click', e => { e.currentTarget.blur(); openPanel('craft', $('craft').classList.contains('hidden')); });
 $('act-build').addEventListener('click', e => { e.currentTarget.blur(); if (buildType) { setBuild(null); openPanel('buildp', false); } else openPanel('buildp', $('buildp').classList.contains('hidden')); });
@@ -2624,7 +2703,7 @@ canvas.addEventListener('pointerup', e => {
   if (buildType === 'wreck') { const w = wreckPick(); if (w) { wreck(w); return; } } // missed every piece: walk there instead
   if (buildType) { const gh = ray.intersectObjects(ghosts.children, true)[0];
     if (gh) { let o = gh.object; while (o && !o.userData.key && !o.userData.tile) o = o.parent;
-      if (o) { if (o.userData.tile) addTile(...o.userData.tile); else placePiece(o.userData.key, buildType, o.userData.dir ?? stairDir); SFX.play('knock'); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
+      if (o) { if (o.userData.tile) addTile(...o.userData.tile, BV()); else placePiece(o.userData.key, buildType, o.userData.dir ?? stairDir, BV()); SFX.play('knock'); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
   if (P.swim && P.depth > 0 && !P.inBoat) { // under water: walk the click onto the diver's own depth plane
     let ok = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -P.y), hit) && Math.hypot(hit.x - P.x, hit.z - P.z) < 60;
     if (!ok) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(P.x + d.x / l * 14, 0, P.z + d.z / l * 14); }
@@ -2659,33 +2738,33 @@ const wreckM = new T.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opa
 const wreckHi = new T.Mesh(new T.BoxGeometry(1, 1, 1), wreckM); wreckHi.visible = false; wreckHi.userData.noUW = 1; scene.add(wreckHi);
 const wbox = new T.Box3();
 function showWreck(w) { if (!w) { wreckHi.visible = false; return; } wbox.setFromObject(w.obj); wbox.getCenter(wreckHi.position); wbox.getSize(wreckHi.scale).addScalar(0.08); wreckHi.visible = true; }
-function wreckPick() {
-  const objs = [...[...PIECES].filter(([k]) => k[0] !== 'p').map(([, p]) => p.m), ...cells.values()];
+function wreckPick() { const V = BV();
+  const objs = [...[...V.pieces].filter(([k]) => k[0] !== 'p').map(([, p]) => p.m), ...V.cells.values()];
   const h = visHit(ray.intersectObjects(objs, true)); if (!h) return null;
-  let o = h.object; while (o.parent && o.parent !== deck) o = o.parent;
-  for (const [k, p] of PIECES) if (p.m === o) return { key: k, type: p.type, obj: o };
-  for (const [k, g] of cells) if (g === o) return { tile: k, type: 'raft', obj: o };
+  let o = h.object; while (o.parent && o.parent !== V.deck) o = o.parent;
+  for (const [k, p] of V.pieces) if (p.m === o) return { key: k, type: p.type, obj: o, v: V };
+  for (const [k, g] of cells) if (g === o) return { tile: k, type: 'raft', obj: o, v: V };
   return null;
 }
-function tileFree(k) { const [i, j] = k.split(',').map(Number); return !edgesOf(i, j).some(e => PIECES.has(e)) && !PIECES.has('r:' + i + ':' + j) && !PIECES.has('s:' + i + ':' + j); }
-function wreck(w) {
+function tileFree(k, V = ME) { const [i, j] = k.split(',').map(Number); return !edgesOf(i, j).some(e => V.pieces.has(e)) && !V.pieces.has('r:' + i + ':' + j) && !V.pieces.has('s:' + i + ':' + j); }
+function wreck(w) { const V = w.v || ME;
   if (w.tile) {
     const [i, j] = w.tile.split(',').map(Number);
-    if (cells.size <= 4 || (i >= -1 && i <= 0 && j >= -1 && j <= 0)) { toast('Không đập được 4 tấm bè gốc có cột buồm'); return; }
-    if (!tileFree(w.tile)) { toast('Hãy đập tường, mái, cầu thang trên tấm này trước'); return; }
-    if (cellOf(P.x - ME.ox) === i && cellOf(P.z - ME.oz) === j) { toast('Hãy bước ra khỏi tấm bè này trước'); return; }
-    const rest = [...cells.keys()].filter(k => k !== w.tile), seen = new Set([rest[0]]), q = [rest[0]];
+    if (V === ME && (V.cells.size <= 4 || (i >= -1 && i <= 0 && j >= -1 && j <= 0))) { toast('Không đập được 4 tấm bè gốc có cột buồm'); return; }
+    if (!tileFree(w.tile, V)) { toast('Hãy đập tường, mái, cầu thang trên tấm này trước'); return; }
+    if (cellOf(P.x - V.ox) === i && cellOf(P.z - V.oz) === j) { toast('Hãy bước ra khỏi tấm bè này trước'); return; }
+    const rest = [...V.cells.keys()].filter(k => k !== w.tile), seen = new Set(rest.length ? [rest[0]] : []), q = rest.length ? [rest[0]] : [];
     while (q.length) { const [a, b] = q.pop().split(',').map(Number); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = ck(a + di, b + dj); if (rest.includes(n) && !seen.has(n)) { seen.add(n); q.push(n); } } }
-    if (seen.size !== rest.length) { toast('Đập tấm này sẽ làm bè bị tách đôi'); return; }
-    deck.remove(w.obj); cells.delete(w.tile); INV.raft++; rebuildRails(); raftChanged();
+    if (V === ME && seen.size !== rest.length) { toast('Đập tấm này sẽ làm bè bị tách đôi'); return; }
+    V.deck.remove(w.obj); V.cells.delete(w.tile); for (const m of [...V.walk]) { let o = m; while (o && o !== w.obj) o = o.parent; if (o) V.walk.splice(V.walk.indexOf(m), 1); } INV.raft++; rebuildRails(V); vChanged(V);
   } else {
-    deck.remove(w.obj); const p = PIECES.get(w.key); PIECES.delete(w.key);
-    for (const m of [...walkables]) { let o = m; while (o && o !== w.obj) o = o.parent; if (o) walkables.splice(walkables.indexOf(m), 1); }
+    V.deck.remove(w.obj); const p = V.pieces.get(w.key); V.pieces.delete(w.key);
+    for (const m of [...V.walk]) { let o = m; while (o && o !== w.obj) o = o.parent; if (o) V.walk.splice(V.walk.indexOf(m), 1); }
     WTORCH.delete(w.obj);
-    if (w.key[0] === 'h' || w.key[0] === 'v') for (const tk of ['x' + w.key, 'y' + w.key]) if (PIECES.has(tk)) { deck.remove(PIECES.get(tk).m); WTORCH.delete(PIECES.get(tk).m); PIECES.delete(tk); INV.torch++; }
+    if (w.key[0] === 'h' || w.key[0] === 'v') for (const tk of ['x' + w.key, 'y' + w.key]) if (V.pieces.has(tk)) { V.deck.remove(V.pieces.get(tk).m); WTORCH.delete(V.pieces.get(tk).m); V.pieces.delete(tk); INV.torch++; }
     if (w.key[0] === 'r') { const { i: a, j: b, L } = pKey(w.key); for (const [ci, cj] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]) { const pk = 'p:' + ci + ':' + cj + LV(L);
-        if (PIECES.has(pk) && ![[ci - 1, cj - 1], [ci, cj - 1], [ci - 1, cj], [ci, cj]].some(([x, y]) => PIECES.has('r:' + x + ':' + y + LV(L)))) { deck.remove(PIECES.get(pk).m); PIECES.delete(pk); } } }
-    INV[p.type] = (INV[p.type] || 0) + 1; if (w.key[0] === 'h' || w.key[0] === 'v') rebuildRails(); raftChanged();
+        if (V.pieces.has(pk) && ![[ci - 1, cj - 1], [ci, cj - 1], [ci - 1, cj], [ci, cj]].some(([x, y]) => V.pieces.has('r:' + x + ':' + y + LV(L)))) { V.deck.remove(V.pieces.get(pk).m); V.pieces.delete(pk); } } }
+    INV[p.type] = (INV[p.type] || 0) + 1; if (w.key[0] === 'h' || w.key[0] === 'v') rebuildRails(V); vChanged(V);
   }
   wreckHi.visible = false; SFX.play('crash'); P.swing = 0.4; P.swingKind = 'axe'; P.shake = 0.15; toast('Đã đập bỏ ' + (BUILD.find(b => b[0] === w.type) || [0, 'phần xây'])[1].toLowerCase() + ', hoàn lại 1 vào túi'); invUI();
 }
@@ -2997,7 +3076,7 @@ function frame() {
     g.position.set(ME.ox + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, ME.oz + Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
 
-  underwater(t, dt); updateWallTorches(t); updateFlags(t); updateProj(dt); spearCD = Math.max(0, spearCD - dt); diveTick(dt);
+  underwater(t, dt); updateWallTorches(t); updateFlags(t); if (playing) updateLandTax(dt); updateProj(dt); spearCD = Math.max(0, spearCD - dt); diveTick(dt);
   if (aimPend && !P.aim && down && !down.drag && performance.now() - aimPend.t0 >= 180) { P.aim = { t0: performance.now(), k: 0 }; RET.t = 0; retAt(aimPend.x, aimPend.y); }
   if (P.aim) { P.aim.k = clamp((performance.now() - P.aim.t0) / 1100, 0, 1); if (!P.weapon) P.aim = null;
     else { const ex = RET.x / innerWidth, edge = ex < 0.12 ? (0.12 - ex) / 0.12 : ex > 0.88 ? -(ex - 0.88) / 0.12 : 0; // pointer at a screen edge keeps turning the view, still aiming
@@ -3029,6 +3108,7 @@ function hud() {
   else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
   else if (P.mode === 'land' && islOf(P.x, P.z) && huntedBy(islOf(P.x, P.z))) { const I = islOf(P.x, P.z); title = 'Nguy hiểm · ' + I.tribeN + ' săn lùng bạn'; sub = 'Rời đảo, hoặc tới gặp già làng cống nạp ACH để làm hoà'; danger = true; }
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
+  else if (P.mode === 'raft' && (viewAt(P.x, P.z) || {}).land) { const v = viewAt(P.x, P.z); title = sheltered ? 'Trong nhà trên đảo · Có mái che' : v === LAND ? 'Trên nền nhà của bạn' : 'Trên đất của ' + (v.nick || 'người khác'); sub = v === LAND ? 'Thuế đất ' + landFee(v.N) + ' ACH/ngày · ' + v.I.tribeN : 'Khu đất thuê của ' + v.I.tribeN; }
   else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level >= 1 ? (roofAt(P.x, P.z, P.level) ? 'Tầng ' + (P.level + 1) + ' · Có mái che' : 'Trên mái tầng ' + P.level) : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
   else if (!P.alert && !isDeep(P.x, P.z)) { title = P.depth > 0 ? 'Đang lặn · nước nông' : 'Đang bơi · nước nông'; sub = 'Gần đảo cá mập không tới. Dưỡng khí ' + Math.round(P.o2) + '%'; pct = P.depth > 0 ? P.o2 / 100 : 0; danger = P.o2 < 25; }
   else if (!P.alert) { const left = Math.max(0, 15 - P.water); title = (P.depth > 0 ? 'Đang lặn' : 'Đang bơi') + ' · vùng nước sâu'; sub = P.depth > 0 ? 'Sâu hơn 3 m: cá mập tới sau ' + left.toFixed(1) + ' giây · dưỡng khí ' + Math.round(P.o2) + '%' : 'Lặn sâu quá 3 m trong 15 giây, cá mập sẽ tấn công'; pct = P.water / 15; danger = left < 3; }
@@ -3054,7 +3134,7 @@ function hud() {
 const ME_ID = { uid: null, nick: '', key: '', user: null };
 const others = new Map(), rviews = new Map(), drops = [], WORLD = { trees: {}, boars: {} };
 const r2 = v => Math.round(v * 100) / 100;
-let netOn = false, presT = 0, presLast = '', presBeat = 0, saveT = 0, savedRev = -1, swingN = 0, wasSwing = false, worldT = 0, fbDrop = null, spawnSel = null, regMode = true;
+let netOn = false, presT = 0, presLast = '', presBeat = 0, saveT = 0, savedRev = -1, savedLand = -1, swingN = 0, wasSwing = false, worldT = 0, fbDrop = null, spawnSel = null, regMode = true;
 const unsubs = [];
 const REGROW = 15 * 60e3, NUTGROW = 4 * 60e3, DROP_TTL = 30 * 60e3, ITEM_N = { ach: 'ACH', floor: 'Sàn nhà', wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', fish: 'Cá sống' };
 const INV0 = { ...INV };
@@ -3166,7 +3246,7 @@ function onRafts(all) {
   if (!playing && !$('step2').classList.contains('hidden')) { drawSpawn(); spawnInfo(); }
 }
 function updateViews(t) {
-  for (const v of RV) { if (v.own) continue; const { ox, oz } = v; const on = others.has(v.uid) && !others.get(v.uid).dead || others.has(v.uid); if (v.off !== !on) { v.off = !on; v.raft.visible = on; if (!on && playing && Math.hypot(P.x - ox, P.z - oz) < 14) toast('Chủ bè ' + (v.nick || '') + ' đã rời biển, bè biến mất!'); } if (v.off) continue;
+  for (const v of RV) { if (v.own || v.land) continue; const { ox, oz } = v; const on = others.has(v.uid) && !others.get(v.uid).dead || others.has(v.uid); if (v.off !== !on) { v.off = !on; v.raft.visible = on; if (!on && playing && Math.hypot(P.x - ox, P.z - oz) < 14) toast('Chủ bè ' + (v.nick || '') + ' đã rời biển, bè biến mất!'); } if (v.off) continue;
     v.rS = raftMotion(v, t, 0.8 * (1 + 1.8 * WX.storm));
     v.raft.position.set(ox, v.rS.h, oz); v.raft.rotation.z = Math.atan(v.rS.sx); v.raft.rotation.x = -Math.atan(v.rS.sz); }
 }
@@ -3317,10 +3397,19 @@ function tribeUI() { const el = $('tribe'), I = shopTribe; el.classList.toggle('
   el.innerHTML = `<h3>${I.tribeN}</h3><p>Thái độ: ${st}</p><p>Bạn đã cống nạp <b class="price">${mine} ACH</b>${top ? ' · nhiều nhất: ' + esc(top.n) + ' ' + top.a + ' ACH' : ''}. Cống nạp để được chiến binh bảo vệ khỏi thú dữ và người chơi khác (người cống nạp nhiều hơn được ưu tiên). Cống nạp cũng giúp làm hoà khi bộ lạc đang săn lùng bạn.</p>
     <div class="row"><input type="number" min="20" step="10" value="50" id="trib-n" aria-label="Số ACH cống nạp"><button id="trib-go">Cống nạp</button></div>
     <p style="margin-top:10px">Thuê chiến binh thổ dân: <b class="price">150 ACH</b>. Họ đi theo, bảo vệ bạn cả lúc ngủ và giúp săn thú. Công mỗi ngày: 1 ACH + 2 thịt mỗi người, thiếu 1 ngày họ sẽ bỏ đi. Đang có ${COMP.length}/${COMP_MAX}${COMP.length ? ': ' + COMP.map(c => c.name + (c.owed ? ' (nợ công)' : '')).join(', ') : ''}.</p>
-    <div class="row"><button id="hire-go" ${hunted || COMP.length >= COMP_MAX || INV.ach < 150 ? 'disabled' : ''}>Thuê chiến binh · 150 ACH</button>${COMP.length ? '<button id="fire-go">Cho 1 người về làng</button>' : ''}</div>`;
+    <div class="row"><button id="hire-go" ${hunted || COMP.length >= COMP_MAX || INV.ach < 150 ? 'disabled' : ''}>Thuê chiến binh · 150 ACH</button>${COMP.length ? '<button id="fire-go">Cho 1 người về làng</button>' : ''}</div>
+    <p style="margin-top:10px"><b>Thuế đất xây nhà:</b> 10 ACH/ngày cho khu 10x10 ô bè, rộng hơn trả thêm tương ứng. ${LAND ? (LAND.I === I ? 'Bạn đang thuê khu ' + LAND.N + 'x' + LAND.N + ' ô ở đảo này (' + landFee(LAND.N) + ' ACH/ngày).' : 'Bạn đang thuê đất ở đảo ' + LAND.I.tribeN + '. Mỗi người chỉ thuê 1 khu đất.') : deed ? 'Bạn đã có giấy phép khu ' + deed.N + 'x' + deed.N + ' ô của ' + ISL[deed.ii].tribeN + ', hãy mở Xây dựng (B) để đặt đất.' : ''}</p>
+    <div class="row">${LAND && LAND.I !== I ? '' : LAND_SIZES.filter(n => !LAND || n > LAND.N).map(n => `<button data-land="${n}" ${hunted || deed ? 'disabled' : ''}>${LAND ? 'Mở rộng ' : 'Thuê '}${n}x${n} · ${landFee(n)} ACH/ngày</button>`).join('')}</div>`;
   $('trib-go').addEventListener('click', () => tribute(I, Math.floor(+$('trib-n').value || 0)));
   $('hire-go').addEventListener('click', () => { if (INV.ach < 150) { toast('Không đủ ACH (cần 150)'); return; } if (COMP.length >= COMP_MAX) return; INV.ach -= 150; const c = addComp(); toast('Chiến binh ' + c.name + ' sẽ đi theo bảo vệ bạn'); SFX.play('cheer'); invUI(); shopUI(); tribeUI(); save(); });
+  el.querySelectorAll('[data-land]').forEach(b => b.addEventListener('click', () => rentLand(I, +b.dataset.land)));
   if ($('fire-go')) $('fire-go').addEventListener('click', () => { const c = COMP[COMP.length - 1]; if (c) { removeComp(c); toast(c.name + ' đã trở về làng'); tribeUI(); save(); } }); }
+function rentLand(I, N) { const fee = landFee(N);
+  if (LAND && LAND.I === I) { const extra = fee - landFee(LAND.N); if (INV.ach < extra) { toast('Không đủ ACH (cần ' + extra + ')'); return; }
+    const r = plotAt(I, 0, 0, N, [LAND.ox, LAND.oz, LAND.H]); if (r.err) { toast('Không mở rộng được: ' + r.err); return; }
+    INV.ach -= extra; LAND.N = N; dropLandView(LAND); const d = landData(); LAND = null; makeLandView(Object.assign(d, { N }), true); LAND.t = d.t; LAND.owed = 0; landRev++; toast('Đã mở rộng đất lên ' + N + 'x' + N + ' ô · −' + extra + ' ACH'); }
+  else { if (INV.ach < fee) { toast('Không đủ ACH (cần ' + fee + ')'); return; } INV.ach -= fee; deed = { ii: ISL.indexOf(I), N }; toast('Đã nộp ' + fee + ' ACH thuế đất ngày đầu. Đi tới chỗ muốn xây, mở Xây dựng (B) và bấm "Đặt khu đất tại đây"'); }
+  SFX.play('pick'); invUI(); shopUI(); tribeUI(); save(); }
 function tribute(I, n) { if (n < 20) { toast('Cống nạp ít nhất 20 ACH'); return; } if (INV.ach < n) { toast('Không đủ ACH'); return; }
   INV.ach -= n; const cur = tribeOf(I).trib[ME_ID.uid] || { a: 0 }; tribeOf(I).trib[ME_ID.uid] = { a: (cur.a || 0) + n, n: ME_ID.nick }; delete tribeOf(I).hunt[ME_ID.uid];
   if (netOn) { NET.txn('world/tribes/' + I.tribe + '/trib/' + ME_ID.uid, q => ({ a: ((q && q.a) || 0) + n, n: ME_ID.nick })).catch(e => console.warn(e)); NET.remove('world/tribes/' + I.tribe + '/hunt/' + ME_ID.uid); }
@@ -3372,7 +3461,8 @@ function raftData() { return { cells: [...cells.keys()].map(k => k.split(',').ma
 function save() {
   if (!netOn || !ME_ID.uid) return; const tn = NET.now();
   NET.update('users/' + ME_ID.uid, { nick: ME_ID.nick, key: ME_ID.key, char: P.key, inv: { ...INV }, vit: { hp: r2(P.hp), food: r2(P.food), drink: r2(P.drink), energy: r2(P.energy), temp: r2(P.temp) },
-    bottle: P.bottle, torchFuel: Math.round(P.torchFuel), raft: raftData(), comp: COMP.map(c => ({ k: c.k, name: c.name, t: Math.round(c.t), owed: Math.round(c.owed || 0) })), spawn: { x: r2(ME.ox), z: r2(ME.oz) }, stats: { deaths: P.deaths, kills: P.kills, best: Math.round(Math.max(P.best, P.live)) }, lastSeen: tn }).catch(e => console.warn('save', e));
+    bottle: P.bottle, torchFuel: Math.round(P.torchFuel), raft: raftData(), land: landData(), deed: deed || null, comp: COMP.map(c => ({ k: c.k, name: c.name, t: Math.round(c.t), owed: Math.round(c.owed || 0) })), spawn: { x: r2(ME.ox), z: r2(ME.oz) }, stats: { deaths: P.deaths, kills: P.kills, best: Math.round(Math.max(P.best, P.live)) }, lastSeen: tn }).catch(e => console.warn('save', e));
+  if (savedLand !== landRev) { savedLand = landRev; const d = landData(); if (d) NET.set('world/lands/' + ME_ID.uid, d).catch(e => console.warn('land', e)); else NET.remove('world/lands/' + ME_ID.uid); }
   if (savedRev !== raftRev) { savedRev = raftRev; NET.set('rafts/' + ME_ID.uid, Object.assign({ nick: ME_ID.nick, ox: r2(ME.ox), oz: r2(ME.oz) }, raftData())).catch(e => console.warn('raft', e)); }
 }
 function clearOwnRaft() {
@@ -3381,6 +3471,7 @@ function clearOwnRaft() {
 }
 function applyUser(u) {
   for (const k in INV) INV[k] = u.inv && u.inv[k] != null ? Math.max(0, Math.floor(u.inv[k])) : INV0[k];
+  if (LAND) { dropLandView(LAND); LAND = null; } deed = u.deed && ISL[u.deed.ii] ? u.deed : null; if (u.land && typeof u.land.ox === 'number' && ISL[u.land.ii]) { makeLandView(u.land, true); LAND.t = u.land.t || 0; LAND.owed = u.land.owed || 0; }
   while (COMP.length) removeComp(COMP[0]); if (Array.isArray(u.comp)) u.comp.slice(0, COMP_MAX).forEach(d => d && addComp(d));
   const v = u.vit || {}; P.hp = v.hp ?? 100; P.food = v.food ?? 100; P.drink = v.drink ?? 100; P.energy = v.energy ?? 100; P.temp = v.temp ?? 37;
   if (P.hp <= 0) P.hp = 30;
@@ -3497,11 +3588,11 @@ $('sp-go').addEventListener('click', async () => {
   P.live = 0; camYaw = 0; camEl = 0.5; camDist = 11;
   NET.onDisc('presence/' + ME_ID.uid); NET.onDisc('users/' + ME_ID.uid + '/lastSeen', 'TS');
   unsubs.push(NET.on('config', c => { const was = CFG.day && CFG.day.len; CFG = { weather: (c && c.weather) || null, day: (c && c.day) || null }; if (playing && CFG.day && was && was !== CFG.day.len) toast('Một ngày giờ dài ' + Math.round(CFG.day.len / 60) + ' phút'); }),
-    NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/tribes', onTribes), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
+    NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/tribes', onTribes), NET.on('world/lands', onLands), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
     NET.on('nicks/' + ME_ID.key, n => { if (playing && (!n || n.uid !== ME_ID.uid)) kick('Tài khoản của bạn đã bị quản trị viên xoá hoặc đổi tên'); }),
     NET.on('users/' + ME_ID.uid + '/banned', b => { if (b) kick('Tài khoản của bạn đã bị khoá'); }),
     NET.on('users/' + ME_ID.uid + '/adminRev', rev => { if (rev && ME_ID.rev !== undefined && rev !== ME_ID.rev) NET.get('users/' + ME_ID.uid).then(u2 => { if (u2) { ME_ID.nick = u2.nick; $('me-nick').textContent = u2.nick; applyUser(u2); toast('Quản trị viên đã cập nhật tài khoản của bạn'); } }); ME_ID.rev = rev || 0; }));
-  savedRev = -1; save(); sendPresence(true); invUI(); hud(); drawMap();
+  savedRev = -1; savedLand = -1; save(); sendPresence(true); invUI(); hud(); drawMap();
   toast(spawnSel.old ? 'Chào mừng trở lại, ' + ME_ID.nick + '!' : 'Bè của ' + ME_ID.nick + ' đã được thả xuống biển');
 });
 function kick(msg) { if (!netOn) return; netOn = false; playing = false; NET.remove('presence/' + ME_ID.uid).catch(() => {}); NET.signOut(); alertBox(msg); }
@@ -3527,7 +3618,7 @@ $('z-view').addEventListener('click', e => { e.currentTarget.blur(); setView(!FP
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); if (FP) return; camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { VILLAGES, NAT, COMP, TRIBES, tribute, addComp, natHit, huntedBy, setMapFull, openShop, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
+window.__os = { islOf, landTileOK, claimLand, rentLand, plotAt, addTile, ISLs: ISL, get LAND() { return LAND; }, get deed() { return deed; }, setBuild, VILLAGES, NAT, COMP, TRIBES, tribute, addComp, natHit, huntedBy, setMapFull, openShop, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
