@@ -888,13 +888,15 @@ function makeEdge(type) {
 }
 function placePiece(key, type, dir, v = ME) {
   let m;
-  const [k, a, b] = key.split(':'); const i = +a, j = +b;
-  if (k === 'h' || k === 'v') { m = makeEdge(type); m.position.set(k === 'h' ? (i + 0.5) * TS : i * TS, 0.3, k === 'h' ? j * TS : (j + 0.5) * TS); m.rotation.y = k === 'h' ? 0 : PI / 2; }
-  if (k === 'r') { m = new T.Group(); const slab = box(TS + 0.12, 0.16, TS + 0.12, roofM, 0, 0, 0); slab.userData.walk = 1; m.add(slab, box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, TS / 2 + 0.02), box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, -TS / 2 - 0.02)); m.position.set((i + 0.5) * TS, 0.3 + ROOF - 0.08, (j + 0.5) * TS); v.walk.push(slab);
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ci = i + (sx > 0 ? 1 : 0), cj = j + (sz > 0 ? 1 : 0), pk = 'p:' + ci + ':' + cj; if (!v.pieces.has(pk)) { const post = box(0.16, ROOF, 0.16, darkWood, ci * TS, 0.3 + ROOF / 2, cj * TS); v.deck.add(post); v.pieces.set(pk, { type: 'post', m: post, v }); } } }
+  const { k, i, j, L } = pKey(key), y0 = 0.3 + L * ROOF;
+  if (k === 'h' || k === 'v') { m = makeEdge(type); m.position.set(k === 'h' ? (i + 0.5) * TS : i * TS, y0, k === 'h' ? j * TS : (j + 0.5) * TS); m.rotation.y = k === 'h' ? 0 : PI / 2; }
+  if (k === 'xh' || k === 'xv') { m = new T.Group(); const tc = makeTorch(); tc.rotation.set(-0.35, 0, 0); tc.position.set(0, 0, 0.16); const br = box(0.05, 0.05, 0.2, darkWood, 0, -0.02, 0.07); m.add(tc, br); m.userData.torch = tc.userData;
+    const hv = k === 'xh'; m.position.set(hv ? (i + 0.5) * TS : i * TS, y0 + 1.55, hv ? j * TS : (j + 0.5) * TS); m.rotation.y = (hv ? 0 : PI / 2) + (dir ? PI : 0); WTORCH.add(m); }
+  if (k === 'r') { m = new T.Group(); const slab = box(TS + 0.12, 0.16, TS + 0.12, roofM, 0, 0, 0); slab.userData.walk = 1; m.add(slab, box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, TS / 2 + 0.02), box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, -TS / 2 - 0.02)); m.position.set((i + 0.5) * TS, y0 + ROOF - 0.08, (j + 0.5) * TS); v.walk.push(slab);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ci = i + (sx > 0 ? 1 : 0), cj = j + (sz > 0 ? 1 : 0), pk = 'p:' + ci + ':' + cj + LV(L); if (!v.pieces.has(pk)) { const post = box(0.16, ROOF, 0.16, darkWood, ci * TS, y0 + ROOF / 2, cj * TS); v.deck.add(post); v.pieces.set(pk, { type: 'post', m: post, v }); } } }
   if (k === 's') { m = new T.Group(); for (let s = 0; s < 8; s++) { const top = (s + 1) * ROOF / 8, st = box(1.15, top, TS / 8 + 0.01, plankM, 0, top / 2, -TS / 2 + (s + 0.5) * TS / 8); st.userData.walk = 1; m.add(st); v.walk.push(st); }
     for (const sx of [-1, 1]) { const str = box(0.08, 0.2, Math.hypot(TS, ROOF), darkWood, sx * 0.62, ROOF / 2, 0); str.rotation.x = -Math.atan2(ROOF, TS); m.add(str); }
-    m.position.set((i + 0.5) * TS, 0.3, (j + 0.5) * TS); m.rotation.y = dir * PI / 2; }
+    m.position.set((i + 0.5) * TS, y0, (j + 0.5) * TS); m.rotation.y = dir * PI / 2; }
   v.deck.add(m); v.pieces.set(key, { type, m, dir, v, sx: Math.sin(dir * PI / 2), sz: Math.cos(dir * PI / 2) }); if (k === 'h' || k === 'v') rebuildRails(v); patchAll(); if (v === ME) raftChanged();
 }
 const rails = new T.Group(), postM = new T.MeshLambertMaterial({ map: barkTex, color: 0xc9a27a }), railRope = soft('#cdb07a');
@@ -915,17 +917,27 @@ function rebuildRails(v = ME) {
         const c = new T.QuadraticBezierCurve3(new T.Vector3(px, 0.33 + h, pz), new T.Vector3((px + qx) / 2, 0.33 + h - sag * 2, (pz + qz) / 2), new T.Vector3(qx, 0.33 + h, qz));
         rails.add(new T.Mesh(new T.TubeGeometry(c, 8, 0.028, 5, false), railRope)); } } }
 }
+const LV = L => L ? ':' + L : '', MAXL = 2, pKey = key => { const q = key.split(':'); return { k: q[0], i: +q[1], j: +q[2], L: +(q[3] || 0) }; };
 function edgesOf(i, j) { return ['h:' + i + ':' + j, 'h:' + i + ':' + (j + 1), 'v:' + i + ':' + j, 'v:' + (i + 1) + ':' + j]; }
+let ghostSig = '';
+// ghosts only appear within reach of the builder, on the storey the builder stands on
 function rebuildGhosts() {
-  ghosts.clear(); if (!buildType || buildType === 'wreck') return; const seen = new Set();
-  for (const key of cells.keys()) { const [i, j] = key.split(',').map(Number);
-    if (buildType === 'raft') for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = ck(i + a, j + b); if (cells.has(nk) || seen.has(nk)) continue; seen.add(nk);
+  ghosts.clear(); if (!buildType || buildType === 'wreck') return; const seen = new Set(), L = P.mode === 'raft' && viewAt(P.x, P.z) === ME ? P.level : 0, y0 = 0.3 + L * ROOF;
+  const px = P.x - ME.ox, pz = P.z - ME.oz, near = (x, z) => Math.hypot(x - px, z - pz) < 4.4;
+  const valid = L === 0 ? [...cells.keys()] : [...cells.keys()].filter(k => { const [i, j] = k.split(',').map(Number); return PIECES.has('r:' + i + ':' + j + LV(L - 1)); });
+  for (const key of valid) { const [i, j] = key.split(',').map(Number);
+    if (buildType === 'raft' && L === 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = ck(i + a, j + b); if (cells.has(nk) || seen.has(nk) || !near((i + a + 0.5) * TS, (j + b + 0.5) * TS)) continue; seen.add(nk);
       const m = new T.Mesh(new T.PlaneGeometry(TS - 0.25, TS - 0.25), ghostM); m.rotation.x = -PI / 2; m.position.set((i + a + 0.5) * TS, 0.25, (j + b + 0.5) * TS); m.userData = { tile: [i + a, j + b] }; ghosts.add(m); }
-    if (buildType === 'wall' || buildType === 'door' || buildType === 'window') for (const ek of edgesOf(i, j)) { if (PIECES.has(ek) || seen.has(ek)) continue; seen.add(ek);
-      const [k, a, b] = ek.split(':'), m = new T.Mesh(new T.BoxGeometry(TS - 0.15, WH, 0.12), ghostM); m.position.set(k === 'h' ? (+a + 0.5) * TS : +a * TS, 0.3 + WH / 2, k === 'h' ? +b * TS : (+b + 0.5) * TS); m.rotation.y = k === 'h' ? 0 : PI / 2; m.userData = { key: ek }; ghosts.add(m); }
-    if (buildType === 'roof' && !PIECES.has('r:' + i + ':' + j)) { const m = new T.Mesh(new T.BoxGeometry(TS - 0.1, 0.12, TS - 0.1), ghostM); m.position.set((i + 0.5) * TS, 0.3 + ROOF, (j + 0.5) * TS); m.userData = { key: 'r:' + i + ':' + j }; ghosts.add(m); }
-    if (buildType === 'stairs' && !PIECES.has('s:' + i + ':' + j)) { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(1.15, 0.1, Math.hypot(TS, ROOF)), ghostM); m.rotation.x = -Math.atan2(ROOF, TS); m.position.y = ROOF / 2; m.userData = { key: 's:' + i + ':' + j }; g.add(m);
-      const ar = new T.Mesh(new T.ConeGeometry(0.3, 0.6, 3), ghostM); ar.rotation.x = PI / 2; ar.position.set(0, ROOF + 0.3, TS / 2 - 0.3); g.add(ar); g.position.set((i + 0.5) * TS, 0.3, (j + 0.5) * TS); g.rotation.y = stairDir * PI / 2; ghosts.add(g); }
+    if (buildType === 'wall' || buildType === 'door' || buildType === 'window') for (const e0 of edgesOf(i, j)) { const ek = e0 + LV(L); if (PIECES.has(ek) || seen.has(ek)) continue;
+      const [k, a, b] = e0.split(':'), x = k === 'h' ? (+a + 0.5) * TS : +a * TS, z = k === 'h' ? +b * TS : (+b + 0.5) * TS; if (!near(x, z)) continue; seen.add(ek);
+      const m = new T.Mesh(new T.BoxGeometry(TS - 0.15, WH, 0.12), ghostM); m.position.set(x, y0 + WH / 2, z); m.rotation.y = k === 'h' ? 0 : PI / 2; m.userData = { key: ek }; ghosts.add(m); }
+    if (buildType === 'torch') for (const e0 of edgesOf(i, j)) { const ek = e0 + LV(L), pc = PIECES.get(ek); if (!pc || pc.type === 'door' || seen.has(ek)) continue;
+      const [k, a, b] = e0.split(':'), x = k === 'h' ? (+a + 0.5) * TS : +a * TS, z = k === 'h' ? +b * TS : (+b + 0.5) * TS; if (!near(x, z)) continue; seen.add(ek);
+      const side = k === 'h' ? (pz > z ? 0 : 1) : (px > x ? 1 : 0); if (PIECES.has('x' + ek)) continue;
+      const m = new T.Mesh(new T.BoxGeometry(0.22, 0.6, 0.22), ghostM), off = 0.22 * (side ? -1 : 1); m.position.set(x + (k === 'v' ? -off : 0), y0 + 1.6, z + (k === 'h' ? off : 0)); m.userData = { key: 'x' + ek, dir: side }; ghosts.add(m); }
+    if (buildType === 'roof' && !PIECES.has('r:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const m = new T.Mesh(new T.BoxGeometry(TS - 0.1, 0.12, TS - 0.1), ghostM); m.position.set((i + 0.5) * TS, y0 + ROOF, (j + 0.5) * TS); m.userData = { key: 'r:' + i + ':' + j + LV(L) }; ghosts.add(m); }
+    if (buildType === 'stairs' && L < MAXL && !PIECES.has('s:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(1.15, 0.1, Math.hypot(TS, ROOF)), ghostM); m.rotation.x = -Math.atan2(ROOF, TS); m.position.y = ROOF / 2; m.userData = { key: 's:' + i + ':' + j + LV(L) }; g.add(m);
+      const ar = new T.Mesh(new T.ConeGeometry(0.3, 0.6, 3), ghostM); ar.rotation.x = PI / 2; ar.position.set(0, ROOF + 0.3, TS / 2 - 0.3); g.add(ar); g.position.set((i + 0.5) * TS, y0, (j + 0.5) * TS); g.rotation.y = stairDir * PI / 2; ghosts.add(g); }
   }
 }
 for (const [i, j] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) addTile(i, j);
@@ -948,15 +960,23 @@ function raftMotion(v, t, tilt) { const n = Math.max(4, v.cells ? v.cells.size :
   const h0 = waveH(ox, oz, t), hA = (waveH(ox + L, oz, t) + waveH(ox - L, oz, t) + waveH(ox, oz + L, t) + waveH(ox, oz - L, t)) / 4, h = h0 + (hA - h0) * (1 - st);
   return { h: h - 0.05, sx: ((waveH(ox + L, oz, t) - waveH(ox - L, oz, t)) / (2 * L) * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick) * st, sz: ((waveH(ox, oz + L, t) - waveH(ox, oz - L, t)) / (2 * L) * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick) * st }; }
 const deckY = (x, z, v = ME) => v.rS.h + 0.3 + v.rS.sx * (x - v.ox) + v.rS.sz * (z - v.oz);
-const roofAt = (x, z) => { const v = viewAt(x, z); return !!v && v.pieces.has('r:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz)); };
-const stairAt = (x, z) => { const v = viewAt(x, z); return v && v.pieces.get('s:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz)); };
+const roofAt = (x, z, L = 0) => { const v = viewAt(x, z); return !!v && v.pieces.has('r:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz) + LV(L)); };
+const stairAt = (x, z, L = 0) => { const v = viewAt(x, z); return v && v.pieces.get('s:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz) + LV(L)); };
 function stairU(st, x, z) { x -= st.v.ox; z -= st.v.oz; const cx = (cellOf(x) + 0.5) * TS, cz = (cellOf(z) + 0.5) * TS; return clamp(((x - cx) * st.sx + (z - cz) * st.sz) / TS + 0.5, 0, 1); }
-function raftFloor(x, z, level) { const v = viewAt(x, z) || ME, b = deckY(x, z, v), st = stairAt(x, z); if (st) return b + stairU(st, x, z) * ROOF; if (level === 1 && roofAt(x, z)) return b + ROOF; return b; }
-function edgeBlock(x0, z0, x1, z1) {
+function raftFloor(x, z, level) { const v = viewAt(x, z) || ME, b = deckY(x, z, v);
+  const up = stairAt(x, z, level); if (up) return b + (level + stairU(up, x, z)) * ROOF;
+  if (level > 0) { const dn = stairAt(x, z, level - 1); if (dn) return b + (level - 1 + stairU(dn, x, z)) * ROOF; if (roofAt(x, z, level - 1)) return b + level * ROOF; }
+  return b; }
+// which storey the walker is on: climb at the top of a stair, step down at its foot, drop when the floor ends
+function floorLevel(x, z, L) {
+  const up = stairAt(x, z, L); if (up && stairU(up, x, z) > 0.85 && L < MAXL) return L + 1;
+  if (L > 0) { const dn = stairAt(x, z, L - 1); if (dn) return stairU(dn, x, z) < 0.3 ? L - 1 : L; while (L > 0 && !roofAt(x, z, L - 1)) L--; }
+  return L; }
+function edgeBlock(x0, z0, x1, z1, L = 0) {
   const v = viewAt(x0, z0) || viewAt(x1, z1); if (!v) return false; x0 -= v.ox; x1 -= v.ox; z0 -= v.oz; z1 -= v.oz;
   const i0 = cellOf(x0), i1 = cellOf(x1), j0 = cellOf(z0), j1 = cellOf(z1), bad = k => { const p = v.pieces.get(k); return p && (p.type === 'wall' || p.type === 'window'); };
-  if (i0 !== i1 && bad('v:' + Math.max(i0, i1) + ':' + j0)) return true;
-  if (j0 !== j1 && bad('h:' + i0 + ':' + Math.max(j0, j1))) return true;
+  if (i0 !== i1 && bad('v:' + Math.max(i0, i1) + ':' + j0 + LV(L))) return true;
+  if (j0 !== j1 && bad('h:' + i0 + ':' + Math.max(j0, j1) + LV(L))) return true;
   return false;
 }
 
@@ -1116,6 +1136,12 @@ function makeAxe() { const g = new T.Group(); const h = new T.Mesh(new T.Cylinde
   g.add(box(0.03, 0.2, 0.14, soft('#cfd6dc'), 0, 0.08, 0.58)); g.position.set(0, -0.65, 0.02); return g; }
 const flameO = new T.MeshBasicMaterial({ color: 0xff7a20, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false }), flameI = new T.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false });
 flameO.userData.noUW = flameI.userData.noUW = 1;
+const WTORCH = new Set(), wtLights = [0, 1].map(() => { const l = new T.PointLight(0xffa050, 0, 9, 1.6); scene.add(l); return l; }), wtV = new T.Vector3();
+function updateWallTorches(t) { const dark = 1 - SKY.day * 0.85, list = [];
+  for (const m of WTORCH) { if (!m.parent) { WTORCH.delete(m); continue; } const f = m.userData.torch; f.fl.scale.set(1 + Math.sin(t * 31 + m.id) * 0.08, 1 + Math.sin(t * 23 + m.id) * 0.18, 1 + Math.cos(t * 29) * 0.08); f.glow.material.opacity = (0.55 + Math.sin(t * 19 + m.id) * 0.2) * (0.4 + 0.6 * dark);
+    m.getWorldPosition(wtV); list.push([wtV.distanceToSquared(camera.position), wtV.clone()]); }
+  list.sort((a, b) => a[0] - b[0]); wtLights.forEach((l, i) => { const q = list[i]; l.intensity = q ? 2.2 * dark * (0.9 + Math.sin(t * 17 + i) * 0.1) : 0; if (q) l.position.copy(q[1]).y += 0.3; }); }
+const nearWallTorch = () => { for (const m of WTORCH) { m.getWorldPosition(wtV); if (wtV.distanceTo(P.wrap.position) < 4) return true; } return false; };
 function makeTorch() {
   const g = new T.Group();
   const h = new T.Mesh(new T.CylinderGeometry(0.03, 0.022, 0.55, 10), soft('#8a6a45')); h.position.y = 0.12; g.add(h);
@@ -1464,7 +1490,7 @@ function respawn() {
 let ambient = 28;
 function updateNeeds(gdt, dt) {
   if (!playing || P.dead) return;
-  const sheltered = P.mode === 'raft' && P.level === 0 && roofAt(P.x, P.z), lit = P.torchLit && !P.swim;
+  const sheltered = P.mode === 'raft' && roofAt(P.x, P.z, P.level), lit = (P.torchLit || nearWallTorch()) && !P.swim;
   ambient = 24 + 10 * Math.max(0, SKY.el) * (1 - 0.75 * WX.dark) - 3 * WX.rain - 3 * WX.storm;
   P.wet = P.swim ? 1 : Math.max(0, P.wet - gdt / 90);
   const exposed = !sheltered && !P.swim;
@@ -1549,7 +1575,7 @@ const RECIPES = [
   { id: 'stairs', n: 'Cầu thang', d: '8 gỗ', cost: { wood: 8 }, out: 'stairs' }
 ];
 $('rlist').innerHTML = RECIPES.map(r => `<div class="rc">${ICON[r.id]}<div><b>${r.n}</b><small>${r.d}</small></div><div class="btns"><button data-r="${r.id}" data-n="1">Làm ${r.k || 1}</button><button data-r="${r.id}" data-n="5">×5</button></div></div>`).join('');
-const BUILD = [['wreck', 'Đập bỏ'], ['raft', 'Tấm bè'], ['wall', 'Tường'], ['door', 'Cửa ra vào'], ['window', 'Cửa sổ'], ['roof', 'Mái nhà'], ['stairs', 'Cầu thang']];
+const BUILD = [['wreck', 'Đập bỏ'], ['raft', 'Tấm bè'], ['wall', 'Tường'], ['door', 'Cửa ra vào'], ['window', 'Cửa sổ'], ['roof', 'Mái nhà'], ['stairs', 'Cầu thang'], ['torch', 'Đuốc treo tường']];
 $('bgrid').innerHTML = BUILD.map(([k, n]) => `<button data-b="${k}" aria-pressed="false">${ICON[k]}${n}<small id="bc-${k}"></small></button>`).join('');
 const canPay = (r, n) => Object.entries(r.cost).every(([k, v]) => INV[k] >= v * n);
 function invUI() {
@@ -1648,7 +1674,7 @@ canvas.addEventListener('pointerup', e => {
   if (buildType === 'wreck') { const w = wreckPick(); if (w) wreck(w); else toast('Hãy nhấp vào một phần đã xây trên bè của bạn'); return; }
   if (buildType) { const gh = ray.intersectObjects(ghosts.children, true)[0];
     if (gh) { let o = gh.object; while (o && !o.userData.key && !o.userData.tile) o = o.parent;
-      if (o) { if (o.userData.tile) addTile(...o.userData.tile); else placePiece(o.userData.key, buildType, stairDir); SFX.play('knock'); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
+      if (o) { if (o.userData.tile) addTile(...o.userData.tile); else placePiece(o.userData.key, buildType, o.userData.dir ?? stairDir); SFX.play('knock'); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
   if (P.swim && P.depth > 0 && !P.inBoat) { // under water: walk the click onto the diver's own depth plane
     let ok = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -P.y), hit) && Math.hypot(hit.x - P.x, hit.z - P.z) < 60;
     if (!ok) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(P.x + d.x / l * 14, 0, P.z + d.z / l * 14); }
@@ -1697,8 +1723,10 @@ function wreck(w) {
   } else {
     deck.remove(w.obj); const p = PIECES.get(w.key); PIECES.delete(w.key);
     for (const m of [...walkables]) { let o = m; while (o && o !== w.obj) o = o.parent; if (o) walkables.splice(walkables.indexOf(m), 1); }
-    if (w.key[0] === 'r') { const [, a, b] = w.key.split(':').map(Number); for (const [ci, cj] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]) { const pk = 'p:' + ci + ':' + cj;
-        if (PIECES.has(pk) && ![[ci - 1, cj - 1], [ci, cj - 1], [ci - 1, cj], [ci, cj]].some(([x, y]) => PIECES.has('r:' + x + ':' + y))) { deck.remove(PIECES.get(pk).m); PIECES.delete(pk); } } }
+    WTORCH.delete(w.obj);
+    if (w.key[0] === 'h' || w.key[0] === 'v') for (const tk of ['x' + w.key]) if (PIECES.has(tk)) { deck.remove(PIECES.get(tk).m); WTORCH.delete(PIECES.get(tk).m); PIECES.delete(tk); INV.torch++; }
+    if (w.key[0] === 'r') { const { i: a, j: b, L } = pKey(w.key); for (const [ci, cj] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]) { const pk = 'p:' + ci + ':' + cj + LV(L);
+        if (PIECES.has(pk) && ![[ci - 1, cj - 1], [ci, cj - 1], [ci - 1, cj], [ci, cj]].some(([x, y]) => PIECES.has('r:' + x + ':' + y + LV(L)))) { deck.remove(PIECES.get(pk).m); PIECES.delete(pk); } } }
     INV[p.type] = (INV[p.type] || 0) + 1; if (w.key[0] === 'h' || w.key[0] === 'v') rebuildRails(); raftChanged();
   }
   wreckHi.visible = false; SFX.play('crash'); P.swing = 0.4; P.swingKind = 'axe'; P.shake = 0.15; toast('Đã đập bỏ ' + (BUILD.find(b => b[0] === w.type) || [0, 'phần xây'])[1].toLowerCase() + ', hoàn lại 1 vào túi'); invUI();
@@ -1860,12 +1888,12 @@ const clock = new T.Clock(); let clockT = 0, uiT = 0, mapT = 0;
 const occRay = new T.Raycaster(), occDir = new T.Vector3(), occFrom = new T.Vector3();
 function cutaway() {
   if (!PIECES.size) return;
-  const hide = new Set(), inside = P.mode === 'raft' && P.level === 0 && roofAt(P.x, P.z);
+  const hide = new Set(), inside = P.mode === 'raft' && roofAt(P.x, P.z, P.level);
   occFrom.set(P.x, P.y + 1.3, P.z); occDir.subVectors(camera.position, occFrom); const L = occDir.length(); occDir.normalize();
   occRay.set(occFrom, occDir); occRay.far = L;
   const ms = []; for (const [k, p] of PIECES) if (k[0] !== 'p' && k[0] !== 's') ms.push(p.m);
   for (const h of occRay.intersectObjects(ms, true)) { let o = h.object; while (o.parent && o.parent !== deck) o = o.parent; hide.add(o); }
-  for (const [k, p] of PIECES) { if (k[0] === 'p' || k[0] === 's') continue; p.m.visible = !(hide.has(p.m) || (inside && k[0] === 'r')); }
+  for (const [k, p] of PIECES) { if (k[0] === 'p' || k[0] === 's') continue; const q = pKey(k); p.m.visible = !(hide.has(p.m) || (inside && (q.L > P.level || (k[0] === 'r' && q.L === P.level)))); }
 }
 const visHit = hs => hs.find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
 const camGoal = new T.Vector3(), look = new T.Vector3(), lookGoal = new T.Vector3();
@@ -1877,7 +1905,7 @@ function frame() {
   const tilt = 0.8 * (1 + 1.8 * WX.storm);
   rS = ME.rS = raftMotion(ME, t, tilt);
   raft.position.set(ME.ox, rS.h, ME.oz); raft.rotation.z = Math.atan(rS.sx); raft.rotation.x = -Math.atan(rS.sz);
-  if (ghosts.visible) { ghostM.opacity = 0.3 + Math.sin(t * 4) * 0.15; if (buildType === 'stairs') { const sd = ((Math.round((camYaw + PI) / (PI / 2)) % 4) + 4) % 4; if (sd !== stairDir) { stairDir = sd; rebuildGhosts(); } } }
+  if (ghosts.visible) { const sig = cellOf(P.x - ME.ox) + ',' + cellOf(P.z - ME.oz) + ',' + P.level + ',' + Math.round((P.x - ME.ox) / 1.3) + ',' + Math.round((P.z - ME.oz) / 1.3); if (sig !== ghostSig) { ghostSig = sig; rebuildGhosts(); } ghostM.opacity = 0.3 + Math.sin(t * 4) * 0.15; if (buildType === 'stairs') { const sd = ((Math.round((camYaw + PI) / (PI / 2)) % 4) + 4) % 4; if (sd !== stairDir) { stairDir = sd; rebuildGhosts(); } } }
   updateBoat(t, dt);
 
   let moving = false;
@@ -1898,14 +1926,14 @@ function frame() {
         if (f || r) { const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), vx = fx * f - fz * r, vz = fz * f + fx * r, l = Math.hypot(vx, vz); P.tx = P.x + vx / l * 1.5; P.tz = P.z + vz / l * 1.5; P.wantBoat = false; } }
       const dx = P.tx - P.x, dz = P.tz - P.z, d = Math.hypot(dx, dz);
       if (d > 0.06) { const st = Math.min(d, (P.swim ? (P.depth > 0 ? 2.5 : 1.8) : 2.6) * (sprinting() ? 1.75 : 1) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
-        if (P.level === 0 && edgeBlock(P.x, P.z, nx, nz)) { P.tx = P.x; P.tz = P.z; toast('Có tường chắn, hãy đi qua cửa'); }
+        if (P.mode === 'raft' && edgeBlock(P.x, P.z, nx, nz, P.level)) { P.tx = P.x; P.tz = P.z; toast('Có tường chắn, hãy đi qua cửa'); }
         else { P.x = nx; P.z = nz; moving = true; P.dir += wrapA(Math.atan2(dx, dz) - P.dir) * Math.min(1, dt * 8); } }
       if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Nhấp vào đảo để chèo tới'); } }
     }
     if (!P.inBoat && !P.fly && !P.dead) collide();
     const gH = islandH(P.x, P.z);
     P.mode = P.inBoat ? 'boat' : P.fly ? 'fly' : occ(P.x, P.z) ? 'raft' : gH > Math.min(0.15, waveH(P.x, P.z, t) - 1.05) && !(P.depth > 0 && gH < 0) ? 'land' : 'swim';
-    if (P.mode === 'raft') { const st = stairAt(P.x, P.z); if (st) { const u = stairU(st, P.x, P.z); if (u > 0.85) P.level = 1; else if (u < 0.3) P.level = 0; } else if (P.level === 1 && !roofAt(P.x, P.z)) P.level = 0; } else P.level = 0;
+    if (P.mode === 'raft') P.level = floorLevel(P.x, P.z, P.level); else P.level = 0;
     const wasSwim = P.swim; P.swim = P.mode === 'swim'; if (wasSwim !== P.swim && !P.dead) SFX.play('splash');
     if (wasSwim && !P.swim && P.mode !== 'fly') { if (P.alert) setAlert(false); }
     if (!P.swim && P.mode !== 'fly' && P.alert) setAlert(false);
@@ -1976,7 +2004,7 @@ function frame() {
     g.position.set(ME.ox + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, ME.oz + Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
 
-  underwater(t, dt);
+  underwater(t, dt); updateWallTorches(t);
   { let shore = 0; for (const I of ISL) shore = Math.max(shore, 1 - clamp((Math.hypot(camera.position.x - I.x, camera.position.z - I.z) - I.R) / 90, 0, 1));
     SFX.update(dt, { under: isUnder, rain: WX.rain, storm: WX.storm, cloud: WX.cloud, day: SKY.day, shore, walk: playing && !P.dead && !P.swim && !P.inBoat && !P.sleep && P.mv > 0.5, ground: P.mode }); }
   renderer.render(scene, camera);
@@ -1989,7 +2017,7 @@ function frame() {
 function vbar(k, v, txt, low) { $('v-' + k).firstChild.style.width = clamp(v, 0, 100) + '%'; $('vb-' + k).textContent = txt; $('vr-' + k).classList.toggle('low', !!low); }
 function hud() {
   let title, sub, pct = 0, danger = false;
-  const sheltered = P.mode === 'raft' && P.level === 0 && roofAt(P.x, P.z);
+  const sheltered = P.mode === 'raft' && roofAt(P.x, P.z, P.level);
   if (P.dead) { title = $('dead-h').textContent; sub = 'Đang chờ hồi sinh…'; danger = true; pct = 1; }
   else if (P.sleep) { title = 'Đang ngủ'; sub = 'Năng lượng ' + Math.floor(P.energy) + '% · hồi sức nhanh gấp 8'; pct = P.energy / 100; }
   else if (buildType === 'wreck') { title = 'Đang đập bỏ'; sub = 'Nhấp vào phần xây sai để gỡ ra, đồ được hoàn lại vào túi'; }
@@ -1997,7 +2025,7 @@ function hud() {
   else if (P.mode === 'fly') { title = 'Sóng lớn!'; sub = 'Bạn bị hất khỏi bè'; danger = true; }
   else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
-  else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level === 1 ? 'Trên mái nhà' : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
+  else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level >= 1 ? (roofAt(P.x, P.z, P.level) ? 'Tầng ' + (P.level + 1) + ' · Có mái che' : 'Trên mái tầng ' + P.level) : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
   else if (!P.alert && !isDeep(P.x, P.z)) { title = P.depth > 0 ? 'Đang lặn · nước nông' : 'Đang bơi · nước nông'; sub = 'Gần đảo cá mập không tới. Dưỡng khí ' + Math.round(P.o2) + '%'; pct = P.depth > 0 ? P.o2 / 100 : 0; danger = P.o2 < 25; }
   else if (!P.alert) { const left = Math.max(0, 15 - P.water); title = (P.depth > 0 ? 'Đang lặn' : 'Đang bơi') + ' · vùng nước sâu'; sub = P.depth > 0 ? 'Sâu hơn 3 m: cá mập tới sau ' + left.toFixed(1) + ' giây · dưỡng khí ' + Math.round(P.o2) + '%' : 'Lặn sâu quá 3 m trong 15 giây, cá mập sẽ tấn công'; pct = P.water / 15; danger = left < 3; }
   else { title = 'Cá mập đang tấn công!'; sub = 'Bấm Tấn công trên con cá mập, hoặc bơi lên bè'; pct = 1; danger = true; }
@@ -2370,7 +2398,7 @@ addEventListener('keydown', e => { if (e.code === 'KeyM' && !/INPUT|SELECT|TEXTA
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; } };
+window.__os = { toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
