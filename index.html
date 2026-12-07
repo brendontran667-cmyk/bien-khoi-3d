@@ -188,10 +188,34 @@ body.aiming canvas{cursor:none!important}
   #act{right:8px;bottom:200px;width:auto}
   #act button{width:50px;height:50px;padding:0;justify-content:center;border-radius:50%}
   #act button span{display:none}
-  #zoom{left:8px;bottom:206px}
+  #zoom{left:8px;bottom:222px}
   #pick.wide{top:8px;max-height:none}
   #pick.wide #spmap{max-height:52vh;width:auto;margin:0 auto}
   .bi{grid-template-columns:30px 1fr 56px;}.bi .btns{grid-column:1/-1;justify-content:flex-end}
+}
+@media(max-width:860px),(max-height:500px){
+  #toast{white-space:normal;width:max-content;max-width:calc(100vw - 16px);text-align:center;font-size:13px}
+  #status{padding:6px 10px}#status b{font-size:14px}#status span{font-size:12px}
+  .panel{padding:14px}
+}
+@media(pointer:coarse){#z-in,#z-out{display:none}} /* phones zoom with two fingers */
+/* phone held sideways: short screen, so HUD goes to the edges and the middle stays clear */
+@media(max-height:500px) and (orientation:landscape){
+  #brand{top:6px;left:6px;padding:4px 6px}#brand small,#brand>div{display:none}
+  #wx{top:6px;right:6px}#wx small{display:none}
+  #stats{display:none}
+  #status{top:6px;width:min(300px,38vw)}#status span{display:none}
+  #toast{top:52px}#warn{top:52px;padding:10px 12px}
+  #vit{left:6px;top:56px;bottom:auto;width:138px;padding:6px 8px;gap:3px}.vr{grid-template-columns:14px 1fr 30px;gap:5px;font-size:10px}.vr b{font-size:10px}#vr-tp{grid-template-columns:14px 1fr}#vr-tp b{grid-column:2}.vr svg{width:14px;height:14px}
+  #zoom{left:6px;top:auto;bottom:80px;display:flex;flex-direction:row}
+  #act{right:6px;top:56px;bottom:auto;width:auto;display:flex;flex-direction:row;gap:4px;padding:4px}
+  #act button{width:44px;height:44px;min-height:0;padding:0;justify-content:center;border-radius:50%}#act button span{display:none}
+  #mmw{right:6px;bottom:80px;width:96px;padding:3px}#mm{width:90px;height:90px}
+  #inv{left:6px;right:6px;bottom:6px;transform:none;padding:4px}#inv small{display:none}
+  #inv .slots{width:100%;overflow-x:auto;flex-wrap:nowrap}
+  .slot{width:44px;height:44px}.slot svg{width:26px;height:26px}
+  #charge{bottom:76px}
+  .panel{max-height:calc(100vh - 12px)}
 }
 </style>
 </head>
@@ -218,7 +242,7 @@ body.aiming canvas{cursor:none!important}
 </div>
 <div id="reticle" class="hidden"><i></i><b></b></div>
 <div class="card hidden" id="charge"><span id="charge-t">Lực phóng</span><div class="pbar"><i id="charge-i"></i></div></div>
-<div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button><button id="z-mus" aria-label="Nhạc nền" title="Nhạc nền">🎵</button></div>
+<div class="card hidden" id="zoom"><button id="z-view" aria-label="Đổi góc nhìn" title="Đổi góc nhìn thứ nhất / thứ ba (phím V)">👁</button><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button><button id="z-mus" aria-label="Nhạc nền" title="Nhạc nền">🎵</button></div>
 <div class="card panel hidden" id="mus" role="dialog" aria-label="Nhạc nền"><button class="x" data-close="mus" aria-label="Đóng">✕</button><h2>Nhạc nền</h2><p>Nhạc do quản trị viên tải lên máy chủ. Chọn bài để nghe trong lúc chơi.</p><label class="vol">Âm lượng <input type="range" id="mus-v" min="0" max="1" step="0.05" value="0.5"></label><div id="mus-l"></div><button id="mus-stop">Tắt nhạc</button></div>
 <div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ"></canvas></div>
 <div class="fb atk hidden" id="fb-atk"><div class="tag"><span id="fb-atk-n">Cá mập</span><div class="bar"><i id="fb-atk-i"></i></div></div><button id="fb-atk-b"></button></div>
@@ -359,10 +383,11 @@ $('vit').innerHTML = [['o2', 'o2', 'Dưỡng khí'], ['hp', 'heart', 'Máu'], ['
   .map(([k, ic, n]) => `<div class="vr" id="vr-${k}" title="${n}">${ICON[ic]}<div class="bar" id="v-${k}"><i></i></div><b id="vb-${k}"></b></div>`).join('') + '<div class="torch hidden" id="v-torch"></div>';
 
 // ---------- renderer / scene ----------
-const canvas = $('c'), dpr = devicePixelRatio || 1;
+const canvas = $('c'), dpr = devicePixelRatio || 1, MOB = matchMedia('(pointer: coarse)').matches, FINE = matchMedia('(pointer: fine)');
 const renderer = new T.WebGLRenderer({ canvas, antialias: dpr < 2, powerPreference: 'high-performance' });
 renderer.outputColorSpace = T.LinearSRGBColorSpace;
-renderer.setPixelRatio(Math.min(dpr, 1.75));
+// phones start at a lower resolution; frame() then adapts it to keep the game smooth
+const PR_MAX = Math.min(dpr, MOB ? 1.5 : 1.75); let PR = PR_MAX; renderer.setPixelRatio(PR);
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(55, 1, 0.1, 4000);
 const FOG = 0.0022;
@@ -370,7 +395,7 @@ scene.fog = new T.FogExp2(0xbfe6f2, FOG);
 const hemi = new T.HemisphereLight(0xdff4ff, 0x7a8f88, 1.6); scene.add(hemi);
 const sunL = new T.DirectionalLight(0xfff0d8, 2.4); scene.add(sunL, sunL.target);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-sunL.castShadow = true; { const ms = innerWidth < 900 ? 1024 : 2048; sunL.shadow.mapSize.set(ms, ms); }
+sunL.castShadow = true; if (MOB) renderer.shadowMap.autoUpdate = false; { const ms = MOB || innerWidth < 900 ? 1024 : 2048; sunL.shadow.mapSize.set(ms, ms); }
 Object.assign(sunL.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 260 }); sunL.shadow.bias = -0.0005; sunL.shadow.normalBias = 0.05; sunL.shadow.camera.updateProjectionMatrix();
 const torchL = new T.PointLight(0xffa040, 0, 26, 1); scene.add(torchL);
 
@@ -438,7 +463,7 @@ const patchAll = () => scene.traverse(o => { if (o.material && o.material.isMesh
   if ((o.isMesh || o.isInstancedMesh) && o.material && (o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial) && !o.userData.noSh && !o.material.userData.noSh && !o.userData.noUW) { o.castShadow = true; o.receiveShadow = true; } });
 
 // ---------- ocean ----------
-const GRID = 2, SIZE = 900;
+const GRID = MOB ? 3 : 2, SIZE = 900; // coarser sea mesh on phones
 const waterGeo = new T.PlaneGeometry(SIZE, SIZE, SIZE / GRID, SIZE / GRID); waterGeo.rotateX(-PI / 2);
 const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
   uniforms: U, transparent: true, side: T.DoubleSide,
@@ -912,8 +937,8 @@ function placePiece(key, type, dir, v = ME) {
   let m;
   const { k, i, j, L } = pKey(key), y0 = 0.3 + L * ROOF;
   if (k === 'h' || k === 'v') { m = makeEdge(type); m.position.set(k === 'h' ? (i + 0.5) * TS : i * TS, y0, k === 'h' ? j * TS : (j + 0.5) * TS); m.rotation.y = k === 'h' ? 0 : PI / 2; }
-  if (k === 'xh' || k === 'xv') { m = new T.Group(); const tc = makeTorch(); tc.rotation.set(-0.35, 0, 0); tc.position.set(0, 0, 0.16); const br = box(0.05, 0.05, 0.2, darkWood, 0, -0.02, 0.07); m.add(tc, br); m.userData.torch = tc.userData;
-    const hv = k === 'xh'; m.position.set(hv ? (i + 0.5) * TS : i * TS, y0 + 1.55, hv ? j * TS : (j + 0.5) * TS); m.rotation.y = (hv ? 0 : PI / 2) + (dir ? PI : 0); WTORCH.add(m); }
+  if (k === 'xh' || k === 'xv' || k === 'yh' || k === 'yv') { m = new T.Group(); const tc = makeTorch(); tc.rotation.set(0.35, 0, 0); tc.position.set(0, 0, 0.17); const br = box(0.05, 0.05, 0.12, darkWood, 0, -0.04, 0.12); m.add(tc, br); m.userData.torch = tc.userData;
+    const hv = k[1] === 'h'; m.position.set(hv ? (i + 0.5) * TS : i * TS, y0 + 1.55, hv ? j * TS : (j + 0.5) * TS); m.rotation.y = (hv ? 0 : PI / 2) + (dir ? PI : 0); WTORCH.add(m); }
   if (k === 'r') { m = new T.Group(); const fl = type === 'floor', slab = box(TS + (fl ? 0.02 : 0.12), 0.16, TS + (fl ? 0.02 : 0.12), fl ? deckM : roofM, 0, 0, 0); slab.userData.walk = 1; m.add(slab);
     if (fl) for (let q = -2; q <= 2; q++) m.add(box(0.1, 0.12, TS, darkWood, q * TS / 5, -0.13, 0)); else m.add(box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, TS / 2 + 0.02), box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, -TS / 2 - 0.02)); m.position.set((i + 0.5) * TS, y0 + ROOF - 0.08, (j + 0.5) * TS); v.walk.push(slab);
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ci = i + (sx > 0 ? 1 : 0), cj = j + (sz > 0 ? 1 : 0), pk = 'p:' + ci + ':' + cj + LV(L); if (!v.pieces.has(pk)) { const post = box(0.16, ROOF, 0.16, darkWood, ci * TS, y0 + ROOF / 2, cj * TS); v.deck.add(post); v.pieces.set(pk, { type: 'post', m: post, v }); } } }
@@ -963,8 +988,10 @@ function rebuildGhosts() {
       const m = new T.Mesh(new T.BoxGeometry(TS - 0.15, WH, 0.12), ghostM); m.position.set(x, y0 + WH / 2, z); m.rotation.y = k === 'h' ? 0 : PI / 2; m.userData = { key: ek }; ghosts.add(m); }
     if (buildType === 'torch') for (const e0 of edgesOf(i, j)) { const ek = e0 + LV(L), pc = PIECES.get(ek); if (!pc || pc.type === 'door' || seen.has(ek)) continue;
       const [k, a, b] = e0.split(':'), x = k === 'h' ? (+a + 0.5) * TS : +a * TS, z = k === 'h' ? +b * TS : (+b + 0.5) * TS; if (!near(x, z)) continue; seen.add(ek);
-      const side = k === 'h' ? (pz > z ? 0 : 1) : (px > x ? 1 : 0); if (PIECES.has('x' + ek)) continue;
-      const m = new T.Mesh(new T.BoxGeometry(0.22, 0.6, 0.22), ghostM), off = 0.22 * (side ? -1 : 1); m.position.set(x + (k === 'v' ? -off : 0), y0 + 1.6, z + (k === 'h' ? off : 0)); m.userData = { key: 'x' + ek, dir: side }; ghosts.add(m); }
+      // a torch can hang on either face of the wall: side 0 faces +z (h walls) / +x (v walls), side 1 the other way
+      const taken = d => ['x', 'y'].some(c => { const q = PIECES.get(c + ek); return q && (q.dir || 0) === d; });
+      for (const side of [0, 1]) { if (taken(side) || PIECES.has((side ? 'y' : 'x') + ek)) continue; const off = side ? -0.24 : 0.24;
+        const m = new T.Mesh(new T.BoxGeometry(0.2, 0.6, 0.2), ghostM); m.position.set(x + (k === 'v' ? off : 0), y0 + 1.6, z + (k === 'h' ? off : 0)); m.userData = { key: (side ? 'y' : 'x') + ek, dir: side }; ghosts.add(m); } }
     if (buildType === 'roof' && !PIECES.has('r:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const m = new T.Mesh(new T.BoxGeometry(TS - 0.1, 0.12, TS - 0.1), ghostM); m.position.set((i + 0.5) * TS, y0 + ROOF, (j + 0.5) * TS); m.userData = { key: 'r:' + i + ':' + j + LV(L) }; ghosts.add(m); }
     if (buildType === 'stairs' && L < MAXL && !PIECES.has('s:' + i + ':' + j + LV(L)) && near((i + 0.5) * TS, (j + 0.5) * TS)) { const g = new T.Group(), m = new T.Mesh(new T.BoxGeometry(1.15, 0.1, Math.hypot(TS, ROOF)), ghostM); m.rotation.x = -Math.atan2(ROOF, TS); m.position.y = ROOF / 2; m.userData = { key: 's:' + i + ':' + j + LV(L) }; g.add(m);
       const ar = new T.Mesh(new T.ConeGeometry(0.3, 0.6, 3), ghostM); ar.rotation.x = PI / 2; ar.position.set(0, ROOF + 0.3, TS / 2 - 0.3); g.add(ar); g.position.set((i + 0.5) * TS, y0, (j + 0.5) * TS); g.rotation.y = stairDir * PI / 2; ghosts.add(g); }
@@ -973,7 +1000,7 @@ function rebuildGhosts() {
 for (const [i, j] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) addTile(i, j);
 const raftR = () => { let m = 0; for (const k of cells.keys()) { const [i, j] = k.split(',').map(Number); m = Math.max(m, Math.hypot((i + 0.5) * TS, (j + 0.5) * TS)); } return m + TS; };
 // sea bed under a point (open sea floor sits 12 m down); deep water is where sharks live
-const seabed = (x, z) => { const h = islandH(x, z); return h <= -9 ? -12 : h; };
+const seabed = (x, z) => Math.max(islandH(x, z), -12); // island slopes run down until they meet the flat ocean floor
 const DEEP = -8.6, isDeep = (x, z) => seabed(x, z) < DEEP, shallowAt = (x, z) => seabed(x, z) > DEEP; // sharks keep to the dark open water
 const nearRaft = (x, z, m) => occ(x, z) || occ(x + m, z) || occ(x - m, z) || occ(x, z + m) || occ(x, z - m);
 const mast = new T.Mesh(new T.CylinderGeometry(0.08, 0.11, 4.2, 6), logM2); mast.position.set(-1.6, 2.4, -1.6); deck.add(mast); ME.chestM = makeChest(); deck.add(ME.chestM);
@@ -1672,8 +1699,11 @@ const DV = { held: false, t0: 0, was: 0 };
 function diveDown() { if (!playing || P.dead || !P.swim || DV.held) return; DV.held = true; DV.t0 = performance.now(); DV.was = P.depth;
   if (P.depth <= 0) { P.depth = 1.2; toast(isDeep(P.x, P.z) ? 'Giữ để lặn sâu hơn. Sâu quá 3 m cá mập sẽ tới!' : 'Giữ để lặn sâu hơn, thả ra để dừng'); } }
 function diveUp() { if (!DV.held) return; DV.held = false; if (DV.was > 0 && performance.now() - DV.t0 < 260) { P.depth = 0; toast('Nổi lên mặt nước'); } }
-function diveTick(dt) { if (!DV.held || !P.swim || P.dead) { if (!P.swim) DV.held = false; return; } if (performance.now() - DV.t0 < 200 && DV.was > 0) return;
-  const max = Math.max(1.2, Math.min(12, waveH(P.x, P.z, clockT) - seabed(P.x, P.z) - 1.0)); P.depth = Math.min(max, P.depth + dt * 1.6); }
+// the sea floor is a hard limit: the deepest dive is wherever the sand is, and swimming over a rising bottom lifts the diver
+const diveMax = () => Math.max(0.3, waveH(P.x, P.z, clockT) - seabed(P.x, P.z) - 0.9);
+function diveTick(dt) { if (P.swim && P.depth > 0) P.depth = Math.min(P.depth, diveMax());
+  if (!DV.held || !P.swim || P.dead) { if (!P.swim) DV.held = false; return; } if (performance.now() - DV.t0 < 200 && DV.was > 0) return;
+  const max = diveMax(), was = P.depth; P.depth = Math.min(max, P.depth + dt * 1.6); if (was < max && P.depth >= max) toast('Đã chạm đáy biển, sâu ' + Math.round(waveH(P.x, P.z, clockT) - seabed(P.x, P.z)) + ' m'); }
 const dvB = $('act-dive'); dvB.addEventListener('pointerdown', e => { e.preventDefault(); dvB.setPointerCapture(e.pointerId); diveDown(); });
 dvB.addEventListener('pointerup', e => { dvB.blur(); diveUp(); }); dvB.addEventListener('pointercancel', diveUp); dvB.addEventListener('contextmenu', e => e.preventDefault());
 let runLock = false, shiftHeld = false;
@@ -1799,13 +1829,17 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
   else if (e.code === 'KeyQ') { if (!e.repeat) diveDown(); }
   else if (e.code === 'KeyJ') jumpOff();
+  else if (e.code === 'KeyV') setView(!FP);
   else if (e.code === 'KeyG') { doAct('wave', 1.8); SFX.play('wave'); }
   else if (e.code === 'KeyI') openPanel('bag', $('bag').classList.contains('hidden'));
   else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); }
 });
 
 // ---------- input: click to move / row / place; drag to orbit; wheel to zoom ----------
-let camYaw = 0, camDist = 11, camEl = 0.5;
+let camYaw = 0, camDist = 11, camEl = 0.5, FP = localStorage.getItem('os-view') === '1', fpPitch = -0.12;
+// first-person: eye at head height, drag to look around; third-person: orbit camera behind the player
+function setView(fp) { FP = fp; localStorage.setItem('os-view', fp ? '1' : '0'); $('z-view').classList.toggle('on', fp); $('z-view').textContent = fp ? '🎥' : '👁'; if (fp) fpPitch = -0.12; snapCam = 1; if (playing) toast(fp ? 'Góc nhìn thứ nhất · kéo để nhìn quanh, nhấp để đi, phím V để đổi lại' : 'Góc nhìn thứ ba'); }
+let snapCam = 0;
 const ray = new T.Raycaster(), ndc = new T.Vector2(), hit = new T.Vector3(); ray.camera = camera;
 let down = null, aimPend = null; // a press with a weapon becomes aiming only if it is held; a quick tap still walks
 // two-finger pinch zooms the camera on phones and tablets
@@ -1827,7 +1861,7 @@ canvas.addEventListener('pointermove', e => {
   if (!down || e.pointerId !== down.id) return;
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
   if (!down.drag && Math.hypot(dx, dy) > (P.aim ? 18 : 7)) { down.drag = true; P.aim = null; aimPend = null; }
-  if (down.drag) { camYaw -= dx * 0.006; camEl = Math.max(0.12, Math.min(1.3, camEl + dy * 0.004)); down.x = e.clientX; down.y = e.clientY; canvas.style.cursor = 'grabbing'; }
+  if (down.drag) { camYaw -= dx * (FP ? 0.0045 : 0.006); if (FP) fpPitch = clamp(fpPitch - dy * 0.004, -1.25, 1.1); else camEl = Math.max(0.12, Math.min(1.3, camEl + dy * 0.004)); down.x = e.clientX; down.y = e.clientY; canvas.style.cursor = 'grabbing'; }
 });
 const isBoat = o => { while (o) { if (o === B.g) return true; o = o.parent; } return false; };
 canvas.addEventListener('pointerup', e => {
@@ -1893,14 +1927,14 @@ function wreck(w) {
     deck.remove(w.obj); const p = PIECES.get(w.key); PIECES.delete(w.key);
     for (const m of [...walkables]) { let o = m; while (o && o !== w.obj) o = o.parent; if (o) walkables.splice(walkables.indexOf(m), 1); }
     WTORCH.delete(w.obj);
-    if (w.key[0] === 'h' || w.key[0] === 'v') for (const tk of ['x' + w.key]) if (PIECES.has(tk)) { deck.remove(PIECES.get(tk).m); WTORCH.delete(PIECES.get(tk).m); PIECES.delete(tk); INV.torch++; }
+    if (w.key[0] === 'h' || w.key[0] === 'v') for (const tk of ['x' + w.key, 'y' + w.key]) if (PIECES.has(tk)) { deck.remove(PIECES.get(tk).m); WTORCH.delete(PIECES.get(tk).m); PIECES.delete(tk); INV.torch++; }
     if (w.key[0] === 'r') { const { i: a, j: b, L } = pKey(w.key); for (const [ci, cj] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]) { const pk = 'p:' + ci + ':' + cj + LV(L);
         if (PIECES.has(pk) && ![[ci - 1, cj - 1], [ci, cj - 1], [ci - 1, cj], [ci, cj]].some(([x, y]) => PIECES.has('r:' + x + ':' + y + LV(L)))) { deck.remove(PIECES.get(pk).m); PIECES.delete(pk); } } }
     INV[p.type] = (INV[p.type] || 0) + 1; if (w.key[0] === 'h' || w.key[0] === 'v') rebuildRails(); raftChanged();
   }
   wreckHi.visible = false; SFX.play('crash'); P.swing = 0.4; P.swingKind = 'axe'; P.shake = 0.15; toast('Đã đập bỏ ' + (BUILD.find(b => b[0] === w.type) || [0, 'phần xây'])[1].toLowerCase() + ', hoàn lại 1 vào túi'); invUI();
 }
-canvas.addEventListener('wheel', e => { e.preventDefault(); camDist = Math.max(5, Math.min(40, camDist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (FP) { if (e.deltaY > 0) setView(false); return; } camDist = Math.max(5, Math.min(40, camDist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
 
 // push the player out of tree trunks, the boat, crates and other players
 function collide() {
@@ -2059,7 +2093,7 @@ const clock = new T.Clock(); let clockT = 0, uiT = 0, mapT = 0;
 const occRay = new T.Raycaster(), occDir = new T.Vector3(), occFrom = new T.Vector3(); occRay.camera = camera; // sprites (torch flames) need a camera to be raycast
 function cutaway() {
   if (!PIECES.size) return;
-  const hide = new Set(), inside = P.mode === 'raft' && roofAt(P.x, P.z, P.level);
+  const hide = new Set(), inside = !fpNow() && P.mode === 'raft' && roofAt(P.x, P.z, P.level);
   occFrom.set(P.x, P.y + 1.3, P.z); occDir.subVectors(camera.position, occFrom); const L = occDir.length(); occDir.normalize();
   occRay.set(occFrom, occDir); occRay.far = L;
   const ms = []; for (const [k, p] of PIECES) if (k[0] !== 'p' && k[0] !== 's') ms.push(p.m);
@@ -2067,10 +2101,12 @@ function cutaway() {
   for (const [k, p] of PIECES) { if (k[0] === 'p' || k[0] === 's') continue; const q = pKey(k); p.m.visible = !(hide.has(p.m) || (inside && (q.L > P.level || (k[0] === 'r' && q.L === P.level)))); }
 }
 const visHit = hs => hs.find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
+const fpNow = () => FP && playing && !P.dead && !P.sleep && !P.fly;
 const camGoal = new T.Vector3(), look = new T.Vector3(), lookGoal = new T.Vector3();
 const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+let shF = 0; const PF = { n: 0, t: 0 }; let rawDt = 0;
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = (clockT += dt), scale = P.sleep ? 8 : 1, gdt = dt * scale; gT += gdt; U.uTime.value = t;
+  rawDt = clock.getDelta(); const dt = Math.min(rawDt, 0.05), t = (clockT += dt), scale = P.sleep ? 8 : 1, gdt = dt * scale; gT += gdt; U.uTime.value = t;
   updateWeather(gdt, dt); updateSky();
   const R = raftR();
   const tilt = 0.8 * (1 + 1.8 * WX.storm);
@@ -2112,7 +2148,7 @@ function frame() {
     const surf = waveH(P.x, P.z, t);
     if (!P.fly) {
       if (!P.swim) P.depth = 0;
-      const dive = P.swim && P.depth > 0, ground = P.mode === 'boat' ? B.y - 1.0 : P.mode === 'raft' ? raftFloor(P.x, P.z, P.level) : P.mode === 'land' ? gH : dive ? Math.max(surf - 1.1 - P.depth, seabed(P.x, P.z) - 0.4) : surf - (P.mv > 0.5 ? 1.12 : 1.52);
+      const dive = P.swim && P.depth > 0, ground = P.mode === 'boat' ? B.y - 1.0 : P.mode === 'raft' ? raftFloor(P.x, P.z, P.level) : P.mode === 'land' ? gH : dive ? Math.max(surf - 1.1 - P.depth, seabed(P.x, P.z) - 0.2) : surf - (P.mv > 0.5 ? 1.12 : 1.52);
       const goalY = P.sleep ? ground - 0.8 : ground;
       const goalP = P.sleep ? -1.5 : dive ? (P.mv > 0.5 ? 1.4 : 1.0) : P.swim ? (P.mv > 0.5 ? 1.35 : 0.22) : P.mode === 'boat' ? 0 : 0.07 * P.mv;
       P.y += (goalY - P.y) * Math.min(1, dt * (P.mode === 'boat' ? 20 : dive ? 2.2 : P.swim ? 5 : 9)); P.pitch += (goalP - P.pitch) * Math.min(1, dt * 4);
@@ -2159,12 +2195,16 @@ function frame() {
     camGoal.set(lookGoal.x + Math.sin(camYaw) * Math.cos(ce) * cd, lookGoal.y + Math.sin(ce) * cd, lookGoal.z + Math.cos(camYaw) * Math.cos(ce) * cd);
     if (diving) camGoal.y = clamp(camGoal.y, seabed(camGoal.x, camGoal.z) + 0.8, waveH(camGoal.x, camGoal.z, t) - 0.7);
     else { const gy = islandH(camGoal.x, camGoal.z) + 1.5; if (camGoal.y < gy) camGoal.y = gy; }
+    if (fpNow()) { const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), ey = diving ? Math.max(P.y + 1.0, seabed(P.x, P.z) + 0.5) : P.swim ? Math.max(P.y, waveH(P.x, P.z, t) - 0.5) + 0.75 : P.y + (P.inBoat ? 1.25 : 1.62);
+      camGoal.set(P.x + fx * 0.18, ey, P.z + fz * 0.18); lookGoal.set(camGoal.x + fx * Math.cos(fpPitch) * 10, ey + Math.sin(fpPitch) * 10, camGoal.z + fz * Math.cos(fpPitch) * 10);
+      if (!P.inBoat && !P.aim) P.dir = Math.atan2(fx, fz); }
   } else {
     const a = t * 0.15, side = innerWidth > 860 ? 1 : 0;
     lookGoal.set(P.x - Math.cos(a) * 1.3 * side, P.y + (side ? 1.1 : 0.3), P.z + Math.sin(a) * 1.3 * side);
     camGoal.set(P.x + Math.sin(a) * 6.5, P.y + 2.4, P.z + Math.cos(a) * 6.5);
   }
-  camera.position.lerp(camGoal, 1 - Math.exp(-dt * 4)); look.lerp(lookGoal, 1 - Math.exp(-dt * 6)); camera.lookAt(look);
+  { const fp = fpNow(); P.pivot.visible = !fp; const kp = fp || snapCam > 0 ? 1 : 1 - Math.exp(-dt * 4), kl = fp || snapCam > 0 ? 1 : 1 - Math.exp(-dt * 6); snapCam = Math.max(0, snapCam - 1);
+    if (fp) { camera.position.copy(camGoal); look.copy(lookGoal); } else { camera.position.lerp(camGoal, kp); look.lerp(lookGoal, kl); } camera.lookAt(look); }
   cutaway();
   if (P.shake > 0) { P.shake -= dt; camera.position.x += (Math.random() - 0.5) * P.shake; camera.position.y += (Math.random() - 0.5) * P.shake; }
   water.position.set(Math.round(camera.position.x / GRID) * GRID, 0, Math.round(camera.position.z / GRID) * GRID);
@@ -2178,15 +2218,19 @@ function frame() {
   underwater(t, dt); updateWallTorches(t); updateProj(dt); spearCD = Math.max(0, spearCD - dt); diveTick(dt);
   if (aimPend && !P.aim && down && !down.drag && performance.now() - aimPend.t0 >= 180) { P.aim = { t0: performance.now(), k: 0 }; RET.t = 0; retAt(aimPend.x, aimPend.y); }
   if (P.aim) { P.aim.k = clamp((performance.now() - P.aim.t0) / 1100, 0, 1); if (!P.weapon) P.aim = null; }
-  { const show = playing && !!P.weapon && !P.dead && !buildType && (matchMedia('(pointer: fine)').matches || !!P.aim); $('reticle').classList.toggle('hidden', !show); document.body.classList.toggle('aiming', show);
+  { const show = playing && !!P.weapon && !P.dead && !buildType && (FINE.matches || !!P.aim); $('reticle').classList.toggle('hidden', !show); document.body.classList.toggle('aiming', show);
     if (show) { const k = P.aim ? P.aim.k : 0; $('reticle').style.transform = `translate(${RET.x}px,${RET.y}px) scale(${1.25 - 0.55 * k})`; $('reticle').classList.toggle('on', RET.on); } } $('charge').classList.toggle('hidden', !P.aim); if (P.aim) { $('charge-i').style.width = P.aim.k * 100 + '%'; $('charge-t').textContent = (P.weapon === 'bow' ? 'Kéo dây cung ' : 'Lực phóng lao ') + Math.round(P.aim.k * 100) + '%'; }
   { let shore = 0; for (const I of ISL) shore = Math.max(shore, 1 - clamp((Math.hypot(camera.position.x - I.x, camera.position.z - I.z) - I.R) / 90, 0, 1));
     SFX.update(dt, { under: isUnder, rain: WX.rain, storm: WX.storm, cloud: WX.cloud, day: SKY.day, shore, walk: playing && !P.dead && !P.swim && !P.inBoat && !P.sleep && P.mv > 0.5, ground: P.mode }); }
+  if (MOB && (++shF % 2 === 0)) renderer.shadowMap.needsUpdate = true; // phones refresh shadows every other frame
   renderer.render(scene, camera);
+  // adaptive resolution: drop the pixel ratio when frames run slow, raise it back when there is headroom
+  { PF.n++; PF.t += Math.min(rawDt, 0.25); if (PF.t > 2) { const fps = PF.n / PF.t; PF.n = 0; PF.t = 0;
+      const np = fps < 42 ? Math.max(0.6, PR * 0.85) : fps > 57 ? Math.min(PR_MAX, PR * 1.1) : PR; if (Math.abs(np - PR) > 0.02 && !document.hidden) { PR = np; renderer.setPixelRatio(PR); } } }
   updateFB();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if ((uiT += dt) > 0.1 && playing) { uiT = 0; hud(); }
-  if ((mapT += dt) > 0.25 && playing) { mapT = 0; drawMap(); }
+  if ((mapT += dt) > (MOB ? 0.5 : 0.25) && playing) { mapT = 0; drawMap(); }
   requestAnimationFrame(frame);
 }
 function vbar(k, v, txt, low) { $('v-' + k).firstChild.style.width = clamp(v, 0, 100) + '%'; $('vb-' + k).textContent = txt; $('vr-' + k).classList.toggle('low', !!low); }
@@ -2627,10 +2671,11 @@ async function musPlay(id) { const m = MUS.list[id]; if (!m) return; MUS.cur = i
 function musStop() { MUS.audio.pause(); MUS.cur = null; localStorage.removeItem('os-mus'); $('z-mus').classList.remove('on'); musUI(); }
 $('z-mus').addEventListener('click', e => { e.currentTarget.blur(); if (!MUS.unsub && netOn !== undefined) MUS.unsub = NET.on('music', v => { MUS.list = v || {}; musUI(); }); openPanel('mus', $('mus').classList.contains('hidden')); musUI(); });
 $('mus-stop').addEventListener('click', musStop); $('mus-v').addEventListener('input', e => { MUS.audio.volume = +e.target.value; localStorage.setItem('os-musv', e.target.value); });
-$('z-in').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.max(4, camDist * 0.8); });
+$('z-view').addEventListener('click', e => { e.currentTarget.blur(); setView(!FP); }); if (FP) { $('z-view').classList.add('on'); $('z-view').textContent = '🎥'; }
+$('z-in').addEventListener('click', e => { e.currentTarget.blur(); if (FP) return; camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
+window.__os = { setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
