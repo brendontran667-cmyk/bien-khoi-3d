@@ -320,6 +320,16 @@ body.aiming canvas{cursor:none!important}
 const $ = id => document.getElementById(id);
 if (!window.THREE) { $('load').firstChild.lastChild.textContent = 'Không tải được thư viện 3D. Hãy tải lại trang.'; throw new Error('three missing'); }
 const T = THREE;
+// low-poly look (default): chunky faceted shapes, flat colours from one bright palette. ?real=1 keeps the older smooth semi-real look
+const POLY = !/[?&]real=1/.test(location.search);
+if (POLY) { const cap = (C, f) => class extends C { constructor(...a) { super(...f(a)); } };
+  T.SphereGeometry = cap(T.SphereGeometry, ([r = 1, w = 32, h = 16, ...x]) => r >= 100 ? [r, w, h, ...x] : [r, Math.min(w, 10), Math.min(h, 7), ...x]);
+  T.CylinderGeometry = cap(T.CylinderGeometry, ([a = 1, b = 1, h = 1, r = 32, ...x]) => [a, b, h, Math.min(r, 8), ...x]);
+  T.ConeGeometry = cap(T.ConeGeometry, ([r = 1, h = 1, n = 32, ...x]) => [r, h, Math.min(n, 8), ...x]);
+  T.IcosahedronGeometry = cap(T.IcosahedronGeometry, ([r = 1, d = 0]) => [r, Math.min(d, 1)]);
+  T.TorusGeometry = cap(T.TorusGeometry, ([r = 1, t = 0.4, a = 12, b = 48, ...x]) => [r, t, Math.min(a, 5), Math.min(b, 12), ...x]);
+  T.LatheGeometry = cap(T.LatheGeometry, ([pts, n = 12, ...x]) => [pts, Math.min(n, 10), ...x]);
+  T.CapsuleGeometry = cap(T.CapsuleGeometry, ([r = 1, l = 1, c = 4, n = 8]) => [r, l, Math.min(c, 2), Math.min(n, 6)]); }
 T.ColorManagement.enabled = false;
 const PI = Math.PI, TAU = PI * 2;
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -401,7 +411,7 @@ const torchL = new T.PointLight(0xffa040, 0, 26, 1); scene.add(torchL);
 
 const PAL = {
   zenD: new T.Color('#2467d8'), zenN: new T.Color('#040a18'), horD: new T.Color('#86e4f4'), horN: new T.Color('#0a1830'), horS: new T.Color('#f1a46a'), grey: new T.Color('#8794a0'),
-  deepD: new T.Color('#0f5c98'), deepN: new T.Color('#03141f'), shalD: new T.Color('#27b0d8'), shalN: new T.Color('#0b3346'),
+  deepD: new T.Color(POLY ? '#1677b8' : '#0f5c98'), deepN: new T.Color('#03141f'), shalD: new T.Color(POLY ? '#36c9dc' : '#27b0d8'), shalN: new T.Color('#0b3346'),
   sunHi: new T.Color('#fff2d2'), sunLo: new T.Color('#ffa060'), moon: new T.Color('#9fb6ff'), hemiD: new T.Color('#dff4ff'), hemiN: new T.Color('#3a4a7a')
 };
 const SKY = { zen: new T.Color(), hor: new T.Color(), deep: new T.Color(), shal: new T.Color(), sun: new T.Vector3(), moon: new T.Vector3(), light: new T.Vector3(), lightC: new T.Color(), day: 1, el: 0 };
@@ -448,7 +458,7 @@ function uw(m) {
   return m;
 }
 // semi-real look on computers: every matte material becomes a physically based one (soft sky reflections, wet sheen on animals)
-const HQ = !matchMedia('(pointer: coarse)').matches && !/[?&]lq=1/.test(location.search), PBR = new Map(), PBRL = [];
+const HQ = !POLY && !matchMedia('(pointer: coarse)').matches && !/[?&]lq=1/.test(location.search), PBR = new Map(), PBRL = [];
 function pbr(m) { if (!HQ || !m.isMeshLambertMaterial || m.userData.noPBR) return m; let n = PBR.get(m); if (n) return n;
   n = new T.MeshStandardMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, flatShading: m.flatShading, fog: m.fog, depthWrite: m.depthWrite,
     roughness: m.userData.rough ?? 0.82, metalness: 0, envMapIntensity: 0.6 });
@@ -458,12 +468,21 @@ if (HQ) { const es = new T.Scene(), sm = new T.ShaderMaterial({ side: T.BackSide
     fragmentShader: 'varying vec3 vP; void main(){ float y = normalize(vP).y; vec3 c = y > 0.0 ? mix(vec3(0.85,0.93,1.0), vec3(0.35,0.62,0.95), pow(y, 0.6)) : mix(vec3(0.55,0.75,0.8), vec3(0.08,0.3,0.4), pow(-y, 0.5)); gl_FragColor = vec4(c, 1.0); }' });
   es.add(new T.Mesh(new T.SphereGeometry(10, 32, 16), sm)); const sunB = new T.Mesh(new T.SphereGeometry(0.9, 16, 8), new T.MeshBasicMaterial({ color: 0xfff4dc })); sunB.position.set(4, 7, -3); es.add(sunB);
   const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.03).texture; pm.dispose(); }
+// low-poly materials: textures become their average colour, every face is shaded flat, colours a little more saturated
+const AVG = new Map(), hsl = {};
+function texAvg(t) { let c = AVG.get(t); if (c) return c; c = new T.Color(1, 1, 1); const im = t.image;
+  if (im && im.getContext) { const d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 4 * 7) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } c.setRGB(r / n / 255, g / n / 255, b / n / 255); }
+  AVG.set(t, c); return c; }
+function polyMat(m) { if (!POLY || m.userData.poly || m.userData.keepMap) return; m.userData.poly = 1;
+  if (m.map && !m.transparent) { m.color.multiply(texAvg(m.map)); m.map = null; }
+  m.flatShading = true; m.color.getHSL(hsl); if (hsl.s > 0.05) m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.25), hsl.l); m.needsUpdate = true; }
 const patchAll = () => scene.traverse(o => { if (o.material && o.material.isMeshLambertMaterial && HQ) o.material = pbr(o.material);
+  if (POLY && o.material && (o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial)) polyMat(o.material);
   if (o.material && (o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial || o.material.isMeshBasicMaterial) && !o.userData.noUW && !o.material.userData.noUW) uw(o.material);
   if ((o.isMesh || o.isInstancedMesh) && o.material && (o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial) && !o.userData.noSh && !o.material.userData.noSh && !o.userData.noUW) { o.castShadow = true; o.receiveShadow = true; } });
 
 // ---------- ocean ----------
-const GRID = MOB ? 3 : 2, SIZE = 900; // coarser sea mesh on phones
+const GRID = MOB || POLY ? 3 : 2, SIZE = 900; // coarser sea mesh on phones
 const waterGeo = new T.PlaneGeometry(SIZE, SIZE, SIZE / GRID, SIZE / GRID); waterGeo.rotateX(-PI / 2);
 const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
   uniforms: U, transparent: true, side: T.DoubleSide,
@@ -472,7 +491,7 @@ const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
       for(int i=0;i<4;i++){ vec4 w=uW[i]; float k=6.2831853/w.w; float c=sqrt(9.8/k); float f=k*(dot(w.xy,p.xz)-c*uTime); float a=w.z/k;
         o+=vec3(w.x*a*cos(f),a*sin(f),w.y*a*cos(f)); n.x-=w.x*w.z*cos(f); n.z-=w.y*w.z*cos(f); n.y-=w.z*sin(f); }
       p+=o; vW=p; vN=n; vH=o.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
-  fragmentShader: `uniform vec3 uL,uLC,uDeep,uShallow,uSky,uZen,uFog,uUWF; uniform float uFogD,uAmb,uTime,uFoam,uUnder; uniform vec4 uI[6]; uniform float uIb[6];
+  fragmentShader: (POLY ? '#define POLY\n' : '') + `uniform vec3 uL,uLC,uDeep,uShallow,uSky,uZen,uFog,uUWF; uniform float uFogD,uAmb,uTime,uFoam,uUnder; uniform vec4 uI[6]; uniform float uIb[6];
     varying vec3 vW; varying vec3 vN; varying float vH;
     float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
     float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
@@ -491,6 +510,9 @@ const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
       float det=1.0-smoothstep(25.0,180.0,d);
       float r0=rip(vW.xz), rx=rip(vW.xz+vec2(0.3,0.0)), rz=rip(vW.xz+vec2(0.0,0.3));
       vec3 n=normalize(vN+vec3(r0-rx,0.0,r0-rz)*(0.25+0.6*det)*(1.0+uFoam));
+      #ifdef POLY
+        vec3 nf=normalize(cross(dFdx(vW),dFdy(vW))); if(nf.y<0.0) nf=-nf; n=normalize(mix(nf,normalize(vN),smoothstep(90.0,260.0,d)));
+      #endif
       vec3 v=normalize(cameraPosition-vW);
       // shallow lagoons and surf around the islands
       float sh=0.0, sf=0.0;
@@ -500,9 +522,15 @@ const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
           float wv=0.018*sin(uTime*1.1+th*13.0)+0.012*sin(uTime*0.7-th*29.0);
           sf=max(sf,smoothstep(0.02,0.075,u+wv)+0.2*(1.0-smoothstep(0.0,0.008,abs(u+0.015+0.02*fract(uTime*0.12+sin(th*5.0)*0.2))))); } }
       float h=clamp(vH*0.6+0.5,0.0,1.0);
+      #ifdef POLY
+        h=floor(h*4.0+0.5)/4.0; sh=floor(sh*3.0+0.5)/3.0;
+      #endif
       vec3 col=mix(uDeep,uShallow,0.22+0.5*h);
       vec3 lagoon=uShallow*vec3(0.75,1.3,1.15)+vec3(0.03,0.1,0.07)*length(uLC)*0.4;
-      col=mix(col,lagoon,sh*0.7);
+      #ifdef POLY
+        lagoon=mix(lagoon,vec3(0.32,0.92,0.86)*(uAmb*0.8+0.55*length(uLC)*0.45),0.65);
+      #endif
+      col=mix(col,lagoon,sh*0.75);
       float L=length(uLC)*0.45;
       col*=uAmb+0.55*max(dot(n,uL),0.0)*L;
       float sss=pow(clamp(dot(v,-uL)*0.5+0.5,0.0,1.0),4.0)*smoothstep(-0.2,0.7,vH);
@@ -516,11 +544,18 @@ const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
       float fn=noise(vW.xz*0.9+vec2(uTime*0.2,0.0))*0.6+noise(vW.xz*2.6-uTime*0.25)*0.4;
       float crest=smoothstep(0.55-uFoam*0.45,1.05-uFoam*0.3,vH+fn*0.35)*(0.22+uFoam*0.5);
       float foam=clamp(crest+sf*(0.25+0.55*smoothstep(0.42,0.72,fn)),0.0,1.0);
+      #ifdef POLY
+        foam=smoothstep(0.34,0.46,foam)*0.95; fr*=0.6;
+      #endif
       col=mix(col,vec3(0.93,0.97,1.0)*(uAmb+0.5*L),foam*0.9);
       float fg=1.0-exp(-pow(d*uFogD,2.0));
       col=mix(col,uFog,fg);
       float alpha=mix(0.42,0.97,clamp(fr*1.6+d*0.01,0.0,1.0));
+      #ifdef POLY
+        alpha=mix(alpha,0.3,sh*(1.0-fr)*0.92); alpha=max(alpha,foam);
+      #else
       alpha=mix(alpha,0.07,sh*(1.0-fr)*0.92); alpha=max(alpha,foam);
+      #endif
       gl_FragColor=vec4(col,mix(alpha,1.0,fg)); }`
 }));
 water.frustumCulled = false; scene.add(water);
@@ -667,14 +702,14 @@ function islH1(I, x, z) {
 }
 function islandH(x, z) { let h = -9; for (const I of ISL) { if (Math.abs(x - I.x) < I.R * 1.6 && Math.abs(z - I.z) < I.R * 1.6) h = Math.max(h, islH1(I, x, z)); } return h; }
 const islandMeshes = [];
-const C_WET = new T.Color('#c9b07a'), C_SAND = new T.Color('#f0dca4'), C_G1 = new T.Color('#79c260'), C_G2 = new T.Color('#5aa64c'), C_G3 = new T.Color('#4a9446'), C_ROCK = new T.Color('#9a9c94'), C_HI = new T.Color('#4f8a3e'), C_RK1 = new T.Color('#b9b2a2'), C_RK2 = new T.Color('#8e8778'), cc = new T.Color(), cg = new T.Color();
+const C_WET = new T.Color(POLY ? '#d9bd78' : '#c9b07a'), C_SAND = new T.Color(POLY ? '#f7e2a0' : '#f0dca4'), C_G1 = new T.Color(POLY ? '#9bd94f' : '#79c260'), C_G2 = new T.Color(POLY ? '#72c243' : '#5aa64c'), C_G3 = new T.Color(POLY ? '#4fa63e' : '#4a9446'), C_ROCK = new T.Color('#9a9c94'), C_HI = new T.Color('#4f8a3e'), C_RK1 = new T.Color('#b9b2a2'), C_RK2 = new T.Color('#8e8778'), cc = new T.Color(), cg = new T.Color();
 const springM = new T.MeshLambertMaterial({ color: 0x2f9fc0, emissive: 0x06303f, transparent: true, opacity: 0.88 });
 const groundTex = canTex((g, n) => { const im = g.createImageData(n, n);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 226 + Math.random() * 29; const o = (y * n + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = Math.min(255, v); im.data[o + 3] = 255; }
   g.putImageData(im, 0, 0); for (let k = 0; k < 40; k++) { const x = Math.random() * n, y = Math.random() * n, r = 10 + Math.random() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(0,0,0,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } }, 256);
 groundTex.wrapS = groundTex.wrapT = T.RepeatWrapping;
 for (const I of ISL) {
-  const g = new T.PlaneGeometry(I.R * 3.1, I.R * 3.1, 150, 150); g.rotateX(-PI / 2);
+  const SEG = POLY ? 84 : 150; let g = new T.PlaneGeometry(I.R * 3.1, I.R * 3.1, SEG, SEG); g.rotateX(-PI / 2);
   const p = g.attributes.position, cols = [];
   for (let i = 0; i < p.count; i++) { const wx = I.x + p.getX(i), wz = I.z + p.getZ(i), h = islH1(I, wx, wz); p.setY(i, h);
     const n = Math.sin(wx * 0.21) * Math.sin(wz * 0.17) + 0.5 * Math.sin(wx * 0.05 + wz * 0.07);
@@ -682,7 +717,9 @@ for (const I of ISL) {
     cc.copy(C_WET).lerp(C_SAND, sstep(-0.3, 0.4, h)).lerp(cg, sstep(0.8, 1.7, h)).lerp(C_HI, 0.55 * sstep(I.H * 0.6, I.H * 0.95, h)).lerp(C_ROCK, sstep(1.05, 1.35, n) * sstep(I.H * 0.5, I.H * 0.7, h) * 0.8);
     { const ra = rockH(I, wx, wz); if (ra > 0) cc.lerp(cg.copy(C_RK1).lerp(C_RK2, 0.5 + 0.5 * Math.sin(wx * 0.6 + wz * 0.35 + h)), sstep(0.2, 1.2, ra)); }
     cols.push(cc.r, cc.g, cc.b); }
-  g.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); g.computeVertexNormals();
+  g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+  if (POLY) { g = g.toNonIndexed(); const c = g.attributes.color; for (let i = 0; i < c.count; i += 3) for (const k of [0, 1, 2]) { const v = (c.getComponent(i, k) + c.getComponent(i + 1, k) + c.getComponent(i + 2, k)) / 3; for (let q = 0; q < 3; q++) c.setComponent(i + q, k, v); } }
+  g.computeVertexNormals();
   { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * I.R * 3.1 / 6, uv.getY(i) * I.R * 3.1 / 6); }
   const m = new T.Mesh(g, Object.assign(new T.MeshLambertMaterial({ vertexColors: true, map: groundTex }), { userData: { rough: 0.97 } })); m.position.set(I.x, 0, I.z); m.userData.isl = I; scene.add(m); islandMeshes.push(m);
   const pond = new T.Mesh(new T.CircleGeometry(2.7, 28), springM); pond.rotation.x = -PI / 2; pond.position.set(I.sx, I.hs - 0.22, I.sz); pond.userData.noUW = 1; scene.add(pond);
@@ -698,7 +735,7 @@ const gPTrunk = merge([...Array(7)].flatMap((_, k) => { const um = (k + 0.5) / 7
   c.rotateZ(-Math.atan(1.8 * um * 0.9 / PL * 7 / 7)); c.translate(bendX(um), PL * um, 0);
   const ring = new T.TorusGeometry(0.29 - 0.07 * k / 7, 0.03, 4, 12); ring.rotateX(PI / 2); ring.translate(bendX(k / 7), PL * k / 7, 0); return [c, ring]; }));
 const FB = new T.Color('#2f7d34'), FM = new T.Color('#72bd45'), FT = new T.Color('#d8e46c'), fcol = new T.Color();
-function frond() { const g = new T.PlaneGeometry(1, 4.6, 4, 18), p = g.attributes.position, cols = [];
+function frond() { const g = new T.PlaneGeometry(1, 4.6, POLY ? 2 : 4, POLY ? 7 : 18), p = g.attributes.position, cols = [];
   for (let i = 0; i < p.count; i++) { const x0 = p.getX(i), v = (p.getY(i) + 2.3) / 4.6, edge = Math.abs(x0) * 2;
     const w = Math.sin(Math.min(1, v * 1.08) * PI) * 0.95 + 0.04, saw = 1 - 0.32 * edge * Math.abs(((v * 9) % 1) - 0.5) * 2, x = x0 * 2 * w * 0.8 * saw;
     p.setXYZ(i, x, 1.0 * v - 2.6 * v * v - Math.abs(x) * 0.28 + edge * 0.1, v * 4.3);
@@ -1008,7 +1045,7 @@ const sc = document.createElement('canvas'); sc.width = 256; sc.height = 256; co
 sg.fillStyle = '#f7e7ce'; sg.fillRect(0, 0, 256, 256); sg.fillStyle = '#dc6330'; sg.fillRect(0, 232, 256, 24);
 const sTex = new T.CanvasTexture(sc);
 const logoImg = new Image(); logoImg.onload = () => { sg.drawImage(logoImg, 68, 50, 120, 135); sTex.needsUpdate = true; }; logoImg.src = 'assets/logo-mark-160.png';
-const sail = new T.Mesh(new T.PlaneGeometry(1.8, 1.8, 4, 4), new T.MeshLambertMaterial({ map: sTex, side: T.DoubleSide })); sail.position.set(-1.6, 2.9, -0.65); sail.rotation.y = PI / 2 - 0.25; deck.add(sail);
+const sail = new T.Mesh(new T.PlaneGeometry(1.8, 1.8, 4, 4), Object.assign(new T.MeshLambertMaterial({ map: sTex, side: T.DoubleSide }), { userData: { keepMap: 1 } })); sail.position.set(-1.6, 2.9, -0.65); sail.rotation.y = PI / 2 - 0.25; deck.add(sail);
 const barrel = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.85, 12), soft('#6b4a2f')); barrel.position.set(1.7, 0.72, -1.7); deck.add(barrel);
 const crate = new T.Mesh(new T.BoxGeometry(0.7, 0.5, 0.7), plankM); crate.position.set(1.8, 0.55, 1.6); crate.rotation.y = 0.4; deck.add(crate);
 let rS = ME.rS;
@@ -2053,7 +2090,7 @@ const bubbles = [...Array(24)].map(() => { const b = new T.Mesh(new T.SphereGeom
 function puffBubble(x, y, z) { for (let k = 0; k < 3; k++) { const b = bubbles[bubbleI++ % bubbles.length]; b.position.set(x + (Math.random() - 0.5) * 0.15, y + k * 0.1, z + (Math.random() - 0.5) * 0.15); b.scale.setScalar(0.6 + Math.random()); b.visible = true; b.userData.v = 0.8 + Math.random() * 0.6; } }
 function underwater(t, dt) {
   const surf = waveH(camera.position.x, camera.position.z, t); isUnder = camera.position.y < surf - 0.08;
-  U.uUnder.value = isUnder ? 1 : 0; CAU.value = 0.25 + 0.75 * SKY.day * (1 - WX.dark * 0.7); GLOW.value = 0.32 + 0.9 * (1 - SKY.day);
+  U.uUnder.value = isUnder ? 1 : 0; CAU.value = (0.25 + 0.75 * SKY.day * (1 - WX.dark * 0.7)) * (POLY && !isUnder ? 0.3 : 1); GLOW.value = 0.32 + 0.9 * (1 - SKY.day);
   UWF.copy(SKY.shal).lerp(SKY.deep, 0.55).multiplyScalar(0.8 + 0.3 * SKY.day).lerp(UWDAY, SKY.day * 0.8 * (1 - WX.dark * 0.6)); U.uUWF.value.copy(UWF);
   if (isUnder) { scene.fog.color.copy(UWF); scene.fog.density = 0.045 - 0.017 * SKY.day * (1 - WX.dark); renderer.setClearColor(UWF); }
   sky.visible = !isUnder; sunS.visible = sunS.visible && !isUnder; moonS.visible = moonS.visible && !isUnder; stars.visible = !isUnder; rain.visible = rain.visible && !isUnder;
