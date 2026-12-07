@@ -280,9 +280,9 @@ Object.assign(sunL.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, 
 const torchL = new T.PointLight(0xffa040, 0, 26, 1); scene.add(torchL);
 
 const PAL = {
-  zenD: new T.Color('#2f86d4'), zenN: new T.Color('#040a18'), horD: new T.Color('#bfe6f2'), horN: new T.Color('#0a1830'), horS: new T.Color('#f1a46a'), grey: new T.Color('#8794a0'),
-  deepD: new T.Color('#0a4d68'), deepN: new T.Color('#03141f'), shalD: new T.Color('#1fa5b8'), shalN: new T.Color('#0b3346'),
-  sunHi: new T.Color('#fff0d8'), sunLo: new T.Color('#ffa060'), moon: new T.Color('#9fb6ff'), hemiD: new T.Color('#dff4ff'), hemiN: new T.Color('#3a4a7a')
+  zenD: new T.Color('#2467d8'), zenN: new T.Color('#040a18'), horD: new T.Color('#86e4f4'), horN: new T.Color('#0a1830'), horS: new T.Color('#f1a46a'), grey: new T.Color('#8794a0'),
+  deepD: new T.Color('#0f5c98'), deepN: new T.Color('#03141f'), shalD: new T.Color('#27b0d8'), shalN: new T.Color('#0b3346'),
+  sunHi: new T.Color('#fff2d2'), sunLo: new T.Color('#ffa060'), moon: new T.Color('#9fb6ff'), hemiD: new T.Color('#dff4ff'), hemiN: new T.Color('#3a4a7a')
 };
 const SKY = { zen: new T.Color(), hor: new T.Color(), deep: new T.Color(), shal: new T.Color(), sun: new T.Vector3(), moon: new T.Vector3(), light: new T.Vector3(), lightC: new T.Color(), day: 1, el: 0 };
 
@@ -368,10 +368,10 @@ const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
       float fr=0.03+0.97*pow(1.0-max(dot(n,v),0.0),5.0);
       col=mix(col,skyc,clamp(fr*1.25,0.0,0.92));
       float rl=max(dot(r,uL),0.0);
-      col+=uLC*(pow(rl,260.0)*2.2+pow(rl,40.0)*0.12)*(0.6+0.4*det);
+      col+=uLC*(pow(rl,300.0)*1.8+pow(rl,70.0)*0.05)*(0.6+0.4*det);
       float fn=noise(vW.xz*0.9+vec2(uTime*0.2,0.0))*0.6+noise(vW.xz*2.6-uTime*0.25)*0.4;
       float crest=smoothstep(0.55-uFoam*0.45,1.05-uFoam*0.3,vH+fn*0.35)*(0.22+uFoam*0.5);
-      float foam=clamp(crest+sf*(0.35+0.65*smoothstep(0.3,0.65,fn)),0.0,1.0);
+      float foam=clamp(crest+sf*(0.25+0.55*smoothstep(0.42,0.72,fn)),0.0,1.0);
       col=mix(col,vec3(0.93,0.97,1.0)*(uAmb+0.5*L),foam*0.9);
       float fg=1.0-exp(-pow(d*uFogD,2.0));
       col=mix(col,uFog,fg);
@@ -383,12 +383,21 @@ water.frustumCulled = false; scene.add(water);
 const floor = new T.Mesh(new T.PlaneGeometry(SIZE, SIZE), new T.MeshLambertMaterial({ color: 0x06364a })); floor.rotation.x = -PI / 2; floor.position.y = -12; scene.add(floor);
 
 // ---------- sky, sun and moon sprites, stars ----------
-const skyU = { uZen: { value: SKY.zen }, uHor: { value: SKY.hor }, uSun: { value: SKY.sun }, uMoon: { value: SKY.moon }, uSunC: { value: new T.Color('#fff1d0') }, uDay: { value: 1 }, uClr: { value: 1 } };
+const skyU = { uZen: { value: SKY.zen }, uHor: { value: SKY.hor }, uSun: { value: SKY.sun }, uMoon: { value: SKY.moon }, uSunC: { value: new T.Color('#fff1d0') }, uDay: { value: 1 }, uClr: { value: 1 }, uT: U.uTime };
 const sky = new T.Mesh(new T.SphereGeometry(1500, 32, 16), new T.ShaderMaterial({
   uniforms: skyU, side: T.BackSide, depthWrite: false, depthTest: false,
   vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-  fragmentShader: `uniform vec3 uZen,uHor,uSun,uMoon,uSunC; uniform float uDay,uClr; varying vec3 vD; void main(){ vec3 d=normalize(vD);
-    vec3 col=mix(uHor,uZen,pow(max(d.y,0.0),0.55));
+  fragmentShader: `uniform vec3 uZen,uHor,uSun,uMoon,uSunC; uniform float uDay,uClr,uT; varying vec3 vD;
+    float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hs(i),hs(i+vec2(1.0,0.0)),f.x),mix(hs(i+vec2(0.0,1.0)),hs(i+vec2(1.0,1.0)),f.x),f.y); }
+    float fbm(vec2 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*ns(p); p=p*2.03+vec2(1.7,9.2); a*=0.5; } return v; }
+    void main(){ vec3 d=normalize(vD);
+    vec3 col=mix(uHor,uZen,pow(max(d.y,0.0),0.42));
+    vec2 uv=d.xz/(d.y+0.12); uv=mat2(0.8,-0.6,0.6,0.8)*uv; uv+=vec2(uT*0.004,uT*0.0015);
+    float c=fbm(uv*vec2(0.9,3.6)+fbm(uv*1.3)*1.4);
+    float cir=smoothstep(0.52,0.86,c)*smoothstep(0.0,0.22,d.y)*uClr;
+    vec3 cc=mix(uHor,vec3(1.0,0.99,0.97),0.75)*(0.18+0.82*uDay)+uSunC*pow(max(dot(d,uSun),0.0),6.0)*0.25*uDay;
+    col=mix(col,cc,cir*0.75);
     float s=max(dot(d,uSun),0.0); col+=uSunC*(pow(s,10.0)*0.35*uDay+pow(s,120.0)*0.35)*uClr;
     float m=max(dot(d,uMoon),0.0); col+=vec3(0.25,0.32,0.55)*pow(m,30.0)*0.4*(1.0-uDay)*uClr;
     gl_FragColor=vec4(col,1.0); }`
@@ -422,9 +431,10 @@ const soft = (c, side) => new T.MeshLambertMaterial({ color: c, side: side || T.
 const tri = (a, b, c) => { const g = new T.BufferGeometry().setFromPoints([a, b, c].map(p => new T.Vector3(...p))); g.computeVertexNormals(); return g; };
 const ell = (rx, ry, rz, mat, s1 = 16, s2 = 12) => { const m = new T.Mesh(new T.SphereGeometry(1, s1, s2), mat); m.scale.set(rx, ry, rz); return m; };
 function merge(geos) {
-  const pos = [], nor = [];
-  for (let g of geos) { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.normal) g.computeVertexNormals(); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); }
-  const m = new T.BufferGeometry(); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return m;
+  const pos = [], nor = [], col = [];
+  for (let g of geos) { g = g.index ? g.toNonIndexed() : g; if (!g.attributes.normal) g.computeVertexNormals(); pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    if (g.attributes.color) col.push(...g.attributes.color.array); else for (let i = 0; i < g.attributes.position.count; i++) col.push(1, 1, 1); }
+  const m = new T.BufferGeometry(); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); m.setAttribute('color', new T.Float32BufferAttribute(col, 3)); return m;
 }
 let toastT = 0;
 function toast(msg) { $('toast').textContent = msg; $('toast').style.opacity = 1; toastT = 2.8; }
@@ -469,7 +479,7 @@ for (const I of ISL) {
   for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = new T.Mesh(new T.DodecahedronGeometry(0.35 + rnd() * 0.25, 0), flat('#8d918a')); r.position.set(I.sx + Math.cos(a) * 3.0, I.hs - 0.05, I.sz + Math.sin(a) * 3.0); scene.add(r); }
 }
 // ---------- trees: smooth round trees and curved palms with coconuts (instanced) ----------
-const trunkM = soft('#7a5a3c'), leafRound = new T.MeshLambertMaterial({ color: 0xffffff }), leafPalm = soft('#4aa24a', T.DoubleSide), nutM = soft('#6b4a22');
+const trunkM = soft('#7a5a3c'), leafRound = new T.MeshLambertMaterial({ color: 0xffffff }), leafPalm = new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: T.DoubleSide, emissive: 0x23401a }), nutM = soft('#6b4a22');
 const gTrunk = new T.CylinderGeometry(0.18, 0.34, 3.4, 10, 3); gTrunk.translate(0, 1.7, 0);
 const blob = (r, x, y, z, d) => { const g = new T.IcosahedronGeometry(r, d); g.translate(x, y, z); return g; };
 const gCanopy = merge([blob(2.1, 0, 0, 0, 2), blob(1.5, 1.2, -0.35, 0.3, 1), blob(1.55, -1.1, -0.3, -0.4, 1), blob(1.35, 0.2, 0.85, -0.3, 1), blob(1.3, -0.3, -0.2, 1.1, 1)]);
@@ -477,10 +487,15 @@ const PL = 6.6, bendX = u => 0.9 * u * u;
 const gPTrunk = merge([...Array(7)].flatMap((_, k) => { const um = (k + 0.5) / 7, c = new T.CylinderGeometry(0.21 - 0.07 * (k + 1) / 7, 0.3 - 0.07 * k / 7, PL / 7 * 1.04, 10);
   c.rotateZ(-Math.atan(1.8 * um * 0.9 / PL * 7 / 7)); c.translate(bendX(um), PL * um, 0);
   const ring = new T.TorusGeometry(0.29 - 0.07 * k / 7, 0.03, 4, 12); ring.rotateX(PI / 2); ring.translate(bendX(k / 7), PL * k / 7, 0); return [c, ring]; }));
-function frond() { const g = new T.PlaneGeometry(1, 4.4, 2, 12), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) { const x0 = p.getX(i), v = (p.getY(i) + 2.2) / 4.4, w = Math.sin(Math.min(1, v * 1.15) * PI) * 0.55 + 0.05, x = x0 * 2 * w * 0.6;
-    p.setXYZ(i, x, 0.9 * v - 2.3 * v * v - Math.abs(x) * 0.35, v * 4.2); } g.computeVertexNormals(); return g; }
-const gCrown = merge([...[...Array(9)].map((_, i) => { const f = frond(); f.rotateX(-0.25 + (i % 2) * 0.2); f.rotateY(i / 9 * TAU); return f; }), blob(0.35, 0, -0.1, 0, 1)]);
+const FB = new T.Color('#2f7d34'), FM = new T.Color('#72bd45'), FT = new T.Color('#d8e46c'), fcol = new T.Color();
+function frond() { const g = new T.PlaneGeometry(1, 4.6, 4, 18), p = g.attributes.position, cols = [];
+  for (let i = 0; i < p.count; i++) { const x0 = p.getX(i), v = (p.getY(i) + 2.3) / 4.6, edge = Math.abs(x0) * 2;
+    const w = Math.sin(Math.min(1, v * 1.08) * PI) * 0.95 + 0.04, saw = 1 - 0.32 * edge * Math.abs(((v * 9) % 1) - 0.5) * 2, x = x0 * 2 * w * 0.8 * saw;
+    p.setXYZ(i, x, 1.0 * v - 2.6 * v * v - Math.abs(x) * 0.28 + edge * 0.1, v * 4.3);
+    fcol.copy(FB).lerp(FM, Math.min(1, v * 1.6)).lerp(FT, sstep(0.45, 1, v) * 0.85).multiplyScalar(1 - 0.18 * edge + (edge < 0.3 ? 0.12 : 0)); cols.push(fcol.r, fcol.g, fcol.b); }
+  g.setAttribute('color', new T.Float32BufferAttribute(cols, 3)); g.computeVertexNormals(); return g; }
+const gCrown = merge([...[...Array(10)].map((_, i) => { const f = frond(); f.rotateZ((i % 2 ? 1 : -1) * 0.25); f.rotateX(-0.35 + (i % 3) * 0.2); f.rotateY(i / 10 * TAU + (i % 2) * 0.2); return f; }), blob(0.4, 0, -0.1, 0, 1)]); gCrown.scale(1.2, 1.2, 1.2);
+{ const c = gCrown.attributes.color, p = gCrown.attributes.position; for (let i = c.count - 1; i >= 0 && Math.hypot(p.getX(i), p.getZ(i)) < 0.45 && p.getY(i) < 0.35; i--) c.setXYZ(i, 0.42, 0.3, 0.16); }
 const gNut = new T.SphereGeometry(0.17, 10, 8);
 const NUTS = [[0.2, -0.3, 0.12], [-0.15, -0.34, 0.16], [0.02, -0.32, -0.22]];
 const trees = [], rounds = [], palms = [];
@@ -553,7 +568,7 @@ const barkTex = canTex((g, n) => { g.fillStyle = '#b48552'; g.fillRect(0, 0, n, 
   for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(255,230,190,.12)'; g.fillRect(Math.random() * n, 0, 1, n); } }, 128);
 const logM = new T.MeshLambertMaterial({ map: barkTex, color: 0xf2dcc0 }), logM2 = new T.MeshLambertMaterial({ map: barkTex, color: 0xcdb08c }), beamM = new T.MeshLambertMaterial({ map: plankTex, color: 0xa88060 }), ropeM = soft('#d8c08a');
 const ghostM = new T.MeshBasicMaterial({ color: 0x3fd2ea, transparent: true, opacity: 0.45, depthWrite: false }); ghostM.userData.noUW = 1;
-const plankM = new T.MeshLambertMaterial({ map: plankTex }), darkWood = flat('#5a3a22'), roofM = new T.MeshLambertMaterial({ map: plankTex, color: 0xffb08a });
+const plankM = new T.MeshLambertMaterial({ map: plankTex }), deckM = new T.MeshLambertMaterial({ map: plankTex, color: 0xe8cfa8 }), darkWood = flat('#5a3a22'), roofM = new T.MeshLambertMaterial({ map: plankTex, color: 0xffb08a });
 const PIECES = new Map(), walkables = [];
 let buildType = null, stairDir = 0;
 function addTile(i, j) {
@@ -561,8 +576,9 @@ function addTile(i, j) {
   for (let k = 0; k < 4; k++) { const lg = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, TS + 0.12, 14), k & 1 ? logM : logM2); lg.rotation.z = PI / 2; lg.position.set(0, 0, (k - 1.5) * 0.65); g.add(lg); }
   for (const s of [-1, 1]) { const b = new T.Mesh(new T.BoxGeometry(0.22, 0.12, TS - 0.1), beamM); b.position.set(s * (TS / 2 - 0.35), 0.3, 0); g.add(b);
     const r = new T.Mesh(new T.TorusGeometry(0.33, 0.045, 4, 8), ropeM); r.position.set(s * (TS / 2 - 0.35), 0.02, 0); r.rotation.y = PI / 2; g.add(r); }
+  const dk = new T.Mesh(new T.BoxGeometry(TS - 0.04, 0.07, TS - 0.04), deckM); dk.position.y = 0.3; g.add(dk);
   g.rotation.y = rot ? PI / 2 : 0; g.position.set((i + 0.5) * TS, 0, (j + 0.5) * TS);
-  deck.add(g); cells.set(ck(i, j), g); patchAll(); rebuildGhosts();
+  deck.add(g); cells.set(ck(i, j), g); rebuildRails(); patchAll(); rebuildGhosts();
 }
 const box = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
 function makeEdge(type) {
@@ -585,7 +601,22 @@ function placePiece(key, type, dir) {
   if (k === 's') { m = new T.Group(); for (let s = 0; s < 8; s++) { const top = (s + 1) * ROOF / 8, st = box(1.15, top, TS / 8 + 0.01, plankM, 0, top / 2, -TS / 2 + (s + 0.5) * TS / 8); st.userData.walk = 1; m.add(st); walkables.push(st); }
     for (const sx of [-1, 1]) { const str = box(0.08, 0.2, Math.hypot(TS, ROOF), darkWood, sx * 0.62, ROOF / 2, 0); str.rotation.x = -Math.atan2(ROOF, TS); m.add(str); }
     m.position.set((i + 0.5) * TS, 0.3, (j + 0.5) * TS); m.rotation.y = dir * PI / 2; }
-  deck.add(m); PIECES.set(key, { type, m, dir, sx: Math.sin(dir * PI / 2), sz: Math.cos(dir * PI / 2) }); patchAll();
+  deck.add(m); PIECES.set(key, { type, m, dir, sx: Math.sin(dir * PI / 2), sz: Math.cos(dir * PI / 2) }); if (k === 'h' || k === 'v') rebuildRails(); patchAll();
+}
+const rails = new T.Group(), postM = new T.MeshLambertMaterial({ map: barkTex, color: 0xc9a27a }), railRope = soft('#cdb07a');
+const gPost = merge([new T.CylinderGeometry(0.075, 0.085, 1.15, 8).translate(0, 0.575, 0), new T.ConeGeometry(0.075, 0.16, 8).translate(0, 1.23, 0)]);
+function rebuildRails() {
+  if (!rails.parent) deck.add(rails);
+  rails.children.forEach(c => c.geometry !== gPost && c.geometry.dispose()); rails.clear(); const posts = new Map();
+  const addPost = (x, z) => { const k = x.toFixed(2) + ',' + z.toFixed(2); if (!posts.has(k)) { posts.set(k, 1); const p = new T.Mesh(gPost, postM); p.position.set(x, 0.33, z); rails.add(p); } };
+  for (const key of cells.keys()) { const [i, j] = key.split(',').map(Number);
+    for (const [ek, ni, nj, x0, z0, x1, z1] of [['h:' + i + ':' + j, i, j - 1, i, j, i + 1, j], ['h:' + i + ':' + (j + 1), i, j + 1, i, j + 1, i + 1, j + 1], ['v:' + i + ':' + j, i - 1, j, i, j, i, j + 1], ['v:' + (i + 1) + ':' + j, i + 1, j, i + 1, j, i + 1, j + 1]]) {
+      if (cells.has(ck(ni, nj)) || PIECES.has(ek)) continue;
+      const ax = x0 * TS, az = z0 * TS, bx = x1 * TS, bz = z1 * TS, mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      addPost(ax, az); addPost(bx, bz); addPost(mx, mz);
+      for (const [h, sag] of [[0.62, 0.1], [1.02, 0.13]]) for (const [px, pz, qx, qz] of [[ax, az, mx, mz], [mx, mz, bx, bz]]) {
+        const c = new T.QuadraticBezierCurve3(new T.Vector3(px, 0.33 + h, pz), new T.Vector3((px + qx) / 2, 0.33 + h - sag * 2, (pz + qz) / 2), new T.Vector3(qx, 0.33 + h, qz));
+        rails.add(new T.Mesh(new T.TubeGeometry(c, 8, 0.028, 5, false), railRope)); } } }
 }
 function edgesOf(i, j) { return ['h:' + i + ':' + j, 'h:' + i + ':' + (j + 1), 'v:' + i + ':' + j, 'v:' + (i + 1) + ':' + j]; }
 function rebuildGhosts() {
