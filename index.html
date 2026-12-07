@@ -1200,13 +1200,13 @@ function buildAvatar(k) {
   const put = (geo, col, x, y, z, par = body, r, dbl) => { const m = new T.Mesh(geo, avMat(col, dbl)); m.position.set(x, y, z); if (r) m.rotation.set(r[0], r[1], r[2]); par.add(m); return m; };
   const C = (rt, rb, h, s = 8, open, t0 = 0, tl = PI * 2) => new T.CylinderGeometry(rt, rb, h, Math.max(s * 2, 16), 1, open, t0, tl), B = RB;
   const half = (r, s = 8) => new T.SphereGeometry(r, 24, 10, 0, PI * 2, 0, PI / 2);
-  const sw = f ? 0.2 : 0.245, lr = f ? 0.075 : 0.085;
+  const sw = f ? 0.21 : 0.255, lr = f ? 0.095 : 0.11; // stylized: chunky limbs, big head, big hands and shoes
   // chân (khớp ở hông)
   const leg = sx => {
     const piv = new T.Group(); piv.position.set(sx, 0.93, 0); body.add(piv);
     put(C(lr, lr * 0.78, 0.84, 7), o.legs ?? o.pants, 0, -0.42, 0, piv); put(new T.SphereGeometry(lr * 0.92, 14, 10), o.legs ?? o.pants, 0, -0.42, 0.005, piv); put(new T.SphereGeometry(lr, 14, 10), o.pants, 0, 0, 0, piv);
-    if (f) { put(B(0.09, 0.06, 0.2), o.shoes, 0, -0.86, 0.035, piv); put(C(0.012, 0.012, 0.07, 4), o.shoes, 0, -0.85, -0.05, piv); }
-    else put(B(0.12, 0.085, 0.26), o.shoes, 0, -0.885, 0.04, piv);
+    if (f) { put(B(0.13, 0.085, 0.25), o.shoes, 0, -0.865, 0.045, piv); put(C(0.016, 0.016, 0.07, 4), o.shoes, 0, -0.85, -0.06, piv); }
+    else put(B(0.17, 0.12, 0.32), o.shoes, 0, -0.875, 0.055, piv);
     return piv;
   };
   const legL = leg(-0.1), legR = leg(0.1);
@@ -1217,17 +1217,18 @@ function buildAvatar(k) {
   { const sh = put(new T.SphereGeometry(f ? 0.19 : 0.235, 20, 10, 0, PI * 2, 0, PI / 2), o.shirt, 0, 1.53, 0); sh.scale.set(1, 0.32, 0.66); }
   put(C(0.05, 0.06, 0.15, 6), o.skin, 0, 1.6, 0.005);
   // đầu
-  const head = new T.Group(); head.position.set(0, 1.77, 0.01); head.scale.setScalar(0.94); body.add(head); const hat = o.x === "farmer" || o.x === "engineer";
+  const head = new T.Group(); head.position.set(0, 1.9, 0.02); head.scale.setScalar(1.62); body.add(head); const hat = o.x === "farmer" || o.x === "engineer";
   put(new T.SphereGeometry(0.15, 28, 20), o.skin, 0, 0, 0, head).scale.set(0.98, 1.16, 1.04);
   for (const s of [-1, 1]) {
-    put(new T.SphereGeometry(0.026, 14, 10), 0xf6f3ee, s * 0.055, 0.015, 0.142, head).scale.set(1, 0.9, 0.5); put(new T.SphereGeometry(0.015, 12, 8), 0x2a1c14, s * 0.053, 0.012, 0.153, head).scale.set(1, 1.1, 0.5);
-    put(B(0.058, 0.014, 0.02), o.hair, s * 0.055, 0.058, 0.155, head, [0, 0, s * -0.12]);
+    put(new T.SphereGeometry(0.034, 14, 10), 0xfbfaf6, s * 0.058, 0.004, 0.136, head).scale.set(0.95, 1.2, 0.45); put(new T.SphereGeometry(0.022, 12, 8), 0x2a1c14, s * 0.056, -0.002, 0.148, head).scale.set(1, 1.2, 0.5);
+    put(new T.SphereGeometry(0.0075, 8, 6), 0xffffff, s * 0.056 + 0.009, 0.012, 0.158, head);
+    put(B(0.064, 0.02, 0.022), o.hair, s * 0.058, 0.06, 0.15, head, [0, 0, s * -0.16]);
+    put(new T.SphereGeometry(0.026, 10, 8), 0xff8c7a, s * 0.09, -0.05, 0.128, head).scale.set(1, 0.55, 0.3);
     put(B(0.03, 0.05, 0.035), o.skin, s * 0.152, 0, 0, head);
     if (f) put(new T.IcosahedronGeometry(0.014, 0), 0xe2bd55, s * 0.156, -0.045, 0, head);
   }
-  put(new T.ConeGeometry(0.024, 0.075, 10), o.skin, 0, -0.03, 0.168, head, [PI / 2 - 0.45, 0, 0]).scale.set(1, 1, 0.8); put(new T.SphereGeometry(0.02, 10, 8), o.skin, 0, -0.052, 0.17, head).scale.set(1.3, 0.8, 1);
-  for (const s of [-1, 1]) put(new T.SphereGeometry(0.035, 10, 8), o.skin, s * 0.075, -0.045, 0.125, head).scale.set(1, 0.8, 0.6);
-  put(B(f ? 0.055 : 0.06, f ? 0.016 : 0.012, 0.02), f ? 0xc23d5a : 0x8a4b3b, 0, -0.088, 0.146, head);
+  put(new T.SphereGeometry(0.022, 10, 8), o.skin, 0, -0.04, 0.158, head).scale.set(1.2, 0.85, 1);
+  put(new T.TorusGeometry(0.03, f ? 0.009 : 0.008, 4, 10, PI), f ? 0xc23d5a : 0x7a3b2e, 0, -0.072, 0.142, head, [0, 0, PI]);
   // tóc
   if (!hat) { const cap = put(half(0.162), o.hair, 0, 0.025, -0.006, head); cap.scale.set(1, 1.12, 1.08); }
   put(B(hat ? 0.27 : 0.29, hat ? 0.12 : 0.16, 0.12), o.hair, 0, hat ? -0.02 : 0.0, -0.1, head);
@@ -1240,15 +1241,15 @@ function buildAvatar(k) {
     for (const s of [-1, 1]) put(B(0.04, 0.14, 0.05), o.hair, s * 0.14, -0.02, 0.06, head);
   }
   if (o.beard) { put(B(0.25, 0.1, 0.09), o.hair, 0, -0.105, 0.085, head); put(B(0.12, 0.03, 0.03), o.hair, 0, -0.058, 0.158, head); }
-  if (o.glasses) for (const s of [-1, 1]) { put(new T.TorusGeometry(0.032, 0.006, 4, 8), 0x222222, s * 0.056, 0.015, 0.172, head); put(B(0.04, 0.007, 0.007), 0x222222, 0, 0.02, 0.174, head); }
+  if (o.glasses) for (const s of [-1, 1]) { put(new T.TorusGeometry(0.044, 0.007, 4, 8), 0x222222, s * 0.058, 0.004, 0.166, head); put(B(0.04, 0.007, 0.007), 0x222222, 0, 0.02, 0.174, head); }
   // tay (khớp ở vai)
   const arm = s => {
     const piv = new T.Group(); piv.position.set(s * sw, 1.49, 0); piv.rotation.z = s * 0.07; body.add(piv);
-    const up = o.sleeve === "none" ? o.skin : o.arm ?? o.shirt, r0 = f ? 0.05 : 0.06;
+    const up = o.sleeve === "none" ? o.skin : o.arm ?? o.shirt, r0 = f ? 0.065 : 0.078;
     put(C(r0 + 0.012, r0 + 0.008, 0.12, 7), o.sleeve === "none" ? o.shirt : up, 0, -0.03, 0, piv);
     if (o.sleeve === "rolled") { put(C(r0, r0 * 0.9, 0.3, 7), up, 0, -0.16, 0, piv); put(C(r0 + 0.008, r0 + 0.008, 0.05, 7), up, 0, -0.31, 0, piv); put(C(r0 * 0.85, r0 * 0.75, 0.27, 7), o.skin, 0, -0.46, 0, piv); }
     else put(C(r0, r0 * 0.75, 0.56, 7), up, 0, -0.3, 0, piv);
-    put(B(0.062, 0.09, 0.034), o.skin, 0, -0.655, 0.008, piv); put(C(0.012, 0.014, 0.055, 5), o.skin, s * -0.03, -0.635, 0.03, piv, [0.5, 0, s * 0.5]); put(new T.SphereGeometry(0.036, 12, 8), o.skin, 0, -0.6, 0.005, piv).scale.set(1, 0.8, 0.75); put(new T.SphereGeometry(r0 + 0.012, 14, 10), o.sleeve === 'none' ? o.skin : (o.arm ?? o.shirt), 0, 0.0, 0, piv);
+    put(B(0.105, 0.12, 0.075), o.skin, 0, -0.665, 0.01, piv); put(C(0.022, 0.024, 0.07, 5), o.skin, s * -0.05, -0.63, 0.035, piv, [0.5, 0, s * 0.5]); put(new T.SphereGeometry(0.05, 12, 8), o.skin, 0, -0.6, 0.005, piv).scale.set(1, 0.8, 0.8); put(new T.SphereGeometry(r0 + 0.012, 14, 10), o.sleeve === 'none' ? o.skin : (o.arm ?? o.shirt), 0, 0.0, 0, piv);
     if (f) put(new T.TorusGeometry(0.042, 0.009, 4, 10), 0xe2bd55, 0, -0.55, 0, piv, [PI / 2, 0, 0]);
     return piv;
   };
@@ -1297,10 +1298,10 @@ function buildAvatar(k) {
     for (let i = 0; i < 7; i++) put(new T.OctahedronGeometry(0.014), 0xffe28a, Math.sin(i * 1.7) * 0.12, 1.2 + (i % 4) * 0.08, 0.135);
   }
   if (o.x === "shorts") {
-    for (const lg of [legL, legR]) { put(C(0.112, 0.102, 0.34, 8), o.pants, 0, -0.13, 0, lg); put(C(0.114, 0.114, 0.03, 8), 0xffffff, 0, -0.29, 0, lg); }
+    for (const lg of [legL, legR]) { put(C(0.135, 0.125, 0.34, 8), o.pants, 0, -0.13, 0, lg); put(C(0.137, 0.137, 0.03, 8), 0xffffff, 0, -0.29, 0, lg); }
     put(C(0.19, 0.19, 0.05, 10), 0xffffff, 0, 1.07, 0).scale.z = 0.74;
-    for (const s of [-1, 1]) put(B(0.07, 0.035, 0.02), 0x111111, s * 0.056, 0.015, 0.175, head);
-    put(B(0.16, 0.012, 0.012), 0x111111, 0, 0.028, 0.176, head);
+    for (const s of [-1, 1]) put(B(0.088, 0.055, 0.02), 0x111111, s * 0.058, 0.004, 0.165, head);
+    put(B(0.18, 0.014, 0.014), 0x111111, 0, 0.026, 0.168, head);
   }
   if (o.x === "bikini") {
     for (const s of [-1, 1]) { put(new T.SphereGeometry(0.062, 7, 5), o.pants, s * 0.068, 1.4, 0.1).scale.set(1, 0.85, 0.65);
@@ -1308,6 +1309,8 @@ function buildAvatar(k) {
     put(C(0.186, 0.186, 0.03, 10, true), o.pants, 0, 1.39, 0, body, null, true).scale.z = 0.68;
     put(new T.IcosahedronGeometry(0.03, 0), 0xffd34d, -0.12, 0.13, 0.08, head);
   }
+  // stylized proportions: shorter legs (feet stay on the ground), everything above them moves down
+  { const D = 0.16, k = (0.93 - D) / 0.93; for (const c of body.children) { if (c === legL || c === legR) { c.position.y -= D; c.scale.y = k; } else c.position.y -= D; } }
   return { body, armL, armR, legL, legR, head };
 }
 const AVKEYS = Object.keys(AVS);
@@ -1316,7 +1319,7 @@ function avThumb(k) {
   const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputColorSpace = T.LinearSRGBColorSpace;
   const S = new T.Scene(); S.add(new T.HemisphereLight(0xfff1e0, 0x3a2a20, 1.8)); const sn = new T.DirectionalLight(0xffe2c0, 2.2); sn.position.set(3, 6, 8); S.add(sn);
   const a = buildAvatar(k); a.body.rotation.y = 0.35; S.add(a.body);
-  const cam = new T.PerspectiveCamera(30, 0.8, 0.1, 50); cam.position.set(0, 1.15, 4.1); cam.lookAt(0, 1.0, 0); r.render(S, cam);
+  const cam = new T.PerspectiveCamera(30, 0.8, 0.1, 50); cam.position.set(0, 1.25, 4.4); cam.lookAt(0, 1.12, 0); r.render(S, cam);
   const url = cv.toDataURL('image/png'); r.dispose(); r.forceContextLoss && r.forceContextLoss(); return url;
 }
 function makeSpearHeld() { const m = new T.Mesh(spearGeo, vcM); m.position.set(0, -0.65, 0.2); return m; }
