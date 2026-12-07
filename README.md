@@ -26,4 +26,4 @@ Kéo chuột để xoay camera, lăn chuột để phóng to/thu nhỏ.
 
 Giao diện theo chủ đề đại dương: kính biển sâu, dải màu aqua #9AF3F6 → #1478C4, chữ trắng bọt sóng #EAF8FF, vẫn giữ logo 3DARCHTECH (trong `assets/`).
 
-Đồ họa: nước biển phản chiếu bầu trời, ánh nắng lấp lánh, gợn sóng nhỏ, bọt trên đỉnh sóng, vùng nước nông xanh ngọc và sóng vỗ bờ quanh đảo; bóng đổ mềm theo mặt trời và mặt trăng; bè gỗ có vân, sàn ván và lan can cọc gỗ + dây thừng; bầu trời xanh tươi với mây sợi mỏng trôi chậm; dừa lá bản to chuyển xanh vàng; đảo có cỏ.
+Đồ họa: nước biển phản chiếu bầu trời, ánh nắng lấp lánh, gợn sóng nhỏ, bọt trên đỉnh sóng, vùng nước nông xanh ngọc và sóng vỗ bờ quanh đảo; bóng đổ mềm theo mặt trời và mặt trăng; bè gỗ có vân, sàn ván và lan can cọc gỗ + dây thừng; bầu trời xanh tươi với mây sợi mỏng trôi chậm; dừa lá bản to chuyển xanh vàng; đảo có cỏ, mỏm đá lớn và bụi tre; nước trong thấy rạn san hô, rong và đàn cá nhiệt đới quanh đảo; cá mập, cá heo, cá nhỏ có thân mượt; nhân vật Smart Cam bo tròn, khớp mượt.
