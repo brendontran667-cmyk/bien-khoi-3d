@@ -35,6 +35,11 @@ button[disabled]{opacity:.4;cursor:default}
 #brand b{font-size:15px;font-weight:800;white-space:nowrap}
 #brand small{display:block;color:var(--mute);font-size:12px;font-weight:400}
 #brand button{min-height:36px;font-size:13px;padding:0 12px;margin-left:4px}
+#ach-b{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:13px;color:#ffe08a;background:rgba(255,210,90,.14);border:1px solid rgba(255,210,90,.35);border-radius:99px;padding:3px 9px;white-space:nowrap}#ach-b svg{width:16px;height:16px}
+.shop-tabs{display:flex;gap:6px;margin:6px 0}.shop-tabs button{flex:1;min-height:38px}.shop-tabs button[aria-pressed=true]{background:linear-gradient(135deg,#9AF3F6,#1478C4);color:#04253a}
+.price{font-weight:800;color:#ffe08a}
+#offer{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;max-width:360px;text-align:center;display:grid;gap:10px}#offer .btns{display:flex;gap:8px;justify-content:center}#offer .btns button{min-height:42px;padding:0 18px}
+#bag .trade{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;gap:6px;font-size:13px}#bag .trade .row{display:grid;grid-template-columns:1fr 70px;gap:6px}
 #status{top:14px;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 28px));padding:10px 14px;text-align:center;transition:border-color .2s,box-shadow .2s}
 #status b{font-size:16px;font-weight:800;display:block}
 #status span{color:var(--mute);font-size:13px}
@@ -224,7 +229,7 @@ body.aiming canvas{cursor:none!important}
 <div id="vig"></div><div id="flash"></div>
 <div id="load"><div><img src="assets/logo-full.png" alt="3DARCHTECH"><svg class="wave" style="width:200px;margin:0 auto 8px" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7Q7.5 1 15 7T30 7T45 7T60 7T75 7T90 7T105 7T120 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Đang tải đại dương 3D…</div></div>
 
-<div class="card hidden" id="brand"><img src="assets/logo-mark-160.png" alt=""><div><b id="me-nick">Ocean Survival</b><small id="who">Nông dân</small></div><button id="swap" title="Lưu tiến độ và thoát">Thoát</button></div>
+<div class="card hidden" id="brand"><img src="assets/logo-mark-160.png" alt=""><div><b id="me-nick">Ocean Survival</b><small id="who">Nông dân</small></div><span id="ach-b" title="Tiền ACH: mua bán ở cửa hàng, trao đổi với người chơi"></span><button id="swap" title="Lưu tiến độ và thoát">Thoát</button></div>
 <div class="card hidden" id="status"><b id="st-t">Trên bè · An toàn</b><span id="st-s">Nhấp vào mặt nước để bơi</span><div class="bar"><i id="bar-i"></i></div></div>
 <div class="card" id="toast"></div>
 <div class="card hidden" id="wx" aria-live="polite"><span id="wx-i"></span><div><b id="wx-n">Nắng</b><small id="wx-s">07:00 · Ban ngày</small></div></div>
@@ -236,6 +241,7 @@ body.aiming canvas{cursor:none!important}
   <button id="act-build" title="Xây dựng (phím B)" aria-pressed="false"></button>
   <button id="act-sleep" title="Ngủ (phím Z)" aria-pressed="false"></button>
   <button id="act-bag" title="Đồ đạc: bỏ bớt hoặc tặng (phím I)"></button>
+  <button id="act-shop" title="Cửa hàng: mua bán bằng ACH (phím H)"></button>
   <button id="act-dive" class="hidden" title="Lặn xuống / nổi lên (phím Q)" aria-pressed="false"></button>
   <button id="act-run" title="Chạy / bơi nhanh, tốn năng lượng (giữ Shift)" aria-pressed="false"><span id="act-run-t">Chạy nhanh</span></button>
   <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
@@ -251,6 +257,7 @@ body.aiming canvas{cursor:none!important}
 <div class="fb hidden" id="fb-water"><button id="fb-water-b"></button></div>
 <div class="fb pick hidden" id="fb-pick"><button id="fb-pick-b"></button></div>
 <div class="fb pick hidden" id="fb-chest"><button id="fb-chest-b"></button></div>
+<div class="fb pick hidden" id="fb-trade"><button id="fb-trade-b"></button></div>
 <div class="fb atk hidden" id="fb-host"><button id="fb-host-b"></button></div>
 <div class="card hidden" id="dead"><h2 id="dead-h">Bạn đã hết máu!</h2><p>Hồi sinh trên bè sau</p><b id="dead-n">10</b></div>
 <div class="card hidden" id="warn" role="alertdialog" aria-labelledby="warn-h"><span id="warn-i"></span><h3 id="warn-h"></h3><p id="warn-p"></p><button id="warn-ok">Đã hiểu</button></div>
@@ -265,7 +272,18 @@ body.aiming canvas{cursor:none!important}
   <h2>Đồ đạc</h2><p>Bỏ bớt đồ xuống chỗ bạn đứng (ai cũng nhặt được trong 30 phút) hoặc tặng cho người chơi ở gần.</p>
   <label class="to">Tặng cho<select id="bag-to"></select></label>
   <div id="blist"></div>
+  <div class="trade"><b>Đề nghị trao đổi với người đã chọn ở trên</b>
+    <div class="row"><select id="tr-give" aria-label="Món bạn đưa"></select><input type="number" id="tr-gn" min="1" value="1" aria-label="Số lượng đưa"></div>
+    <div class="row"><select id="tr-ask" aria-label="Món bạn muốn nhận"></select><input type="number" id="tr-an" min="1" value="10" aria-label="Số lượng muốn nhận"></div>
+    <button id="tr-send">Gửi đề nghị</button><small style="color:var(--mute)">Món bạn đưa được giữ lại cho đến khi người kia đồng ý (tối đa 2 phút), từ chối thì trả lại.</small></div>
 </div>
+<div class="card panel hidden" id="shop" role="dialog" aria-label="Cửa hàng">
+  <button class="x" data-close="shop" aria-label="Đóng">✕</button>
+  <h2 id="shop-h">Cửa hàng</h2><p>Bạn đang có <b class="price" id="shop-ach">0 ACH</b>. Mua đồ bằng ACH hoặc bán bớt đồ để lấy ACH.</p>
+  <div class="shop-tabs" role="group"><button id="shop-buy" aria-pressed="true">Mua</button><button id="shop-sell" aria-pressed="false">Bán</button></div>
+  <div id="slist"></div>
+</div>
+<div class="card hidden" id="offer" role="alertdialog" aria-labelledby="offer-h"><h3 id="offer-h">Đề nghị trao đổi</h3><p id="offer-p"></p><div class="btns"><button id="offer-no">Từ chối</button><button class="primary" id="offer-ok">Đồng ý</button></div></div>
 <div class="card panel hidden" id="chest" role="dialog" aria-label="Rương đồ">
   <button class="x" data-close="chest" aria-label="Đóng">✕</button>
   <h2 id="chest-h">Rương đồ</h2><p id="chest-p">Cất đồ vào rương để không bị rơi mất khi chết.</p>
@@ -340,6 +358,7 @@ let playing = false;
 
 // ---------- icons (inline SVG) ----------
 const ICON = {
+  ach: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#f2c44a" stroke="#a8761c" stroke-width="2.5"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="#fff1b8" stroke-width="1.5"/><path d="M14.5 26l5.5-13 5.5 13M16.5 21.5h7" fill="none" stroke="#8a5a10" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   knife: '<svg viewBox="0 0 40 40"><path d="M8 32l6-6" stroke="#6b4a2f" stroke-width="5" stroke-linecap="round"/><path d="M13 27L31 7c2 4 0 9-4 12L17 30z" fill="#dfe6ea" stroke="#8c979e"/></svg>',
   axe: '<svg viewBox="0 0 40 40"><path d="M10 34L27 9" stroke="#c79358" stroke-width="4" stroke-linecap="round"/><path d="M22 6c7-1 12 4 11 11l-7-3-6-4z" fill="#cfd6dc" stroke="#7d868c"/></svg>',
   boat: '<svg viewBox="0 0 40 40"><path d="M4 20h32l-5 10H9z" fill="#b07a45" stroke="#2a1206"/><path d="M7 22h26" stroke="#dc6330" stroke-width="2"/><path d="M12 14l14 14M28 14L14 28" stroke="#e3b173" stroke-width="2"/></svg>',
@@ -729,6 +748,15 @@ for (const I of ISL) {
   const pond = new T.Mesh(new T.CircleGeometry(2.7, 28), springM); pond.rotation.x = -PI / 2; pond.position.set(I.sx, I.hs - 0.22, I.sz); pond.userData.noUW = 1; scene.add(pond);
   for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = new T.Mesh(new T.DodecahedronGeometry(0.35 + rnd() * 0.25, 0), flat('#8d918a')); r.position.set(I.sx + Math.cos(a) * 3.0, I.hs - 0.05, I.sz + Math.sin(a) * 3.0); scene.add(r); }
 }
+// ---------- island villages: a clearing deep in the forest on every island ----------
+const VILLAGES = [];
+for (const I of ISL) { const mt = I.rocks.find(r => r.m); let best = null, bs = -1e9;
+  for (let k = 0; k < 48; k++) { const th = I.a + k * 0.53, d = reOf(I, th) * (0.3 + (k % 4) * 0.06), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, y = islH1(I, x, z);
+    if (y < 2.5 || Math.hypot(x - I.sx, z - I.sz) < 30 || (mt && Math.hypot(x - mt.x, z - mt.z) < mt.r * 1.25 + 16)) continue;
+    let rough = 0; for (let a = 0; a < 8; a++) rough += Math.abs(islH1(I, x + Math.cos(a) * 13, z + Math.sin(a) * 13) - y);
+    const sc = -rough - (mt ? 0 : 0); if (sc > bs) { bs = sc; best = { I, x, z, y, r: 15 }; } }
+  if (best) VILLAGES.push(best); }
+const inVillage = (x, z, pad = 0) => VILLAGES.some(v => Math.abs(x - v.x) < v.r + pad && Math.abs(z - v.z) < v.r + pad && Math.hypot(x - v.x, z - v.z) < v.r + pad);
 POLYCAP = false; // island vegetation stays smooth
 // ---------- trees: smooth round trees and curved palms with coconuts (instanced) ----------
 const trunkM = soft('#7a5a3c'), leafRound = new T.MeshLambertMaterial({ color: 0xffffff }), leafPalm = new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: T.DoubleSide, emissive: 0x23401a }), nutM = soft('#6b4a22');
@@ -756,7 +784,7 @@ for (const I of ISL) {
   for (let tries = 0; tries < want * 8 && cnt < want; tries++) {
     const th = rnd() * TAU, d = reOf(I, th) * (0.18 + rnd() * 0.66), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, y = islH1(I, x, z);
     if (y < 1.4 || y > I.H * 0.85 || Math.hypot(x - I.sx, z - I.sz) < 6.5 || rockH(I, x, z) > 0.2) continue;
-    if (trees.some(t => Math.abs(t.x - x) < 4 && Math.abs(t.z - z) < 4 && Math.hypot(t.x - x, t.z - z) < 3.3)) continue;
+    if (trees.some(t => Math.abs(t.x - x) < 4 && Math.abs(t.z - z) < 4 && Math.hypot(t.x - x, t.z - z) < 3.3) || inVillage(x, z, 3)) continue;
     const palm = y < I.H * 0.3 ? rnd() < 0.5 : rnd() < 0.12;
     const t = { I, x, z, y: y - 0.2, s: 0.85 + rnd() * 0.45, ry: rnd() * TAU, palm, hp: 4, fall: 0, gone: false, shake: 0, lean: 0, nuts: palm ? 3 : 0 };
     if (!palm && rnd() < (y > I.H * 0.45 ? 0.6 : 0.3)) t.pine = true;
@@ -811,6 +839,33 @@ trees.forEach(treeM);
   spots.forEach(([x, y, z, sc], i) => { e4.set(R2() * 3, R2() * 3, R2() * 3); im.setMatrixAt(i, m4.compose(v4.set(x, y - sc * 0.45, z), q4.setFromEuler(e4), s4.set(sc * (0.8 + R2() * 0.5), sc * (0.6 + R2() * 0.5), sc * (0.8 + R2() * 0.5))));
     POLYCAP = true; im.setColorAt(i, cl.setHSL(0.1 + R2() * 0.05, 0.06 + R2() * 0.06, 0.45 + R2() * 0.17)); });
   scene.add(im); }
+// huts, fire pit, totem and drying racks for each village (flatten-free: every piece sits on the terrain height)
+const fireM = new T.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.9 }); fireM.userData.noUW = 1;
+for (const v of VILLAGES) { const g = new T.Group(), I = v.I, wall = soft('#b08a5a'), thatch = soft('#caa75a'), dark = soft('#3a2a1c'), wood = soft('#7a5634'), stone = soft('#8d8a80');
+  v.huts = []; const n = 5;
+  for (let k = 0; k < n; k++) { const a = k / n * TAU + 0.4, hx = v.x + Math.cos(a) * 10, hz = v.z + Math.sin(a) * 10, hy = islH1(I, hx, hz), h = new T.Group(); h.position.set(hx, hy - 0.1, hz); h.rotation.y = -a - PI / 2;
+    const w = new T.Mesh(new T.CylinderGeometry(2.1, 2.3, 2.0, 16), wall); w.position.y = 1; h.add(w);
+    const rf = new T.Mesh(new T.ConeGeometry(3.0, 2.6, 16), thatch); rf.position.y = 3.25; h.add(rf);
+    const rim = new T.Mesh(new T.TorusGeometry(2.75, 0.12, 6, 20), soft('#a8863e')); rim.rotation.x = PI / 2; rim.position.y = 2.05; h.add(rim);
+    const dr = new T.Mesh(new T.BoxGeometry(0.9, 1.5, 0.3), dark); dr.position.set(0, 0.75, 2.15); h.add(dr);
+    for (const sx of [-1, 1]) { const po = new T.Mesh(new T.CylinderGeometry(0.07, 0.08, 1.8, 6), wood); po.position.set(sx * 0.6, 0.9, 2.3); h.add(po); }
+    const tip = new T.Mesh(new T.ConeGeometry(0.18, 0.7, 6), wood); tip.position.y = 4.8; h.add(tip);
+    g.add(h); v.huts.push([hx, hz, 2.35]); }
+  // fire pit with a ring of stones, crossed logs and a flickering flame
+  const fy = islH1(I, v.x, v.z); for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, st = new T.Mesh(new T.IcosahedronGeometry(0.28, 1), stone); st.position.set(v.x + Math.cos(a) * 1.1, fy + 0.1, v.z + Math.sin(a) * 1.1); st.scale.y = 0.6; g.add(st); }
+  for (let k = 0; k < 3; k++) { const lg = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 1.5, 6), wood); lg.position.set(v.x, fy + 0.2, v.z); lg.rotation.set(PI / 2 - 0.25, k * 1.05, 0); g.add(lg); }
+  v.flame = new T.Mesh(new T.ConeGeometry(0.45, 1.3, 8), fireM); v.flame.position.set(v.x, fy + 0.85, v.z); g.add(v.flame);
+  // carved totem with painted faces
+  { const tx = v.x + 4, tz = v.z - 3.5, ty = islH1(I, tx, tz), cols = ['#a0522d', '#2f7d8a', '#c8a03a', '#7a3a2a'];
+    for (let k = 0; k < 4; k++) { const b = new T.Mesh(new T.CylinderGeometry(0.42, 0.45, 0.9, 10), soft(cols[k])); b.position.set(tx, ty + 0.45 + k * 0.9, tz); g.add(b);
+      for (const sx of [-1, 1]) { const e = new T.Mesh(new T.BoxGeometry(0.14, 0.1, 0.06), soft('#f4ecd8')); e.position.set(tx + sx * 0.16, ty + 0.6 + k * 0.9, tz + 0.43); g.add(e); } }
+    for (const sx of [-1, 1]) { const wg = new T.Mesh(new T.BoxGeometry(0.9, 0.12, 0.3), soft('#2f7d8a')); wg.position.set(tx + sx * 0.75, ty + 3.3, tz); wg.rotation.z = sx * 0.3; g.add(wg); } v.huts.push([tx, tz, 0.6]); }
+  // drying rack with fish, and a few baskets
+  { const rx = v.x - 4.5, rz = v.z + 2.5, ry = islH1(I, rx, rz); for (const sx of [-1, 1]) { const po = new T.Mesh(new T.CylinderGeometry(0.06, 0.07, 1.6, 6), wood); po.position.set(rx + sx * 1, ry + 0.8, rz); g.add(po); }
+    const bar = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 2.2, 6), wood); bar.rotation.z = PI / 2; bar.position.set(rx, ry + 1.55, rz); g.add(bar);
+    for (let k = 0; k < 4; k++) { const f = new T.Mesh(new T.ConeGeometry(0.1, 0.5, 6), soft('#9ab0b8')); f.position.set(rx - 0.75 + k * 0.5, ry + 1.25, rz); f.rotation.x = PI; g.add(f); }
+    for (let k = 0; k < 3; k++) { const bk = new T.Mesh(new T.CylinderGeometry(0.3, 0.22, 0.4, 10), soft('#b8955a')); bk.position.set(v.x + 2 + k * 0.7, islH1(I, v.x + 2 + k * 0.7, v.z + 4) + 0.2, v.z + 4); g.add(bk); } }
+  scene.add(g); v.g = g; }
 // coral reefs and seaweed in the shallow water around every island (some corals glow, brightest at night)
 const REEF = [], REEFG = [], SEA = (() => { let q = 424242; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
 const coralGlowM = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }); coralGlowM.userData.noSh = 1; coralGlowM.customProgramCacheKey = () => 'coral-glow';
@@ -1210,6 +1265,13 @@ const AVS = {
   vucong: { eye: 0x3f7a4a, name: "Vũ công", f: 1, skin: 0xf0c29b, hair: 0x2a1912, hs: "bun", shirt: 0xd2307a, sleeve: "none", pants: 0xd2307a, legs: 0xf0c29b, shoes: 0xe2bd55, x: "dancer" },
   quandui: { name: "Anh chàng quần đùi", skin: 0xc98d5a, hair: 0x2a1d14, hs: "short", shirt: 0xc98d5a, sleeve: "none", pants: 0x1f8fd6, legs: 0xc98d5a, shoes: 0xc98d5a, x: "shorts" },
   bikini: { eye: 0x3f78b0, name: "Cô nàng bikini", f: 1, skin: 0xf0c29b, hair: 0x5a3220, hs: "bun", shirt: 0xf0c29b, sleeve: "none", pants: 0xff5a7a, legs: 0xf0c29b, shoes: 0xf0c29b, x: "bikini" },
+  cuopbien: { eye: 0x3a2a1c, name: "Cướp biển", skin: 0xd09468, hair: 0x2a1a12, hs: "short", beard: 1, shirt: 0xf1ece0, sleeve: "long", pants: 0x3a2e2a, shoes: 0x2a1c14, x: "pirate", hat: 1 },
+  cuopbiennu: { eye: 0x2f6a4a, name: "Nữ cướp biển", f: 1, skin: 0xe8b48a, hair: 0x7a2e18, hs: "bun", long: 1, shirt: 0xf4efe4, sleeve: "long", pants: 0x2b2b35, shoes: 0x3a2418, x: "pirateF", hat: 1 },
+  thuongnhan: { eye: 0x4a3020, name: "Thương nhân cổ đại", skin: 0xc8915e, hair: 0x1f1712, hs: "short", beard: 1, longBeard: 1, shirt: 0x2c5d8f, sleeve: "long", pants: 0x2c5d8f, shoes: 0x8a5a2a, x: "merchant", hat: 1 },
+  // island villagers (not playable)
+  danlang1: { npc: 1, name: "Dân làng", skin: 0x9a6440, hair: 0x15100c, hs: "short", shirt: 0x9a6440, sleeve: "none", pants: 0xb99a62, legs: 0x9a6440, shoes: 0x9a6440, x: "islander" },
+  danlang2: { npc: 1, name: "Dân làng", f: 1, skin: 0xa8704a, hair: 0x120d0a, hs: "bun", long: 1, shirt: 0xc7a46a, sleeve: "none", pants: 0xc7a46a, legs: 0xa8704a, shoes: 0xa8704a, x: "islanderF" },
+  danlang3: { npc: 1, name: "Già làng", skin: 0x8e5c3a, hair: 0xd8d2c8, hs: "short", beard: 1, shirt: 0x7a8a4a, sleeve: "none", pants: 0x8a6a3e, legs: 0x8e5c3a, shoes: 0x8e5c3a, x: "elder" },
 };
 const avM = {};
 // soft rim light on characters: edges glow a little, like the rounded 3D cartoon look of the reference
@@ -1244,7 +1306,7 @@ function buildAvatar0(k) {
   { const sh = put(new T.SphereGeometry(f ? 0.19 : 0.235, 20, 10, 0, PI * 2, 0, PI / 2), o.shirt, 0, 1.53, 0); sh.scale.set(1, 0.32, 0.66); }
   put(C(0.05, 0.06, 0.15, 6), o.skin, 0, 1.6, 0.005);
   // đầu
-  const head = new T.Group(); head.position.set(0, 1.79, 0.012); head.scale.setScalar(1.04); body.add(head); const hat = o.x === "farmer" || o.x === "engineer";
+  const head = new T.Group(); head.position.set(0, 1.79, 0.012); head.scale.setScalar(1.04); body.add(head); const hat = o.x === "farmer" || o.x === "engineer" || !!o.hat;
   put(new T.SphereGeometry(0.15, 28, 20), o.skin, 0, 0, 0, head).scale.set(0.98, 1.16, 1.04);
   for (const s of [-1, 1]) {
     // cartoon eyes: white, coloured iris, dark pupil, catch-light, lash line and brow
@@ -1278,6 +1340,7 @@ function buildAvatar0(k) {
     if (o.hs === 'side') { for (let k = 0; k < 6; k++) lock(0.04, 0.17, -0.08 + k * 0.035, 0.13 - k * 0.006, 0.09 - k * 0.012, 0.5, 0, 1.25 + k * 0.05); for (let k = 0; k < 5; k++) lock(0.05, 0.15, (k - 2) * 0.06, 0.12, -0.06, -1.2, 0, (k - 2) * 0.2); }
     if (o.hs === 'bun') { for (let k = 0; k < 5; k++) lock(0.032, 0.12, (k - 2) * 0.045, 0.11, 0.125, 0.55, 0, (k - 2) * 0.35); for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) lock(0.04, 0.22, sx * (0.145 + k * 0.015), -0.04 - k * 0.03, 0.03 - k * 0.06, 0.05, 0, sx * -0.1); } }
   if (o.beard) { put(B(0.25, 0.1, 0.09), o.hair, 0, -0.105, 0.085, head); put(B(0.12, 0.03, 0.03), o.hair, 0, -0.058, 0.158, head); }
+  if (o.longBeard) put(new T.ConeGeometry(0.1, 0.24, 14), o.hair, 0, -0.21, 0.1, head, [PI + 0.15, 0, 0]).scale.z = 0.6;
   if (o.glasses) for (const s of [-1, 1]) { put(new T.TorusGeometry(0.044, 0.007, 4, 8), 0x222222, s * 0.058, 0.004, 0.166, head); put(B(0.04, 0.007, 0.007), 0x222222, 0, 0.02, 0.174, head); }
   // tay (khớp ở vai)
   const arm = s => {
@@ -1348,9 +1411,62 @@ function buildAvatar0(k) {
     put(C(0.186, 0.186, 0.03, 10, true), o.pants, 0, 1.39, 0, body, null, true).scale.z = 0.68;
     put(new T.IcosahedronGeometry(0.03, 0), 0xffd34d, -0.12, 0.13, 0.08, head);
   }
+  const GOLD = 0xd9a83a;
+  // long hair down the back
+  if (o.long) for (let k = 0; k < 7; k++) { const a = (k / 6 - 0.5) * 2.2, m = put(new T.CapsuleGeometry(0.045, 0.3, 4, 10), o.hair, Math.sin(a) * 0.12, -0.13, -0.07 - Math.cos(a) * 0.05, head, [0.15, 0, -a * 0.12]); m.scale.z = 0.7; }
+  const boots = (col, top) => { for (const lg of [legL, legR]) { put(C(0.1, 0.085, 0.42, 9), col, 0, -0.64, 0.01, lg); put(C(0.112, 0.112, 0.08, 9), top, 0, -0.43, 0.01, lg); } };
+  if (o.x === "pirate") {
+    // long open coat, sash, belt, boots, tricorn hat and an eye patch
+    const coat = 0x7a1e22; put(C(0.25, 0.33, 0.95, 12, true, 0.42, PI * 2 - 0.84), coat, 0, 1.05, 0, body, null, true).scale.z = 0.76;
+    for (const s2 of [-1, 1]) put(B(0.025, 0.9, 0.02), GOLD, s2 * 0.11, 1.08, 0.19, body, [-0.06, 0, s2 * 0.05]);
+    for (const a of [armL, armR]) { put(C(0.072, 0.075, 0.5, 9), coat, 0, -0.27, 0, a); put(C(0.082, 0.082, 0.08, 9), GOLD, 0, -0.5, 0, a); }
+    put(C(0.19, 0.19, 0.09, 10), 0xb02a2a, 0, 1.1, 0).scale.z = 0.74; put(B(0.07, 0.24, 0.03), 0xb02a2a, 0.12, 0.94, 0.13, body, [0, 0, 0.2]);
+    put(C(0.192, 0.192, 0.035, 10), 0x2a1c14, 0, 1.02, 0).scale.z = 0.76; put(B(0.07, 0.055, 0.02), GOLD, 0, 1.02, 0.15);
+    boots(0x2a1c14, 0x3a2a1c);
+    put(C(0.15, 0.17, 0.16, 12), 0x1a1614, 0, 0.21, 0, head); // tricorn crown
+    for (let k = 0; k < 3; k++) { const a = k / 3 * PI * 2, br = put(B(0.32, 0.03, 0.1), 0x1a1614, Math.sin(a) * 0.13, 0.17, Math.cos(a) * 0.13, head, [0.5, a, 0]); put(B(0.32, 0.012, 0.012), GOLD, Math.sin(a) * 0.175, 0.215, Math.cos(a) * 0.175, head, [0, a, 0]); }
+    put(new T.SphereGeometry(0.034, 12, 8), 0x141414, 0.056, 0.01, 0.15, head).scale.set(1.1, 1, 0.4); put(new T.TorusGeometry(0.158, 0.006, 4, 24), 0x141414, 0, 0.03, 0, head, [PI / 2 - 0.25, 0, 0.2]);
+    put(new T.TorusGeometry(0.016, 0.004, 6, 10), GOLD, -0.155, -0.05, 0.0, head, [0, PI / 2, 0]);
+  }
+  if (o.x === "pirateF") {
+    // red bandana, laced corset vest, sash, boots, gold hoops
+    put(new T.SphereGeometry(0.168, 20, 10, 0, PI * 2, 0, PI / 2), 0xc0302a, 0, 0.03, -0.005, head).scale.set(1, 1.02, 1.08);
+    for (const s2 of [-1, 1]) put(B(0.05, 0.16, 0.02), 0xc0302a, s2 * 0.04, -0.02, -0.18, head, [0.2, 0, s2 * 0.3]);
+    put(C(0.17, 0.165, 0.34, 10), 0x5a3420, 0, 1.25, 0).scale.z = 0.7;
+    for (let k = 0; k < 4; k++) put(B(0.08, 0.008, 0.01), 0xe8d8b8, 0, 1.13 + k * 0.08, 0.125, body, [0, 0, (k % 2 ? 0.4 : -0.4)]);
+    put(C(0.18, 0.18, 0.06, 10), 0x1f5a8a, 0, 1.06, 0).scale.z = 0.74; put(B(0.06, 0.22, 0.02), 0x1f5a8a, -0.12, 0.92, 0.12, body, [0, 0, -0.2]);
+    boots(0x3a2418, 0x5a3a24);
+    for (const s2 of [-1, 1]) put(new T.TorusGeometry(0.02, 0.004, 6, 12), GOLD, s2 * 0.158, -0.06, 0.0, head, [0, PI / 2, 0]);
+  }
+  if (o.x === "merchant") {
+    // long robe with gold trim, sash, turban with a jewel, a satchel and a coin pouch
+    put(C(0.2, 0.34, 1.0, 14), o.shirt, 0, 0.92, 0, body).scale.z = 0.8; put(C(0.345, 0.345, 0.04, 14), GOLD, 0, 0.43, 0).scale.z = 0.8;
+    put(B(0.04, 0.95, 0.02), GOLD, 0, 1.0, 0.205, body, [-0.05, 0, 0]);
+    put(C(0.2, 0.2, 0.1, 10), 0xd9a43a, 0, 1.1, 0).scale.z = 0.76;
+    for (const a of [armL, armR]) { put(C(0.07, 0.11, 0.52, 9), o.shirt, 0, -0.3, 0, a); put(C(0.112, 0.112, 0.04, 9), GOLD, 0, -0.55, 0, a); }
+    const tb = put(new T.SphereGeometry(0.185, 18, 12), 0xf1e4c8, 0, 0.12, -0.01, head); tb.scale.set(1, 0.72, 1.05);
+    put(new T.TorusGeometry(0.16, 0.035, 8, 20), 0xe6d4b0, 0, 0.07, -0.005, head, [PI / 2 - 0.1, 0, 0]);
+    put(new T.OctahedronGeometry(0.026), 0xc0283a, 0, 0.13, 0.18, head); put(new T.ConeGeometry(0.012, 0.09, 6), 0xffffff, 0, 0.22, 0.16, head, [-0.3, 0, 0]);
+    put(B(0.22, 0.18, 0.07), 0x7a4a24, -0.2, 0.96, 0.02, body, [0, 0, 0.1]); put(B(0.025, 0.7, 0.015), 0x5a3418, 0.02, 1.3, 0.13, body, [0, 0, -0.62]);
+    put(new T.SphereGeometry(0.05, 10, 8), 0xb07a2a, 0.15, 1.0, 0.13);
+  }
+  if (o.x === "islander" || o.x === "islanderF" || o.x === "elder") {
+    // woven fibre clothing, shell necklace, leaf headband; the elder carries a carved staff and a leaf cape
+    const weave = o.x === "elder" ? 0x6f7f42 : 0xb99a62;
+    put(C(0.2, o.x === "islanderF" ? 0.3 : 0.26, o.x === "islanderF" ? 0.62 : 0.42, 14), o.pants, 0, o.x === "islanderF" ? 0.86 : 0.92, 0).scale.z = 0.8;
+    for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; put(B(0.04, 0.3, 0.012), 0xd7c08a, Math.sin(a) * 0.25, 0.78, Math.cos(a) * 0.2, body, [0, a, 0]); }
+    if (o.x === "islanderF") put(C(0.17, 0.18, 0.3, 12), 0xc7a46a, 0, 1.33, 0).scale.z = 0.7;
+    put(new T.TorusGeometry(0.11, 0.008, 6, 18), 0xf4ecd8, 0, 1.55, 0.03, body, [PI / 2 - 0.4, 0, 0]);
+    for (let k = 0; k < 5; k++) put(new T.SphereGeometry(0.016, 8, 6), k % 2 ? 0xf6efe0 : 0xe8a080, (k - 2) * 0.035, 1.47 - Math.abs(k - 2) * 0.012, 0.12);
+    put(new T.TorusGeometry(0.155, 0.014, 6, 20), 0x5a8a3a, 0, 0.07, 0, head, [PI / 2 - 0.15, 0, 0]);
+    for (let k = 0; k < 3; k++) put(new T.ConeGeometry(0.03, 0.12, 6), 0x6aa04a, -0.12 + k * 0.02, 0.15, -0.06 + k * 0.03, head, [-0.3, 0, 0.6 - k * 0.2]).scale.z = 0.3;
+    if (o.x === "islanderF") put(new T.IcosahedronGeometry(0.035, 1), 0xff7a9a, 0.13, 0.08, 0.06, head);
+    if (o.x === "elder") { put(C(0.022, 0.026, 1.8, 7), 0x6b4a2a, 0, -0.55, 0.05, armR); put(new T.IcosahedronGeometry(0.06, 0), 0x8a6a3a, 0, 0.36, 0.05, armR);
+      put(C(0.24, 0.32, 0.6, 12, true, 0.9, PI * 2 - 1.8), weave, 0, 1.3, -0.01, body, null, true).scale.z = 0.75; }
+  }
   return { body, armL, armR, legL, legR, head };
 }
-const AVKEYS = Object.keys(AVS);
+const AVKEYS = Object.keys(AVS).filter(k => !AVS[k].npc);
 function avThumb(k) {
   const cv = document.createElement('canvas'); cv.width = 240; cv.height = 300;
   const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputColorSpace = T.LinearSRGBColorSpace;
@@ -1581,12 +1697,14 @@ function makeBoar(v = 0) { const coat = BOAR_COATS[v % BOAR_COATS.length], g = n
 const boars = [];
 function boarSpot(I) { for (let n = 0; n < 40; n++) { const th = Math.random() * TAU, d = reOf(I, th) * (0.25 + Math.random() * 0.5), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d; if (islH1(I, x, z) > 1.2) return [x, z]; } return [I.x, I.z]; }
 const wT = () => (NET.now() / 1000) % 1e6;
-function boarPath(b, T) { const th = b.p0 + (b.rabbit ? 0.07 : b.deer ? 0.045 : b.wolf ? 0.05 : 0.04) * T + 0.6 * Math.sin(0.031 * T + b.p1), r = b.wr * (0.3 + 0.35 * (1 + Math.sin(0.043 * T + b.p2))); return [b.hx + Math.cos(th) * r, b.hz + Math.sin(th) * r]; }
-function spawnBoar(b) { const [x, z] = boarPath(b, wT()); Object.assign(b, { x, z, ox: 0, oz: 0, hp: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : 30, max: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : 30, angry: 0, cool: 0, bite: 0, dead: false, deadT: 0, hit: 0, flee: 0, head: 0, ph: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
+function boarPath(b, T) { if (b.croc) { const I = b.I, th = b.p0 + 0.006 * T + 0.25 * Math.sin(0.02 * T + b.p1), r = reOf(I, th) * (1.07 + 0.025 * Math.sin(0.05 * T + b.p2)); return [I.x + Math.cos(th) * r, I.z + Math.sin(th) * r]; }
+  const th = b.p0 + (b.rabbit ? 0.07 : b.deer ? 0.045 : b.wolf ? 0.05 : 0.04) * T + 0.6 * Math.sin(0.031 * T + b.p1), r = b.wr * (0.3 + 0.35 * (1 + Math.sin(0.043 * T + b.p2))); return [b.hx + Math.cos(th) * r, b.hz + Math.sin(th) * r]; }
+function spawnBoar(b) { const [x, z] = boarPath(b, wT()); Object.assign(b, { x, z, ox: 0, oz: 0, hp: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : b.tiger ? 80 : b.croc ? 70 : 30, max: b.rabbit ? 10 : b.deer ? 40 : b.wolf ? 45 : b.tiger ? 80 : b.croc ? 70 : 30, angry: 0, cool: 0, bite: 0, dead: false, deadT: 0, hit: 0, flee: 0, head: 0, ph: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
 const fsoft = c => new T.MeshLambertMaterial({ color: c, flatShading: true });
 // ---------- deer and wolves: faceted lofts (body, neck, head, tail) on long legs ----------
 // loft of 8-sided rings [z, half-width, half-height, centre y]; col(u = -1 belly … 1 back, z, face index) gives each face its colour
-function loft(S, col, N = 8) { const pos = [], cs = [], c = new T.Color();
+function loft(S, col, N = 8, sub = 1) { const pos = [], cs = [], c = new T.Color();
+  if (sub > 1) { const D = []; for (let r = 0; r < S.length - 1; r++) for (let k = 0; k < sub; k++) D.push(S[r].map((v, j) => v + (S[r + 1][j] - v) * k / sub)); D.push(S[S.length - 1]); S = D; }
   const ring = ([z, w, h, y], k) => { const a = (k + 0.5) / N * TAU, sx = Math.sin(a), sy = Math.cos(a); return [Math.sign(sx) * Math.pow(Math.abs(sx), 0.82) * w, y + Math.sign(sy) * Math.pow(Math.abs(sy), 0.82) * h, z]; };
   let f = 0; for (let r = 0; r < S.length - 1; r++) for (let k = 0; k < N; k++) { const a0 = ring(S[r], k), a1 = ring(S[r], (k + 1) % N), b0 = ring(S[r + 1], k), b1 = ring(S[r + 1], (k + 1) % N);
     for (const tri of [[a0, b0, a1], [a1, b0, b1]]) { const yc = (S[r][3] + S[r + 1][3]) / 2, h = (S[r][2] + S[r + 1][2]) / 2 || 1, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, mz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3;
@@ -1632,6 +1750,32 @@ function makeWolf(v = 0) { const c = WOLF_COATS[v % WOLF_COATS.length], top = ne
   const tail = new T.Mesh(loft([[0, 0.05, 0.05, 0], [0.18, 0.09, 0.08, -0.01], [0.38, 0.08, 0.07, -0.02], [0.5, 0.02, 0.02, -0.02]], (cc, u, z) => { tt(cc, u); if (z > 0.42) cc.copy(bel); }), vcFlat); tail.position.set(0, 0.82, -0.55); tail.rotation.x = 2.45; g.add(tail);
   legRig(g, legs, [[-0.1, 0.34], [0.1, 0.34], [-0.11, -0.4], [0.11, -0.4]], 0.66, [0.095, 0.055, 0.34], [0.048, 0.04, 0.3], fsoft(c[0]), fsoft(c[2]), [0.05, 0.055, 0.05, 0.03]);
   g.scale.setScalar(1.0 + (v % 3) * 0.06); g.userData.legs = legs; g.userData.head = head; g.userData.tail = tail; return g; }
+// tigers: heavy striped big cats [coat, belly/muzzle, stripes]
+const TIGER_COATS = [['#d9822b', '#f4ead8', '#231a14'], ['#ecebe6', '#ffffff', '#2e2e38'], ['#e4b45c', '#fbf0d8', '#a8702e'], ['#c8712a', '#efe2cc', '#3a2618'], ['#2f2c2a', '#4a3f36', '#a0622e'], ['#d6c6a8', '#f6efe2', '#6a5a44']];
+function makeTiger(v = 0) { const c = TIGER_COATS[v % TIGER_COATS.length], top = new T.Color(c[0]), bel = new T.Color(c[1]), st = new T.Color(c[2]), g = new T.Group(), legs = [];
+  const tt = twoTone(top, bel, 1.3), striped = (cc, u, z) => { tt(cc, u); if (u > -0.35 && Math.sin(z * 26 + u * 2.6 + Math.sin(u * 5) * 0.8) > 0.7) cc.copy(st); };
+  g.add(new T.Mesh(loft([[-0.82, 0.06, 0.07, 0.86], [-0.76, 0.2, 0.22, 0.85], [-0.46, 0.25, 0.27, 0.83], [-0.05, 0.24, 0.27, 0.8], [0.3, 0.27, 0.33, 0.84], [0.5, 0.24, 0.3, 0.88], [0.6, 0.1, 0.12, 0.92]], striped, 8, 4), vcFlat));
+  const neck = new T.Mesh(loft([[0, 0.21, 0.25, 0], [0.22, 0.18, 0.2, 0]], (cc, u, z) => striped(cc, u, z + 0.6), 8, 3), vcFlat); neck.position.set(0, 0.95, 0.5); neck.rotation.x = -0.35; g.add(neck);
+  const head = new T.Group(); head.position.set(0, 1.03, 0.72); g.add(head);
+  head.add(new T.Mesh(loft([[-0.08, 0.1, 0.1, 0.02], [0.02, 0.17, 0.16, 0.03], [0.14, 0.16, 0.15, 0.02], [0.24, 0.11, 0.1, -0.03], [0.32, 0.08, 0.07, -0.05], [0.35, 0.03, 0.03, -0.05]],
+    (cc, u, z) => { tt(cc, u); if (z > 0.2 && u < 0.4) cc.copy(bel); else if (u > 0.2 && Math.sin(z * 40) > 0.6) cc.copy(st); if (z > 0.33) cc.set('#3a2a2a'); }), vcFlat));
+  for (const s of [-1, 1]) { head.add(box(0.035, 0.025, 0.03, fsoft('#c9d060'), s * 0.09, 0.07, 0.2)); head.add(box(0.012, 0.026, 0.032, eyeM, s * 0.095, 0.07, 0.205));
+    const ear = new T.Mesh(new T.ConeGeometry(0.055, 0.09, 5), fsoft(c[0])); ear.scale.z = 0.5; ear.position.set(s * 0.11, 0.17, 0.02); ear.rotation.z = -s * 0.3; head.add(ear); }
+  const tail = new T.Mesh(loft([[0, 0.05, 0.05, 0], [0.3, 0.045, 0.045, -0.05], [0.6, 0.04, 0.04, -0.06], [0.8, 0.035, 0.035, 0.0], [0.9, 0.01, 0.01, 0.05]], (cc, u, z) => { cc.copy(top); if (z > 0.72 || Math.sin(z * 22) > 0.6) cc.copy(st); }), vcFlat); tail.position.set(0, 0.86, -0.8); tail.rotation.x = 2.7; g.add(tail);
+  legRig(g, legs, [[-0.15, 0.38], [0.15, 0.38], [-0.15, -0.5], [0.15, -0.5]], 0.82, [0.13, 0.085, 0.42], [0.08, 0.065, 0.36], fsoft(c[0]), fsoft(c[1]), [0.075, 0.085, 0.06, 0.03]);
+  g.scale.setScalar(1.0 + (v % 2) * 0.08); g.userData.legs = legs; g.userData.head = head; g.userData.tail = tail; return g; }
+// crocodiles: long flat body, armoured back, swaying tail [back, belly]
+const CROC_COATS = [['#5f7f3a', '#d8d4a0'], ['#6b6a3a', '#ddd6a8'], ['#3e4a30', '#bdb88c'], ['#7f9f52', '#e4e0b0']];
+function makeCroc(v = 0) { const c = CROC_COATS[v % CROC_COATS.length], top = new T.Color(c[0]), bel = new T.Color(c[1]), g = new T.Group(), dk = top.clone().multiplyScalar(0.72);
+  const tt = (cc, u, z, f) => { cc.copy(bel).lerp(top, clamp(u * 2 + 0.7, 0, 1)); if (u > 0.5 && f % 4 < 2) cc.copy(dk); };
+  g.add(new T.Mesh(loft([[-0.3, 0.25, 0.14, 0.22], [0, 0.3, 0.17, 0.24], [0.5, 0.32, 0.18, 0.24], [0.9, 0.26, 0.15, 0.22], [1.05, 0.17, 0.11, 0.21], [1.15, 0.15, 0.1, 0.2], [1.6, 0.09, 0.06, 0.15], [1.75, 0.075, 0.05, 0.14], [1.8, 0.02, 0.02, 0.14]], tt), vcFlat));
+  const tail = new T.Group(); tail.position.set(0, 0.22, -0.3); g.add(tail);
+  const tm = new T.Mesh(loft([[0, 0.25, 0.14, 0], [0.6, 0.17, 0.12, 0], [1.2, 0.09, 0.09, 0.01], [1.7, 0.02, 0.04, 0.02]], tt), vcFlat); tm.rotation.y = PI; tail.add(tm);
+  const scM = fsoft(c[0]); for (let k = 0; k < 9; k++) for (const s of k < 5 ? [-1, 1] : [0]) { const sp = new T.Mesh(new T.ConeGeometry(0.035, 0.09, 4), scM), z = 0.9 - k * 0.32; sp.position.set(s * 0.12, 0.43 - Math.max(0, -z) * 0.05, z); if (z < -0.3) { sp.position.z += 0.3; sp.position.y -= 0.22; tail.add(sp); } else g.add(sp); }
+  for (const s of [-1, 1]) { const ey = new T.Mesh(new T.IcosahedronGeometry(0.045, 0), fsoft(c[0])); ey.position.set(s * 0.1, 0.33, 1.05); g.add(ey); g.add(box(0.02, 0.02, 0.03, fsoft('#c8d040'), s * 0.12, 0.345, 1.07)); }
+  const legs = []; for (const [x, z] of [[-0.3, 0.75], [0.3, 0.75], [-0.3, 0.0], [0.3, 0.0]]) { const piv = new T.Group(); piv.position.set(x, 0.2, z); const lg = new T.Mesh(new T.CylinderGeometry(0.065, 0.05, 0.26, 5), fsoft(c[0])); lg.rotation.z = Math.sign(x) * 1.15; lg.position.set(Math.sign(x) * 0.1, -0.05, 0); piv.add(lg);
+    const ft = box(0.13, 0.03, 0.15, fsoft(c[0]), Math.sign(x) * 0.22, -0.18, 0.03); piv.add(ft); g.add(piv); legs.push(piv); }
+  g.scale.setScalar(1.05 + (v % 2) * 0.15); g.userData.legs = legs; g.userData.tail = tail; return g; }
 // ---------- wild rabbits: faceted low-poly hares with natural coats (share the boar list, so hunting, sync and the map just work) ----------
 const RAB_COATS = [['#7c766f','#6f6963','#cfc6ba'], ['#34302e','#2a2624','#55504c'], ['#eceeee','#e6e8e8','#ffffff'], ['#c9a27a','#b8916a','#ecd6bc'], ['#7a5034','#7a5034','#f2efe9'], ['#f0f0ee','#5f5f62','#f0f0ee'], ['#d98a2c','#cf8226','#f6f2ea'], ['#8a5a36','#7d5030','#b98a62'], ['#b7bcc2','#a9aeb4','#e6e8ea'], ['#77735e','#6c6855','#c9c3a8']];
 const rabEarIn = fsoft('#e9a8a0'), rabNose = fsoft('#d9837c');
@@ -1660,14 +1804,14 @@ function makeRabbit(v = 0) { const c = RAB_COATS[v % RAB_COATS.length], g = new 
   function home(I, kind) { const mt = I.rocks.find(r => r.m), offMt = (x, z) => !mt || Math.hypot(x - mt.x, z - mt.z) > mt.r * 1.05, offSpring = (x, z) => Math.hypot(x - I.sx, z - I.sz) > 14;
     for (let tr = 0; tr < 200; tr++) { let x, z, wr;
       if (kind === 'wolf' && mt) { const a = Math.atan2(I.z - mt.z, I.x - mt.x) + (R3() - 0.5) * 2.2; x = mt.x + Math.cos(a) * mt.r * 1.15; z = mt.z + Math.sin(a) * mt.r * 1.15; wr = I.R * 0.1; }
-      else if (kind === 'deer' || kind === 'boar') { const f = trees.filter(t => t.I === I && !t.palm); const t = f[Math.floor(R3() * f.length)]; if (!t) continue; x = t.x; z = t.z; wr = I.R * (kind === 'deer' ? 0.12 : 0.09); }
+      else if (kind === 'deer' || kind === 'boar' || kind === 'tiger') { const f = trees.filter(t => t.I === I && !t.palm); const t = f[Math.floor(R3() * f.length)]; if (!t) continue; x = t.x; z = t.z; wr = I.R * (kind === 'deer' ? 0.12 : kind === 'tiger' ? 0.14 : 0.09); }
       else { const th = R3() * TAU, d = reOf(I, th) * (0.5 + R3() * 0.28); x = I.x + Math.cos(th) * d; z = I.z + Math.sin(th) * d; wr = I.R * 0.07; if (tr < 150 && nearTree(x, z, 6)) continue; }
       for (let s = 0; s < 3 && !landOK(I, x, z, wr); s++) wr *= 0.6;
-      if (landOK(I, x, z, wr) && offSpring(x, z) && (kind === 'wolf' || offMt(x, z))) return [x, z, wr]; }
+      if (landOK(I, x, z, wr) && offSpring(x, z) && (kind === 'wolf' || offMt(x, z)) && !inVillage(x, z, kind === 'rabbit' ? 2 : wr + 12)) return [x, z, wr]; }
     return [I.x, I.z, I.R * 0.1]; }
-  const MAKE = { boar: [makeBoar, BOAR_COATS.length, {}], rabbit: [makeRabbit, RAB_COATS.length, { rabbit: true }], deer: [makeDeer, DEER_COATS.length, { deer: true }], wolf: [makeWolf, WOLF_COATS.length, { wolf: true }] };
-  ISL.forEach((I, n) => { for (const [kind, cnt] of [['boar', 3], ['rabbit', 4], ['deer', 3], ['wolf', 3]]) { let h = null;
-    for (let k = 0; k < cnt; k++) { if (!h || kind !== 'wolf') h = home(I, kind); const [mk, nc, flag] = MAKE[kind], i = boars.length;
+  const MAKE = { boar: [makeBoar, BOAR_COATS.length, {}], rabbit: [makeRabbit, RAB_COATS.length, { rabbit: true }], deer: [makeDeer, DEER_COATS.length, { deer: true }], wolf: [makeWolf, WOLF_COATS.length, { wolf: true }], tiger: [makeTiger, TIGER_COATS.length, { tiger: true }], croc: [makeCroc, CROC_COATS.length, { croc: true }] };
+  ISL.forEach((I, n) => { for (const [kind, cnt] of [['boar', 3], ['rabbit', 4], ['deer', 3], ['wolf', 3], ['tiger', I.R > 140 ? 2 : 1], ['croc', 2]]) { let h = null;
+    for (let k = 0; k < cnt; k++) { if (kind === 'croc') h = [0, 0, 0]; else if (!h || kind !== 'wolf') h = home(I, kind); const [mk, nc, flag] = MAKE[kind], i = boars.length;
       const b = Object.assign({ g: mk((i * 5 + n * 3 + k) % nc), I, i, kind: 'boar', hx: h[0], hz: h[1], wr: h[2], p0: i * 2.39 + k * 2.1, p1: i * 1.7, p2: i * 0.9 }, flag); scene.add(b.g); spawnBoar(b); boars.push(b); } } }); }
 function updateBoar(b, t, dt) {
   if (Math.abs(b.I.x - camera.position.x) > b.I.R + 150 || Math.abs(b.I.z - camera.position.z) > b.I.R + 150) { if (b.g.visible) b.g.visible = false; b.far = true; if (b.dead) { b.deadT -= dt; if (b.deadT <= 0) spawnBoar(b); } return; } // whole island far away: skip
@@ -1675,31 +1819,53 @@ function updateBoar(b, t, dt) {
   if (b.dead) { b.deadT -= dt; if (b.deadT < 118) b.g.visible = b.deadT > 116 ? true : false; b.g.rotation.z = Math.min(PI / 2, b.g.rotation.z + dt * 4); if (b.deadT <= 0) spawnBoar(b); return; }
   b.hit = Math.max(0, b.hit - dt); b.flee = Math.max(0, b.flee - dt);
   if ((b.rabbit || b.deer) && !P.dead && !P.sleep && Math.hypot(b.x - P.x, b.z - P.z) < (b.deer ? 7 : 3.2)) b.flee = Math.max(b.flee, b.deer ? 2 : 1.2); // skittish: bolts when you get close
-  if (b.wolf) { b.cool = Math.max(0, b.cool - dt); b.bite = Math.max(0, b.bite - dt);
-    const onIsl = !P.dead && !P.swim && !P.inBoat && P.mode !== 'raft' && islH1(b.I, P.x, P.z) > 0.6;
+  if (b.wolf || b.tiger || b.croc) { b.cool = Math.max(0, b.cool - dt); b.bite = Math.max(0, b.bite - dt);
+    const onIsl = !P.dead && !P.inBoat && P.mode !== 'raft' && (b.croc ? Math.hypot(P.x - b.x, P.z - b.z) < 30 && islH1(b.I, P.x, P.z) < 2.5 : !P.swim && islH1(b.I, P.x, P.z) > 0.6);
     if (b.angry > 0) { b.angry = onIsl ? b.angry - dt : 0; if (b.angry <= 0) b.flee = 0; }
     if (b.angry > 0) { b.flee = 0; const [qx, qz] = boarPath(b, wT()), tx = P.x - qx, tz = P.z - qz, ex = tx - b.ox, ez = tz - b.oz, ed = Math.hypot(ex, ez), dd = Math.hypot(P.x - b.x, P.z - b.z);
-      if (dd > 1.3 && ed > 0.01) { const st = Math.min(ed, 6.2 * dt); b.ox += ex / ed * st; b.oz += ez / ed * st; }
-      if (dd < 1.7 && b.cool <= 0) { b.cool = 1.4; b.bite = 0.35; hurt(10, 'Bạn bị sói cắn chết'); toast('Sói cắn bạn! −10'); }
-      if (dd < 1.7) b.head += wrapA(Math.atan2(P.x - b.x, P.z - b.z) - b.head) * Math.min(1, dt * 8); } }
+      if (dd > (b.croc ? 1.8 : 1.3) && ed > 0.01) { const st = Math.min(ed, (b.croc ? 4.6 : b.tiger ? 6.8 : 6.2) * dt); b.ox += ex / ed * st; b.oz += ez / ed * st; }
+      if (dd < (b.croc ? 2.4 : b.tiger ? 2.0 : 1.7) && b.cool <= 0) { const dm = b.wolf ? 10 : 15, nm = b.wolf ? 'Sói' : b.tiger ? 'Hổ' : 'Cá sấu'; b.cool = b.wolf ? 1.4 : b.tiger ? 1.6 : 1.8; b.bite = 0.35; hurt(dm, 'Bạn bị ' + nm.toLowerCase() + ' tấn công'); toast(nm + ' tấn công bạn! −' + dm); }
+      if (dd < 2.4) b.head += wrapA(Math.atan2(P.x - b.x, P.z - b.z) - b.head) * Math.min(1, dt * 8); } }
   const [px, pz] = boarPath(b, wT());
   if (b.flee > 0) { const ax = b.x - P.x, az = b.z - P.z, ad = Math.hypot(ax, az) || 1; const fs = b.rabbit ? 6.5 : b.deer ? 7.5 : 4.5; b.ox += ax / ad * fs * dt; b.oz += az / ad * fs * dt; }
   else if (!(b.angry > 0)) { const k = Math.exp(-dt * 0.35); b.ox *= k; b.oz *= k; }
-  if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox *= 0.9; b.oz *= 0.9; if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox = 0; b.oz = 0; } }
+  if (b.croc) { if (islH1(b.I, px + b.ox, pz + b.oz) > 1.6) { b.ox *= 0.9; b.oz *= 0.9; } }
+  else if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox *= 0.9; b.oz *= 0.9; if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox = 0; b.oz = 0; } }
   const nx = px + b.ox, nz = pz + b.oz, dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz), moving = d > dt * 0.25;
   if (d > 8) { b.x = nx; b.z = nz; } else if (moving) { b.head += wrapA(Math.atan2(dx, dz) - b.head) * Math.min(1, dt * 6); b.ph += d * 5; b.x = nx; b.z = nz; }
   b.g.position.set(b.x, islH1(b.I, b.x, b.z) - 0.02, b.z); b.g.rotation.set(0, b.head, Math.sin(b.hit * 30) * b.hit);
+  if (b.croc) { const gy = islH1(b.I, b.x, b.z), wy = waveH(b.x, b.z, clockT); b.g.position.y = Math.max(gy + 0.02, wy - 0.3); const sw = gy < wy - 0.4;
+    b.g.userData.tail.rotation.y = Math.sin(t * (moving ? 4 : 1.2) + b.i) * (moving ? 0.35 : 0.12); b.g.userData.legs.forEach((l, i) => { l.rotation.x = sw ? 0.9 : moving ? Math.sin(b.ph + (i === 0 || i === 3 ? 0 : PI)) * 0.5 : 0; });
+    b.g.rotation.x = b.bite > 0 ? -0.25 * Math.sin(b.bite / 0.35 * PI) : 0; return; }
   if (b.rabbit) { // hop: the body arcs up, hind feet kick back, front paws reach; idle = sniff and twitch
     if (moving) b.hop = (b.hop || 0) + dt * (b.flee > 0 ? 11 : 7); const hs = Math.sin(b.hop || 0), up = moving ? Math.abs(hs) : 0;
     b.g.position.y += up * (b.flee > 0 ? 0.3 : 0.18); b.g.rotation.x = moving ? -Math.cos(b.hop) * Math.sign(hs) * 0.22 : 0;
     const L = b.g.userData.legs; L[0].rotation.x = L[1].rotation.x = moving ? -up * 0.9 : 0; L[2].rotation.x = L[3].rotation.x = moving ? up * 1.1 : 0;
     b.g.userData.head.rotation.x = moving ? 0 : Math.max(0, Math.sin(t * 2.3 + b.i)) * 0.25; return; }
-  const amp = b.deer || b.wolf ? (b.flee > 0 || b.angry > 0 ? 0.75 : 0.45) : 0.6, pr = b.deer ? 0.7 : b.wolf ? 0.8 : 1;
+  const amp = b.deer || b.wolf || b.tiger ? (b.flee > 0 || b.angry > 0 ? 0.75 : 0.45) : 0.6, pr = b.deer ? 0.7 : b.wolf ? 0.8 : b.tiger ? 0.7 : 1;
   b.g.userData.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(b.ph * pr + (i === 0 || i === 3 ? 0 : PI)) * amp : 0; });
+  if (b.tiger) { b.g.userData.head.rotation.x = b.bite > 0 ? -0.4 * Math.sin(b.bite / 0.35 * PI) : 0; b.g.userData.tail.rotation.y = Math.sin(t * 1.5 + b.i) * 0.3; }
   if (b.wolf) { b.g.userData.head.rotation.x = b.bite > 0 ? -0.5 * Math.sin(b.bite / 0.35 * PI) : (b.angry > 0 ? 0.25 : 0); b.g.userData.tail.rotation.y = moving ? 0 : Math.sin(t * 3 + b.i) * 0.25; }
   if (b.deer) b.g.userData.head.rotation.x = moving ? 0.2 : 0.2 + Math.max(0, Math.sin(t * 0.5 + b.i)) * 0.35;
 }
 
+// ---------- villagers: friendly island people walking around their village; the elder trades ----------
+function updateVillages(t, dt) {
+  for (const v of VILLAGES) { const near = Math.abs(v.x - camera.position.x) < 170 && Math.abs(v.z - camera.position.z) < 170;
+    v.flame.visible = near; if (near) { v.flame.scale.set(1 + Math.sin(t * 13) * 0.08, 1 + Math.sin(t * 9 + 1) * 0.15, 1 + Math.cos(t * 11) * 0.08); v.flame.material.opacity = 0.75 + Math.sin(t * 17) * 0.15; }
+    if (!near) { if (v.npcs) v.npcs.forEach(n => n.a.body.visible = false); continue; }
+    if (!v.npcs) { v.npcs = ['danlang3', 'danlang1', 'danlang2', 'danlang1', 'danlang2'].map((k, i) => { const a = buildAvatar(k); scene.add(a.body); patchAll && patchAll(); const ang = i * 1.3;
+      return { a, elder: i === 0, x: v.x + Math.cos(ang) * (i ? 5 : 2.4), z: v.z + Math.sin(ang) * (i ? 5 : 2.4), tx: 0, tz: 0, wait: i * 1.5, ph: i, dir: 0 }; }); v.npcs.forEach(n => { n.tx = n.x; n.tz = n.z; });
+      if (Math.hypot(P.x - v.x, P.z - v.z) < 40) toast('Bạn đã tới một ngôi làng trên đảo. Dân làng rất hiếu khách!'); }
+    for (const n of v.npcs) { const a = n.a; a.body.visible = true; let moving = false;
+      if (n.elder) { n.dir = Math.atan2(v.x - n.x, v.z - n.z); const dp = Math.hypot(P.x - n.x, P.z - n.z); if (dp < 6) n.dir = Math.atan2(P.x - n.x, P.z - n.z); }
+      else { const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz);
+        if (d < 0.2) { if ((n.wait -= dt) <= 0) { const ang = Math.random() * TAU, r = 3 + Math.random() * 3.5; n.tx = v.x + Math.cos(ang) * r; n.tz = v.z + Math.sin(ang) * r; n.wait = 2 + Math.random() * 5; } }
+        else { const st = Math.min(d, 1.1 * dt); n.x += dx / d * st; n.z += dz / d * st; n.dir += wrapA(Math.atan2(dx, dz) - n.dir) * Math.min(1, dt * 5); moving = true; } }
+      n.y = islH1(v.I, n.x, n.z); a.body.position.set(n.x, n.y, n.z); a.body.rotation.y = n.dir; n.ph += dt * (moving ? 7 : 1.5);
+      const sw = moving ? Math.sin(n.ph) * 0.5 : 0; a.legL.rotation.x = sw; a.legR.rotation.x = -sw; a.armL.rotation.x = -sw * 0.8; a.armR.rotation.x = n.elder ? -0.25 + Math.sin(t * 1.3) * 0.05 : sw * 0.8;
+      a.armL.rotation.z = -0.08; a.armR.rotation.z = 0.08; if (a.head) a.head.rotation.y = moving ? 0 : Math.sin(t * 0.6 + n.ph) * 0.4; } } }
+function nearElder() { for (const v of VILLAGES) { const e = v.npcs && v.npcs[0]; if (e && Math.hypot(P.x - e.x, P.z - e.z) < 4.5) return e; } return null; }
 // ---------- attack: knife against sharks and boars ----------
 function nearestFoe(range) { let best = null, bd = range;
   for (const s of sharks) { if (s.dead) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < bd) { bd = d; best = s; } }
@@ -1728,10 +1894,10 @@ function dealDamage(f, dmg) {
   if (f.kind === 'player') { netSend(f.uid, { t: 'pvp', d: dmg }); toast('Trúng ' + (f.d.n || 'người chơi') + ' −' + dmg); return; }
   f.hp -= dmg;
   if (f.kind === 'rshark') { netSend(f.owner, { t: 'hit', i: f.idx, d: dmg }); if (f.hp <= 0) toast('Đã hạ cá mập của ' + f.ownerNick); return; }
-  if (f.kind === 'shark') f.cool = Math.max(f.cool, 1.4); else { if (f.wolf) { for (const o of boars) if (o.wolf && !o.dead && o.I === f.I && Math.hypot(o.x - f.x, o.z - f.z) < 25) o.angry = 25; f.angry = 25; } else f.flee = 3; netBoar(f); }
+  if (f.kind === 'shark') f.cool = Math.max(f.cool, 1.4); else { if (f.tiger || f.croc) f.angry = 30; else if (f.wolf) { for (const o of boars) if (o.wolf && !o.dead && o.I === f.I && Math.hypot(o.x - f.x, o.z - f.z) < 25) o.angry = 25; f.angry = 25; } else f.flee = 3; netBoar(f); }
   if (f.hp <= 0) { f.dead = true;
     if (f.kind === 'shark') { f.deadT = 40; sharkDied(f); }
-    else { f.deadT = 120; const n = f.rabbit ? 1 : f.deer ? 3 : 2; INV.meat += n; toast('Săn được ' + (f.rabbit ? 'thỏ' : f.deer ? 'hươu' : f.wolf ? 'sói' : 'heo rừng') + '! +' + n + ' thịt sống'); f.angry = 0; invUI(); } }
+    else { f.deadT = 120; const n = f.rabbit ? 1 : f.deer ? 3 : f.tiger ? 4 : f.croc ? 4 : 2; INV.meat += n; toast('Săn được ' + (f.rabbit ? 'thỏ' : f.deer ? 'hươu' : f.wolf ? 'sói' : f.tiger ? 'hổ' : f.croc ? 'cá sấu' : 'heo rừng') + '! +' + n + ' thịt sống'); f.angry = 0; invUI(); } }
 }
 const spearGeo = merge([paint(new T.CylinderGeometry(0.025, 0.025, 1.7, 6).rotateX(PI / 2), '#a7804f'), paint(new T.ConeGeometry(0.05, 0.22, 6).rotateX(PI / 2).translate(0, 0, 0.95), '#cfd8e0')]);
 const arrowGeo = merge([paint(new T.CylinderGeometry(0.012, 0.012, 0.75, 5).rotateX(PI / 2), '#c9a46a'), paint(new T.ConeGeometry(0.03, 0.1, 5).rotateX(PI / 2).translate(0, 0, 0.42), '#cfd8e0'), paint(new T.BoxGeometry(0.004, 0.07, 0.12).translate(0, 0, -0.34), '#ff7a59'), paint(new T.BoxGeometry(0.07, 0.004, 0.12).translate(0, 0, -0.34), '#ff7a59')]);
@@ -2015,7 +2181,7 @@ function checkWarn() { for (const [k, [on, off, h, p]] of Object.entries(WARN)) 
 $('warn-ok').addEventListener('click', () => $('warn').classList.add('hidden'));
 
 // ---------- inventory, crafting, building ----------
-const INV = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30, spear: 0, bow: 0, arrow: 0, fish: 0 };
+const INV = { ach: 200, wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30, spear: 0, bow: 0, arrow: 0, fish: 0 };
 const SLOTS = [
   { id: 'knife', tip: 'Dao: luôn cầm sẵn. Nút Tấn công hiện trên cá mập, heo rừng ở gần', held: true },
   { id: 'axe', tip: 'Rìu: nút Chặt cây hiện khi bạn đứng cạnh cây trên đảo' },
@@ -2051,6 +2217,7 @@ const BUILD = [['wreck', 'Đập bỏ'], ['raft', 'Tấm bè'], ['wall', 'Tườ
 $('bgrid').innerHTML = BUILD.map(([k, n]) => `<button data-b="${k}" aria-pressed="false">${ICON[k]}${n}<small id="bc-${k}"></small></button>`).join('');
 const canPay = (r, n) => Object.entries(r.cost).every(([k, v]) => INV[k] >= v * n);
 function invUI() {
+  achUI();
   for (const s of SLOTS) if (s.n) $('sl-' + s.id).querySelector('em').textContent = s.n();
   $('sl-torch').classList.toggle('held', P.torchLit); $('sl-torch').disabled = INV.torch <= 0 && P.torchFuel <= 0;
   const fu = $('sl-torch').querySelector('.fuel'); fu.classList.toggle('hidden', P.torchFuel <= 0); fu.firstChild.style.width = (P.torchFuel / 180 * 100) + '%';
@@ -2064,7 +2231,7 @@ function invUI() {
 function setBuild(type) { if (type === 'floor' && buildL() === 0) { bLevel = 1; document.querySelectorAll('#blv [data-l]').forEach(o => o.setAttribute('aria-pressed', o.dataset.l === '1')); }
   buildType = type && (type === 'wreck' || INV[type] > 0) ? type : null; ghosts.visible = !!buildType && buildType !== 'wreck'; wreckHi.visible = false; rebuildGhosts(); invUI();
   if (buildType === 'wreck') toast('Nhấp vào tường, cửa, mái, cầu thang hoặc tấm bè ở mép để đập bỏ'); else if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
-const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
+const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus', 'shop'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.close, false)));
 $('act-craft').addEventListener('click', e => { e.currentTarget.blur(); openPanel('craft', $('craft').classList.contains('hidden')); });
 $('act-build').addEventListener('click', e => { e.currentTarget.blur(); if (buildType) { setBuild(null); openPanel('buildp', false); } else openPanel('buildp', $('buildp').classList.contains('hidden')); });
@@ -2121,7 +2288,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyV') setView(!FP);
   else if (e.code === 'KeyG') { doAct('wave', 1.8); SFX.play('wave'); }
   else if (e.code === 'KeyI') openPanel('bag', $('bag').classList.contains('hidden'));
-  else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); }
+  else if (e.code === 'KeyH') { if ($('shop').classList.contains('hidden')) openShop(); else openPanel('shop', false); }
+  else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); openPanel('shop', false); }
 });
 
 // ---------- input: click to move / row / place; drag to orbit; wheel to zoom ----------
@@ -2228,6 +2396,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); if (FP) { if (e.delt
 // push the player out of tree trunks, the boat, crates and other players
 function collide() {
   const push = (cx, cz, r) => { const dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { P.x = cx + dx / d * r; P.z = cz + dz / d * r; if (Math.hypot(P.tx - cx, P.tz - cz) < r) { P.tx = P.x; P.tz = P.z; } } };
+  if (islandH(P.x, P.z) > -0.5) for (const v of VILLAGES) if (Math.abs(v.x - P.x) < 20 && Math.abs(v.z - P.z) < 20) for (const [hx, hz, hr] of v.huts) push(hx, hz, hr + 0.3);
   if (islandH(P.x, P.z) > -0.5) for (const t of trees) { if (t.gone || t.fall > 0 || Math.abs(t.x - P.x) > 2 || Math.abs(t.z - P.z) > 2) continue; push(t.x, t.z, (t.palm ? 0.42 : 0.5) * t.s); }
   if (P.swim && !P.wantBoat) { const hx = Math.sin(B.head), hz = Math.cos(B.head); for (const k of [-1.1, 0, 1.1]) push(B.x + hx * k, B.z + hz * k, 0.95); }
   for (const o of others.values()) if (!o.dead && !o.inBoat) push(o.x, o.z, 0.55);
@@ -2314,7 +2483,7 @@ function drawMap() {
     for (let i = 0; i <= 36; i++) { const th = i / 36 * TAU, r = reOf(I, th) * k; g.lineTo(X(I.x + Math.cos(th) * r), Y(I.z + Math.sin(th) * r)); } g.fill(); }
   g.fillStyle = '#3f8a40'; for (const t of trees) if (!t.gone) g.fillRect(X(t.x) - 1, Y(t.z) - 1, 2, 2);
   g.fillStyle = '#5fd0ff'; for (const I of ISL) { g.beginPath(); g.arc(X(I.sx), Y(I.sz), 3.5, 0, TAU); g.fill(); }
-  for (const b of boars) if (!b.dead) { g.fillStyle = b.rabbit ? '#efe6d6' : b.deer ? '#d39a5a' : b.wolf ? (b.angry > 0 ? '#ff4a3a' : '#a8aeb6') : '#8a5a3a'; g.beginPath(); g.arc(X(b.x), Y(b.z), b.rabbit ? 1.6 : 2.2, 0, TAU); g.fill(); }
+  for (const b of boars) if (!b.dead) { g.fillStyle = b.rabbit ? '#efe6d6' : b.deer ? '#d39a5a' : b.angry > 0 ? '#ff4a3a' : b.wolf ? '#a8aeb6' : b.tiger ? '#ff9a2a' : b.croc ? '#6f9a40' : '#8a5a3a'; g.beginPath(); g.arc(X(b.x), Y(b.z), b.rabbit ? 1.6 : 2.2, 0, TAU); g.fill(); }
   for (const v of RV) { g.fillStyle = v.own ? '#f7e7ce' : '#d9a86a'; for (const k of v.cells.keys()) { const [i, j] = k.split(',').map(Number); g.fillRect(X(v.ox + i * TS) - 1, Y(v.oz + j * TS) - 1, Math.max(3, TS * s + 1), Math.max(3, TS * s + 1)); } }
   g.fillStyle = '#ffd34d'; for (const d of drops) g.fillRect(X(d.x) - 2, Y(d.z) - 2, 4, 4);
   g.font = '700 15px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center';
@@ -2361,18 +2530,19 @@ function placeFB(id, x, y, z) {
   el.classList.remove('hidden'); el.style.left = (proj.x * 0.5 + 0.5) * innerWidth + 'px'; el.style.top = (-proj.y * 0.5 + 0.5) * innerHeight + 'px';
 }
 function updateFB() {
-  if (!playing || P.dead || P.sleep) { ['fb-atk', 'fb-chop', 'fb-coco', 'fb-water', 'fb-pick', 'fb-chest', 'fb-host'].forEach(id => $(id).classList.add('hidden')); return; }
+  if (!playing || P.dead || P.sleep) { ['fb-atk', 'fb-chop', 'fb-coco', 'fb-water', 'fb-pick', 'fb-chest', 'fb-host', 'fb-trade'].forEach(id => $(id).classList.add('hidden')); return; }
   const f = nearestFoe(9); fbFoe = f;
   if (f && (f.kind === 'boar' || f.kind === 'player' || f.mode === 'hunt' || f.hp < f.max || Math.hypot(f.x - P.x, f.z - P.z) < 6)) {
     const d = Math.hypot(f.x - P.x, f.z - P.z), inR = d < 3.6; $('fb-atk').classList.toggle('far', !inR); $('fb-atk-t').textContent = inR ? 'Tấn công' : 'Lại gần để đâm';
-    $('fb-atk-n').textContent = (f.kind === 'player' ? (f.d.n || 'Người chơi') + ' ' : f.kind === 'boar' ? (f.rabbit ? 'Thỏ ' : f.deer ? 'Hươu ' : f.wolf ? 'Sói ' : 'Heo rừng ') : f.kind === 'rshark' ? 'Cá mập (' + f.ownerNick + ') ' : 'Cá mập ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
-    placeFB('fb-atk', f.x, (f.kind === 'player' ? f.y + 2.6 : f.kind !== 'boar' ? f.y + 1.4 : f.g.position.y + (f.rabbit ? 0.9 : f.deer ? 2.2 : f.wolf ? 1.6 : 1.5)), f.z);
+    $('fb-atk-n').textContent = (f.kind === 'player' ? (f.d.n || 'Người chơi') + ' ' : f.kind === 'boar' ? (f.rabbit ? 'Thỏ ' : f.deer ? 'Hươu ' : f.wolf ? 'Sói ' : f.tiger ? 'Hổ ' : f.croc ? 'Cá sấu ' : 'Heo rừng ') : f.kind === 'rshark' ? 'Cá mập (' + f.ownerNick + ') ' : 'Cá mập ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
+    placeFB('fb-atk', f.x, (f.kind === 'player' ? f.y + 2.6 : f.kind !== 'boar' ? f.y + 1.4 : f.g.position.y + (f.rabbit ? 0.9 : f.deer ? 2.2 : f.wolf ? 1.6 : f.tiger ? 1.9 : f.croc ? 1.0 : 1.5)), f.z);
   } else placeFB('fb-atk', null);
   const tr = nearTree(); tr ? placeFB('fb-chop', tr.x, tr.y + 2.4 * tr.s, tr.z) : placeFB('fb-chop', null);
   const pa = nearPalm(); pa ? placeFB('fb-coco', pa.x + 0.9 * pa.s, pa.y + 4.2 * pa.s, pa.z) : placeFB('fb-coco', null);
   const sp = nearSpring(); sp ? placeFB('fb-water', sp.sx, sp.hs + 1.2, sp.sz) : placeFB('fb-water', null);
   fbHost = hostTarget(); if (fbHost) { $('fb-host-b').innerHTML = '<span>' + (fbHost.sleep ? 'Đánh thức ' : 'Đuổi xuống biển: ') + (fbHost.d.n || '').replace(/[<&]/g, '') + '</span>'; placeFB('fb-host', fbHost.x, fbHost.y + (fbHost.sleep ? 1.4 : 2.7), fbHost.z); } else placeFB('fb-host', null);
   { const cv = nearChest(); if (cv) { const c = chestOf(cv); $('fb-chest-t').textContent = cv.own ? 'Mở rương' : 'Lục rương của ' + (cv.nick || '?'); placeFB('fb-chest', c.x, c.y + 1.1, c.z); } else placeFB('fb-chest', null); }
+  { const el = nearElder(); el ? placeFB('fb-trade', el.x, el.y + 2.3, el.z) : placeFB('fb-trade', null); }
   const dr = nearDrop(); fbDrop = dr; if (dr) { $('fb-pick-t').textContent = 'Nhặt đồ của ' + (dr.d.nick || '?'); placeFB('fb-pick', dr.x, dr.g.position.y + 1.1, dr.z); } else placeFB('fb-pick', null);
 }
 
@@ -2474,6 +2644,7 @@ function frame() {
   { const gh = islandH(P.tx, P.tz); marker.position.set(P.tx, (occ(P.tx, P.tz) ? raftFloor(P.tx, P.tz, P.level) : gh > 0 ? gh : waveH(P.tx, P.tz, t)) + 0.08, P.tz); }
   for (const s of sharks) updateShark(s, t, dt, R);
   for (const b of boars) updateBoar(b, t, dt);
+  updateVillages(t, dt);
   updateNet(t, dt);
   updateFish(t, dt, R); updateLife(t, dt, R); updateWonders(t, dt); updateSea(t);
 
@@ -2560,7 +2731,7 @@ const others = new Map(), rviews = new Map(), drops = [], WORLD = { trees: {}, b
 const r2 = v => Math.round(v * 100) / 100;
 let netOn = false, presT = 0, presLast = '', presBeat = 0, saveT = 0, savedRev = -1, swingN = 0, wasSwing = false, worldT = 0, fbDrop = null, spawnSel = null, regMode = true;
 const unsubs = [];
-const REGROW = 15 * 60e3, NUTGROW = 4 * 60e3, DROP_TTL = 30 * 60e3, ITEM_N = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', fish: 'Cá sống' };
+const REGROW = 15 * 60e3, NUTGROW = 4 * 60e3, DROP_TTL = 30 * 60e3, ITEM_N = { ach: 'ACH', floor: 'Sàn nhà', wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', fish: 'Cá sống' };
 const INV0 = { ...INV };
 trees.forEach((t, i) => t.gi = i);
 const netSend = (uid, msg) => { if (netOn) NET.push('inbox/' + uid, Object.assign({ from: ME_ID.uid, nick: ME_ID.nick, at: NET.now() }, msg)).catch(e => console.warn(e)); };
@@ -2741,6 +2912,11 @@ function onInbox(all) {
       if (s.hp <= 0) { s.dead = true; s.deadT = 40; sharkDied(s); toast(m.nick + ' đã góp sức hạ một con cá mập quanh bè của bạn'); } }
     else if (m.t === 'pvp') { if (P.dead) continue; hurt(Math.min(40, m.d || 10), 'Bạn bị ' + m.nick + ' hạ gục'); toast(m.nick + ' tấn công bạn −' + (m.d || 10)); }
     else if (m.t === 'stole') toast(m.nick + ' đã lấy ' + itemsText(m.items) + ' từ rương của bạn!');
+    else if (m.t === 'offer') { if (m.give && m.ask) { offerQ.push(m); showOffer(); } }
+    else if (m.t === 'offerNo') { const o = OFFERS.get(m.id); if (o) { OFFERS.delete(m.id); give(o.give); toast(o.nick + ' đã từ chối trao đổi, đồ đã được trả lại'); save(); } }
+    else if (m.t === 'offerAcc') { const o = OFFERS.get(m.id); if (o) { OFFERS.delete(m.id); give(m.pay); netSend(m.from, { t: 'deliver', items: o.give }); toast('Trao đổi thành công với ' + o.nick + ': nhận ' + itemsText(m.pay)); save(); } else netSend(m.from, { t: 'refund', items: m.pay }); }
+    else if (m.t === 'deliver') { give(m.items); toast('Trao đổi thành công: nhận ' + itemsText(m.items) + ' từ ' + m.nick); save(); }
+    else if (m.t === 'refund') { give(m.items); toast('Đề nghị đã hết hạn, bạn được hoàn lại ' + itemsText(m.items)); save(); }
     else if (m.t === 'wake') { if (P.sleep) wake(); toast(m.nick + ' đã đánh thức bạn dậy'); }
     else if (m.t === 'kick') kickedOff(m.nick, m.from);
   }
@@ -2770,6 +2946,7 @@ async function chestAct(k, dir) { if (!chestOwner) return; const want = Math.max
     if (r.committed && got) { give({ [k]: got }); toast('Đã lấy ' + got + ' ' + ITEM_N[k].toLowerCase()); if (!chestOwner.own) netSend(chestOwner.uid, { t: 'stole', items: { [k]: got } }); } else toast('Rương không còn món này'); }
   save(); chestUI(); }
 $('fb-chest-b').innerHTML = ICON.chest + '<span id="fb-chest-t">Mở rương</span>';
+$('fb-trade-b').innerHTML = ICON.ach + '<span>Trao đổi với già làng</span>'; $('fb-trade-b').addEventListener('click', e => { e.currentTarget.blur(); openShop('Chợ làng · trao đổi với già làng'); });
 $('fb-chest-b').addEventListener('click', e => { e.currentTarget.blur(); const v = nearChest(); if (v) openChest(v); });
 // visitors: the owner can wake them or throw them overboard
 function kickedOff(nick, from) { const v = viewAt(P.x, P.z); if (!v || v.uid !== from || P.dead) return; if (P.sleep) wake(true);
@@ -2785,12 +2962,44 @@ function dropBag() { const items = {}; for (const k of LOOT_KEYS) if (INV[k] > 0
   if (netOn) NET.push('world/drops', rec); else onDrops(Object.assign(Object.fromEntries(drops.map(d => [d.id, d.d])), { ['l' + Date.now()]: rec }));
   invUI(); save(); setTimeout(() => toast('Túi đồ đã rơi ở chỗ bạn chết, hãy quay lại nhặt'), 1200); }
 
-const BAG_KEYS = ['wood', 'raft', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow', 'wall', 'door', 'window', 'roof', 'floor', 'stairs'], LOOT_KEYS = ['wood', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow'];
+const BAG_KEYS = ['ach', 'wood', 'raft', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow', 'wall', 'door', 'window', 'roof', 'floor', 'stairs'], LOOT_KEYS = ['wood', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow'];
 function nearPlayers() { return [...others.values()].filter(o => !o.dead && Math.hypot(o.x - P.x, o.z - P.z) < 10).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); }
+// ---------- ACH economy: the shop and player-to-player trades ----------
+const SHOP = { wood: 3, raft: 18, torch: 6, meat: 4, cooked: 9, fish: 4, spear: 12, bow: 25, arrow: 2, wall: 6, door: 8, window: 6, roof: 7, floor: 6, stairs: 8 };
+let shopMode = 'buy', shopName = 'Cửa hàng';
+const achUI = () => { $('ach-b').innerHTML = ICON.ach + INV.ach.toLocaleString('vi-VN') + ' ACH'; if (!$('shop').classList.contains('hidden')) $('shop-ach').textContent = INV.ach.toLocaleString('vi-VN') + ' ACH'; };
+function shopUI() { $('shop-h').textContent = shopName; $('shop-ach').textContent = INV.ach.toLocaleString('vi-VN') + ' ACH';
+  $('shop-buy').setAttribute('aria-pressed', shopMode === 'buy'); $('shop-sell').setAttribute('aria-pressed', shopMode === 'sell');
+  const buy = shopMode === 'buy', pr = k => buy ? SHOP[k] : Math.max(1, Math.floor(SHOP[k] / 2));
+  $('slist').innerHTML = Object.keys(SHOP).map(k => { const can = buy ? INV.ach >= pr(k) : INV[k] > 0;
+    return `<div class="bi">${ICON[k] || ''}<div><b>${ITEM_N[k]}</b><small><span class="price">${pr(k)} ACH</span> / cái · đang có ${INV[k]}</small></div><input type="number" min="1" value="1" id="sq-${k}" aria-label="Số lượng ${ITEM_N[k]}" ${can ? '' : 'disabled'}><div class="btns"><button data-shop="${k}" ${can ? '' : 'disabled'}>${buy ? 'Mua' : 'Bán'}</button></div></div>`; }).join('');
+  $('slist').querySelectorAll('[data-shop]').forEach(b => b.addEventListener('click', () => shopAct(b.dataset.shop))); }
+function shopAct(k) { const n = Math.max(1, Math.floor(+$('sq-' + k).value || 1));
+  if (shopMode === 'buy') { const c = SHOP[k] * n; if (INV.ach < c) { toast('Không đủ ACH (cần ' + c + ')'); return; } INV.ach -= c; INV[k] += n; toast('Đã mua ' + n + ' ' + ITEM_N[k].toLowerCase() + ' · −' + c + ' ACH'); }
+  else { const m = Math.min(n, INV[k]); if (!m) return; const c = Math.max(1, Math.floor(SHOP[k] / 2)) * m; INV[k] -= m; INV.ach += c; toast('Đã bán ' + m + ' ' + ITEM_N[k].toLowerCase() + ' · +' + c + ' ACH'); }
+  SFX.play('pick'); invUI(); shopUI(); save(); }
+function openShop(name) { shopName = name || 'Cửa hàng'; openPanel('shop', true); shopUI(); }
+// trades: my offered items are held in escrow until the other player accepts (then I deliver) or declines / it expires (then they come back)
+const OFFERS = new Map(), offerQ = []; let offerCur = null;
+function tradeUI() { const opt = k => `<option value="${k}">${ITEM_N[k]}</option>`;
+  const g = $('tr-give'), a = $('tr-ask'), gv = g.value, av = a.value; g.innerHTML = BAG_KEYS.filter(k => INV[k] > 0).map(opt).join(''); a.innerHTML = BAG_KEYS.map(opt).join(''); if (gv) g.value = gv; a.value = av || 'ach'; }
+function sendOffer() { const o = others.get($('bag-to').value), gk = $('tr-give').value, ak = $('tr-ask').value, gn = Math.floor(+$('tr-gn').value || 0), an = Math.floor(+$('tr-an').value || 0);
+  if (!o || Math.hypot(o.x - P.x, o.z - P.z) > 12) { toast('Hãy chọn một người chơi ở gần (trong 10 m)'); return; }
+  if (!gk || gn < 1 || INV[gk] < gn) { toast('Bạn không đủ ' + (ITEM_N[gk] || 'đồ') + ' để đưa'); return; } if (!ak || an < 1 || ak === gk) { toast('Hãy chọn món muốn nhận khác với món đưa'); return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); INV[gk] -= gn; OFFERS.set(id, { to: o.uid, nick: o.d.n, give: { [gk]: gn }, ask: { [ak]: an }, t: Date.now() });
+  netSend(o.uid, { t: 'offer', id, give: { [gk]: gn }, ask: { [ak]: an } }); toast('Đã gửi đề nghị tới ' + o.d.n + ': ' + itemsText({ [gk]: gn }) + ' đổi ' + itemsText({ [ak]: an })); invUI(); bagUI(); save(); }
+function expireOffers() { for (const [id, o] of OFFERS) if (Date.now() - o.t > 120e3) { OFFERS.delete(id); give(o.give); toast('Đề nghị với ' + o.nick + ' đã hết hạn, đồ đã được trả lại'); save(); } }
+function showOffer() { if (offerCur || !offerQ.length) return; offerCur = offerQ.shift();
+  $('offer-p').innerHTML = '<b>' + String(offerCur.nick || '?').replace(/[<&]/g, '') + '</b> muốn đưa bạn <b>' + itemsText(offerCur.give) + '</b> để đổi lấy <b>' + itemsText(offerCur.ask) + '</b> của bạn.'; $('offer').classList.remove('hidden'); }
+function answerOffer(ok) { const m = offerCur; offerCur = null; $('offer').classList.add('hidden'); if (!m) return;
+  if (ok) { const lack = Object.entries(m.ask).find(([k, n]) => !(k in INV) || INV[k] < n); if (lack) { toast('Bạn không đủ ' + ITEM_N[lack[0]].toLowerCase() + ' để đổi'); netSend(m.from, { t: 'offerNo', id: m.id }); }
+    else { for (const [k, n] of Object.entries(m.ask)) INV[k] -= n; netSend(m.from, { t: 'offerAcc', id: m.id, pay: m.ask }); toast('Đã đồng ý, đang chờ ' + m.nick + ' giao đồ'); invUI(); save(); } }
+  else netSend(m.from, { t: 'offerNo', id: m.id });
+  setTimeout(showOffer, 300); }
 function bagUI() {
   const np = nearPlayers(), sel = $('bag-to'), keep = sel.value;
   sel.innerHTML = np.length ? np.map(o => `<option value="${o.uid}">${o.d.n.replace(/[<&]/g, '')} · cách ${Math.round(Math.hypot(o.x - P.x, o.z - P.z))} m</option>`).join('') : '<option value="">Không có ai trong vòng 10 m</option>';
-  if (np.some(o => o.uid === keep)) sel.value = keep; sel.disabled = !np.length;
+  if (np.some(o => o.uid === keep)) sel.value = keep; sel.disabled = !np.length; tradeUI(); $('tr-send').disabled = !np.length;
   $('blist').innerHTML = BAG_KEYS.map(k => `<div class="bi">${ICON[k]}<div><b>${ITEM_N[k]}</b><small>Đang có ${INV[k]}</small></div><input type="number" min="1" max="${Math.max(1, INV[k])}" value="${Math.min(INV[k], k === 'wood' ? 10 : 1) || 1}" id="bq-${k}" aria-label="Số lượng ${ITEM_N[k]}" ${INV[k] ? '' : 'disabled'}><div class="btns"><button data-drop="${k}" ${INV[k] ? '' : 'disabled'}>Bỏ</button><button data-give="${k}" ${INV[k] && np.length ? '' : 'disabled'}>Tặng</button></div></div>`).join('');
   $('blist').querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', () => bagAct(b.dataset.drop, 'drop')));
   $('blist').querySelectorAll('[data-give]').forEach(b => b.addEventListener('click', () => bagAct(b.dataset.give, 'give')));
@@ -2805,6 +3014,11 @@ function bagAct(k, how) {
   P.swing = 0.4; P.swingKind = 'knife'; invUI(); bagUI(); save();
 }
 $('act-bag').addEventListener('click', e => { e.currentTarget.blur(); openPanel('bag', $('bag').classList.contains('hidden')); });
+$('act-shop').innerHTML = ICON.ach.replace('<svg ', '<svg width="20" height="20" ') + '<span>Cửa hàng</span>';
+$('act-shop').addEventListener('click', e => { e.currentTarget.blur(); if ($('shop').classList.contains('hidden')) openShop(); else openPanel('shop', false); });
+$('shop-buy').addEventListener('click', () => { shopMode = 'buy'; shopUI(); }); $('shop-sell').addEventListener('click', () => { shopMode = 'sell'; shopUI(); });
+$('tr-send').addEventListener('click', sendOffer); $('offer-ok').addEventListener('click', () => answerOffer(true)); $('offer-no').addEventListener('click', () => answerOffer(false));
+setInterval(expireOffers, 5000);
 $('bag-to').addEventListener('change', () => bagUI());
 
 // ----- progress saved per nickname -----
@@ -2965,7 +3179,7 @@ $('z-view').addEventListener('click', e => { e.currentTarget.blur(); setView(!FP
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); if (FP) return; camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, buildAvatar, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
+window.__os = { VILLAGES, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();

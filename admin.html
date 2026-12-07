@@ -208,8 +208,8 @@ label.up{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;b
 {
 const $ = id => document.getElementById(id);
 const CHARS = { nongdan: 'Nông dân', bacsi: 'Bác sĩ', kysu: 'Kỹ sư', vanphong: 'Nhân viên văn phòng', vucong: 'Vũ công', quandui: 'Anh chàng quần đùi', bikini: 'Cô nàng bikini' };
-const ITEMS = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', fish: 'Cá sống', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', floor: 'Sàn nhà', stairs: 'Cầu thang' };
-const INV0 = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, fish: 0, spear: 0, bow: 0, arrow: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30 };
+const ITEMS = { ach: 'ACH', wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', fish: 'Cá sống', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', floor: 'Sàn nhà', stairs: 'Cầu thang' };
+const INV0 = { ach: 200, wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, fish: 0, spear: 0, bow: 0, arrow: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30 };
 const VIT = { hp: 'Máu', food: 'No', drink: 'Nước', energy: 'Năng lượng' };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let users = {}, pres = {}, unsub = [], toastT;
