@@ -1455,7 +1455,10 @@ $('fb-atk-b').addEventListener('click', e => { e.currentTarget.blur(); attack(fb
 $('fb-chop-b').addEventListener('click', e => { e.currentTarget.blur(); chop(); });
 $('fb-coco-b').addEventListener('click', e => { e.currentTarget.blur(); pickCoco(); });
 $('fb-water-b').addEventListener('click', e => { e.currentTarget.blur(); fillSpring(); });
+const KEYS = new Set(), MOVEK = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+addEventListener('keyup', e => KEYS.delete(e.code)); addEventListener('blur', () => KEYS.clear());
 addEventListener('keydown', e => {
+  if (playing && MOVEK[e.code] && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) { KEYS.add(e.code); e.preventDefault(); return; }
   if (!playing || /INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); attack(); } else if (e.code === 'KeyF') chop(); else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
@@ -1494,6 +1497,11 @@ canvas.addEventListener('pointerup', e => {
   if (buildType) { const gh = ray.intersectObjects(ghosts.children, true)[0];
     if (gh) { let o = gh.object; while (o && !o.userData.key && !o.userData.tile) o = o.parent;
       if (o) { if (o.userData.tile) addTile(...o.userData.tile); else placePiece(o.userData.key, buildType, stairDir); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
+  if (P.swim && P.depth > 0 && !P.inBoat) { // under water: walk the click onto the diver's own depth plane
+    let ok = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -P.y), hit) && Math.hypot(hit.x - P.x, hit.z - P.z) < 60;
+    if (!ok) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(P.x + d.x / l * 14, 0, P.z + d.z / l * 14); }
+    if (islandH(hit.x, hit.z) > 0.15) { P.depth = 0; } // heading for the beach: surface first
+    P.tx = hit.x; P.tz = hit.z; P.wantBoat = false; marker.material.opacity = 1; marker.scale.setScalar(1.6); return; }
   const onDeck = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -deckY(ME.ox, ME.oz)), hit) ? hit.clone() : null;
   const h0 = visHit(ray.intersectObjects([B.g, ...islandMeshes, ...RV.flatMap(v => v.walk), ...drops.map(d => d.g)], true));
   if (h0 && h0.object.userData.drop) { const d = h0.object.userData.drop; P.tx = d.x; P.tz = d.z; P.wantBoat = false; marker.material.opacity = 1; return; }
@@ -1733,8 +1741,10 @@ function frame() {
     } else if (P.inBoat) {
       P.x = B.x - Math.sin(B.head) * 0.55; P.z = B.z - Math.cos(B.head) * 0.55; P.dir = B.head; moving = !!B.dest;
     } else if (!P.sleep) {
+      if (KEYS.size) { let f = 0, r = 0; KEYS.forEach(k => { f += MOVEK[k][1]; r += MOVEK[k][0]; });
+        if (f || r) { const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), vx = fx * f - fz * r, vz = fz * f + fx * r, l = Math.hypot(vx, vz); P.tx = P.x + vx / l * 1.5; P.tz = P.z + vz / l * 1.5; P.wantBoat = false; } }
       const dx = P.tx - P.x, dz = P.tz - P.z, d = Math.hypot(dx, dz);
-      if (d > 0.06) { const st = Math.min(d, (P.swim ? 1.8 : 2.6) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
+      if (d > 0.06) { const st = Math.min(d, (P.swim ? (P.depth > 0 ? 2.5 : 1.8) : 2.6) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
         if (P.level === 0 && edgeBlock(P.x, P.z, nx, nz)) { P.tx = P.x; P.tz = P.z; toast('Có tường chắn, hãy đi qua cửa'); }
         else { P.x = nx; P.z = nz; moving = true; P.dir += wrapA(Math.atan2(dx, dz) - P.dir) * Math.min(1, dt * 8); } }
       if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Nhấp vào đảo để chèo tới'); } }
