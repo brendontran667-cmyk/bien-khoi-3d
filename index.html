@@ -411,7 +411,7 @@ const torchL = new T.PointLight(0xffa040, 0, 26, 1); scene.add(torchL);
 
 const PAL = {
   zenD: new T.Color('#2467d8'), zenN: new T.Color('#040a18'), horD: new T.Color('#86e4f4'), horN: new T.Color('#0a1830'), horS: new T.Color('#f1a46a'), grey: new T.Color('#8794a0'),
-  deepD: new T.Color(POLY ? '#1677b8' : '#0f5c98'), deepN: new T.Color('#03141f'), shalD: new T.Color(POLY ? '#36c9dc' : '#27b0d8'), shalN: new T.Color('#0b3346'),
+  deepD: new T.Color('#0f5c98'), deepN: new T.Color('#03141f'), shalD: new T.Color('#27b0d8'), shalN: new T.Color('#0b3346'),
   sunHi: new T.Color('#fff2d2'), sunLo: new T.Color('#ffa060'), moon: new T.Color('#9fb6ff'), hemiD: new T.Color('#dff4ff'), hemiN: new T.Color('#3a4a7a')
 };
 const SKY = { zen: new T.Color(), hor: new T.Color(), deep: new T.Color(), shal: new T.Color(), sun: new T.Vector3(), moon: new T.Vector3(), light: new T.Vector3(), lightC: new T.Color(), day: 1, el: 0 };
@@ -482,7 +482,7 @@ const patchAll = () => scene.traverse(o => { if (o.material && o.material.isMesh
   if ((o.isMesh || o.isInstancedMesh) && o.material && (o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial) && !o.userData.noSh && !o.material.userData.noSh && !o.userData.noUW) { o.castShadow = true; o.receiveShadow = true; } });
 
 // ---------- ocean ----------
-const GRID = MOB || POLY ? 3 : 2, SIZE = 900; // coarser sea mesh on phones
+const GRID = MOB ? 3 : 2, SIZE = 900; // coarser sea mesh on phones
 const waterGeo = new T.PlaneGeometry(SIZE, SIZE, SIZE / GRID, SIZE / GRID); waterGeo.rotateX(-PI / 2);
 const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
   uniforms: U, transparent: true, side: T.DoubleSide,
@@ -491,7 +491,7 @@ const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
       for(int i=0;i<4;i++){ vec4 w=uW[i]; float k=6.2831853/w.w; float c=sqrt(9.8/k); float f=k*(dot(w.xy,p.xz)-c*uTime); float a=w.z/k;
         o+=vec3(w.x*a*cos(f),a*sin(f),w.y*a*cos(f)); n.x-=w.x*w.z*cos(f); n.z-=w.y*w.z*cos(f); n.y-=w.z*sin(f); }
       p+=o; vW=p; vN=n; vH=o.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.0); }`,
-  fragmentShader: (POLY ? '#define POLY\n' : '') + `uniform vec3 uL,uLC,uDeep,uShallow,uSky,uZen,uFog,uUWF; uniform float uFogD,uAmb,uTime,uFoam,uUnder; uniform vec4 uI[6]; uniform float uIb[6];
+  fragmentShader: `uniform vec3 uL,uLC,uDeep,uShallow,uSky,uZen,uFog,uUWF; uniform float uFogD,uAmb,uTime,uFoam,uUnder; uniform vec4 uI[6]; uniform float uIb[6];
     varying vec3 vW; varying vec3 vN; varying float vH;
     float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
     float noise(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
@@ -2090,7 +2090,7 @@ const bubbles = [...Array(24)].map(() => { const b = new T.Mesh(new T.SphereGeom
 function puffBubble(x, y, z) { for (let k = 0; k < 3; k++) { const b = bubbles[bubbleI++ % bubbles.length]; b.position.set(x + (Math.random() - 0.5) * 0.15, y + k * 0.1, z + (Math.random() - 0.5) * 0.15); b.scale.setScalar(0.6 + Math.random()); b.visible = true; b.userData.v = 0.8 + Math.random() * 0.6; } }
 function underwater(t, dt) {
   const surf = waveH(camera.position.x, camera.position.z, t); isUnder = camera.position.y < surf - 0.08;
-  U.uUnder.value = isUnder ? 1 : 0; CAU.value = (0.25 + 0.75 * SKY.day * (1 - WX.dark * 0.7)) * (POLY && !isUnder ? 0.3 : 1); GLOW.value = 0.32 + 0.9 * (1 - SKY.day);
+  U.uUnder.value = isUnder ? 1 : 0; CAU.value = (0.25 + 0.75 * SKY.day * (1 - WX.dark * 0.7)); GLOW.value = 0.32 + 0.9 * (1 - SKY.day);
   UWF.copy(SKY.shal).lerp(SKY.deep, 0.55).multiplyScalar(0.8 + 0.3 * SKY.day).lerp(UWDAY, SKY.day * 0.8 * (1 - WX.dark * 0.6)); U.uUWF.value.copy(UWF);
   if (isUnder) { scene.fog.color.copy(UWF); scene.fog.density = 0.045 - 0.017 * SKY.day * (1 - WX.dark); renderer.setClearColor(UWF); }
   sky.visible = !isUnder; sunS.visible = sunS.visible && !isUnder; moonS.visible = moonS.visible && !isUnder; stars.visible = !isUnder; rain.visible = rain.visible && !isUnder;
