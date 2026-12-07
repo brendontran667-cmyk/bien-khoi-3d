@@ -24,4 +24,6 @@ Game sinh tồn 3D góc nhìn thứ ba trên trình duyệt (Three.js, phong cá
 
 Kéo chuột để xoay camera, lăn chuột để phóng to/thu nhỏ.
 
-Giao diện theo bộ nhận diện 3DARCHTECH (logo trong `assets/`, dải màu cam #E3B173 → #DC6330, chữ kem #F7E7CE).
+Giao diện theo chủ đề đại dương: kính biển sâu, dải màu aqua #9AF3F6 → #1478C4, chữ trắng bọt sóng #EAF8FF, vẫn giữ logo 3DARCHTECH (trong `assets/`).
+
+Đồ họa: nước biển phản chiếu bầu trời, ánh nắng lấp lánh, gợn sóng nhỏ, bọt trên đỉnh sóng, vùng nước nông xanh ngọc và sóng vỗ bờ quanh đảo; bóng đổ mềm theo mặt trời và mặt trăng; bè gỗ có vân; đảo có cỏ.
