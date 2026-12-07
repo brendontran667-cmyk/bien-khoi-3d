@@ -1838,6 +1838,7 @@ function hud() {
   $('st-t').textContent = title; $('st-s').textContent = sub; $('bar-i').style.width = (pct * 100).toFixed(0) + '%';
   $('status').classList.toggle('danger', danger); $('status').classList.toggle('build', !!buildType && !danger);
   vbar('hp', P.hp, Math.ceil(P.hp), P.hp < 30); vbar('o2', P.o2, Math.ceil(P.o2), P.o2 < 30); $('vr-o2').classList.toggle('hidden', !(P.swim && (P.depth > 0 || P.o2 < 100)));
+  if (P.swim && !P.dead && !window.__diveHint) { window.__diveHint = 1; toast('Bấm Lặn (phím Q) để xuống xem san hô phát sáng, cua, bạch tuộc quanh đảo'); toastT = 6; }
   $('act-dive').classList.toggle('hidden', !P.swim || P.dead); $('act-dive').setAttribute('aria-pressed', P.depth > 0); $('act-dive-t').textContent = P.depth > 0 ? 'Nổi lên' : 'Lặn'; vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
   vbar('tp', (P.temp - 34) / 7 * 100, P.temp.toFixed(1) + '°C · trời ' + Math.round(ambient) + '°', P.temp >= 38.5 || P.temp <= 35.5);
   $('v-torch').classList.toggle('hidden', P.torchFuel <= 0); $('v-torch').textContent = (P.torchLit ? 'Đuốc đang cháy · còn ' : 'Đuốc đã tắt · còn ') + fmt(P.torchFuel);
