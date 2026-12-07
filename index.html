@@ -158,6 +158,8 @@ button[disabled]{opacity:.4;cursor:default}
 #zoom{left:14px;bottom:214px;padding:4px;display:grid;gap:4px;border-radius:999px}
 #zoom button{width:40px;height:40px;min-height:0;padding:0;font-size:22px;line-height:1;border-radius:50%}
 #online{font-size:12px;color:var(--mute)}
+#reticle{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4;transition:transform .05s}#reticle i{position:absolute;inset:0;border:2px solid rgba(234,248,255,.9);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}#reticle b{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#eaf8ff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#reticle::before,#reticle::after{content:'';position:absolute;background:#eaf8ff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}#reticle::before{left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px;clip-path:polygon(0 0,100% 0,100% 18%,0 18%,0 82%,100% 82%,100% 100%,0 100%)}#reticle::after{top:50%;left:-8px;right:-8px;height:2px;margin-top:-1px;clip-path:polygon(0 0,18% 0,18% 100%,0 100%,0 0,82% 0,100% 0,100% 100%,82% 100%)}#reticle.on i{border-color:#ff5a4a}#reticle.on b{background:#ff5a4a}
+body.aiming canvas{cursor:none!important}
 #charge{left:50%;bottom:120px;transform:translateX(-50%);padding:8px 14px;width:220px;display:grid;gap:6px;font-size:12px;font-weight:700;pointer-events:none}#charge .pbar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}#charge .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9AF3F6,#ffb347,#ff5a4a)}
 #mus .mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}#mus .mrow b{flex:1;font-size:14px}#mus .vol{display:flex;gap:10px;align-items:center;font-size:13px;margin:8px 0}#mus .vol input{flex:1}#mus-stop{margin-top:10px;width:100%}
 .bi{display:grid;grid-template-columns:34px 1fr 64px auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -213,6 +215,7 @@ button[disabled]{opacity:.4;cursor:default}
   <button id="act-run" title="Chạy / bơi nhanh, tốn năng lượng (giữ Shift)" aria-pressed="false"><span id="act-run-t">Chạy nhanh</span></button>
   <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
 </div>
+<div id="reticle" class="hidden"><i></i><b></b></div>
 <div class="card hidden" id="charge"><span id="charge-t">Lực phóng</span><div class="pbar"><i id="charge-i"></i></div></div>
 <div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button><button id="z-mus" aria-label="Nhạc nền" title="Nhạc nền">🎵</button></div>
 <div class="card panel hidden" id="mus" role="dialog" aria-label="Nhạc nền"><button class="x" data-close="mus" aria-label="Đóng">✕</button><h2>Nhạc nền</h2><p>Nhạc do quản trị viên tải lên máy chủ. Chọn bài để nghe trong lúc chơi.</p><label class="vol">Âm lượng <input type="range" id="mus-v" min="0" max="1" step="0.05" value="0.5"></label><div id="mus-l"></div><button id="mus-stop">Tắt nhạc</button></div>
@@ -974,7 +977,12 @@ let rS = ME.rS;
 // bigger rafts average the swell over a wider footprint, so they pitch and heave less
 function raftMotion(v, t, tilt) { const n = Math.max(4, v.cells ? v.cells.size : 4), st = clamp(1 / (1 + (n - 4) * 0.09), 0.22, 1), L = 2 + Math.sqrt(n) * 0.9, ox = v.ox, oz = v.oz;
   const h0 = waveH(ox, oz, t), hA = (waveH(ox + L, oz, t) + waveH(ox - L, oz, t) + waveH(ox, oz + L, t) + waveH(ox, oz - L, t)) / 4, h = h0 + (hA - h0) * (1 - st);
-  return { h: h - 0.05, sx: ((waveH(ox + L, oz, t) - waveH(ox - L, oz, t)) / (2 * L) * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick) * st, sz: ((waveH(ox, oz + L, t) - waveH(ox, oz - L, t)) / (2 * L) * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick) * st }; }
+  const r = { h: h - 0.05, sx: ((waveH(ox + L, oz, t) - waveH(ox - L, oz, t)) / (2 * L) * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick) * st, sz: ((waveH(ox, oz + L, t) - waveH(ox, oz - L, t)) / (2 * L) * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick) * st };
+  // buoyancy: never let a crest rise over the deck boards anywhere on the raft
+  if (v.cells) { let lift = 0; if (!v.cellPts || v.cellN !== v.cells.size) { v.cellN = v.cells.size; v.cellPts = []; for (const k of v.cells.keys()) { const [i, j] = k.split(',').map(Number); v.cellPts.push([(i + 0.5) * TS, (j + 0.5) * TS], [i * TS + 0.2, j * TS + 0.2], [(i + 1) * TS - 0.2, (j + 1) * TS - 0.2]); } }
+    for (const [cx, cz] of v.cellPts) { const w = waveH(ox + cx, oz + cz, t) - (r.h + r.sx * cx + r.sz * cz); if (w > lift) lift = w; }
+    r.h += Math.max(0, lift - 0.12); }
+  return r; }
 const deckY = (x, z, v = ME) => v.rS.h + 0.3 + v.rS.sx * (x - v.ox) + v.rS.sz * (z - v.oz);
 const roofAt = (x, z, L = 0) => { const v = viewAt(x, z); return !!v && v.pieces.has('r:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz) + LV(L)); };
 const stairAt = (x, z, L = 0) => { const v = viewAt(x, z); return v && v.pieces.get('s:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz) + LV(L)); };
@@ -1148,8 +1156,19 @@ function avThumb(k) {
   const url = cv.toDataURL('image/png'); r.dispose(); r.forceContextLoss && r.forceContextLoss(); return url;
 }
 function makeSpearHeld() { const m = new T.Mesh(spearGeo, vcM); m.position.set(0, -0.65, 0.2); return m; }
-function makeBowHeld() { const g = new T.Group(), c = new T.CurvePath(); const tb = new T.Mesh(new T.TorusGeometry(0.5, 0.02, 5, 16, 2.0), soft('#8a5a2e')); tb.rotation.z = PI - 1.0; tb.position.x = 0.32; g.add(tb);
-  const str = new T.Mesh(new T.CylinderGeometry(0.004, 0.004, 0.84, 3), soft('#f2ead8')); str.position.x = -0.05; g.add(str); g.rotation.set(PI / 2, 0, PI / 2); g.position.set(0, -0.62, 0.05); return g; }
+// bow: limb bent in its own XY plane (bulging toward +x), string from tip to tip with a movable nock, an arrow on the string while drawing
+const bowLimbM = soft('#8a5a2e'), bowStrM = soft('#f2ead8');
+function makeBowHeld() { const g = new T.Group(), b = new T.Group(); g.add(b); g.position.set(0, -0.64, 0);
+  b.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0, -0.55, 0), new T.Vector3(0.36, 0, 0), new T.Vector3(0, 0.55, 0)), 16, 0.02, 6), bowLimbM));
+  const grip = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 0.14, 8), soft('#5a3a22')); grip.position.x = 0.18; b.add(grip);
+  const s1 = new T.Mesh(new T.CylinderGeometry(0.005, 0.005, 1, 4), bowStrM), s2 = s1.clone(); b.add(s1, s2);
+  const ar = new T.Mesh(arrowGeo, vcM); ar.rotation.y = PI / 2; b.add(ar);
+  g.userData = { b, s1, s2, ar }; setBowPull(g, 0, false); return g; }
+const BOW_AIM = new T.Matrix4().makeBasis(new T.Vector3(0, -1, 0), new T.Vector3(-1, 0, 0), new T.Vector3(0, 0, -1)), BOW_REST = new T.Matrix4().makeBasis(new T.Vector3(0, 0, 1), new T.Vector3(0, -1, 0), new T.Vector3(1, 0, 0));
+function setBowPull(g, pull, aiming) { const { b, s1, s2, ar } = g.userData, nx = -0.02 - 0.42 * pull;
+  for (const [m, ty] of [[s1, 0.55], [s2, -0.55]]) { const dx = 0 - nx, dy = ty, L = Math.hypot(dx, dy); m.scale.set(1, L, 1); m.position.set(nx + dx / 2, dy / 2, 0); m.rotation.set(0, 0, -Math.atan2(dx, dy)); }
+  ar.visible = aiming; ar.position.set(nx + 0.36, 0, 0);
+  b.rotation.setFromRotationMatrix(aiming ? BOW_AIM : BOW_REST); }
 function makeKnife() { const g = new T.Group(); g.add(box(0.04, 0.04, 0.13, soft('#5a3a22'), 0, 0, 0)); g.add(box(0.012, 0.05, 0.26, soft('#dfe6ea'), 0, 0, 0.19)); g.position.set(0, -0.65, 0.04); return g; }
 function makeAxe() { const g = new T.Group(); const h = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 0.75, 8), soft('#c79358')); h.rotation.x = PI / 2; h.position.z = 0.25; g.add(h);
   g.add(box(0.03, 0.2, 0.14, soft('#cfd6dc'), 0, 0.08, 0.58)); g.position.set(0, -0.65, 0.02); return g; }
@@ -1238,16 +1257,17 @@ function pose(t, dt, moving, E = P) {
   if (wpn === 'spear' && !E.swim && !E.sleep && (aimK >= 0 || E.rel > 0)) { // spear: draw back over the shoulder, then whip forward
     if (E.rel > 0) { const u = 1 - E.rel / 0.4; a.armR.rotation.x = -2.9 + 2.4 * Math.min(1, u * 2.2); a.armR.rotation.z = 0.15; a.body.rotation.y = 0.35 * (1 - Math.min(1, u * 2)); a.armL.rotation.x = -0.6 + 0.4 * u; }
     else { a.armR.rotation.x = -2.5 - 0.45 * aimK; a.armR.rotation.z = 0.25 + 0.15 * aimK; a.armL.rotation.x = -1.3; a.armL.rotation.z = -0.1; a.body.rotation.y = -0.45 * aimK; a.legL.rotation.x = -0.35 * aimK; a.legR.rotation.x = 0.3 * aimK; hy = 0.4 * aimK; } }
-  if (wpn === 'bow' && !E.swim && !E.sleep && (aimK >= 0 || E.rel > 0)) { // bow: arm out, string pulled back to the cheek
-    const pull = E.rel > 0 ? 0 : aimK; a.body.rotation.y = 0.55; hy = -0.5;
-    a.armL.rotation.x = -1.57; a.armL.rotation.z = -0.55; a.armR.rotation.x = -1.57 + 0.15 * pull; a.armR.rotation.z = 0.25 + 0.75 * pull;
-    if (E.tools && E.tools.bow) E.tools.bow.children[1].position.x = -0.05 - 0.22 * pull; }
+  const bowUp = wpn === 'bow' && !E.swim && !E.sleep && (aimK >= 0 || E.rel > 0);
+  if (bowUp) { // archer stance: side on, bow arm straight at the target, draw hand pulls the string back
+    const pull = E.rel > 0 ? 0 : aimK; a.body.rotation.y = 1.45; hy = -1.35; hx = 0.05;
+    a.armL.rotation.set(0, 0, -1.52); a.armR.rotation.set(-0.35 * pull, 0, -1.5 + 0.55 * pull); a.legL.rotation.x = 0.18; a.legR.rotation.x = -0.18; }
+  if (E.tools && E.tools.bow) setBowPull(E.tools.bow, bowUp && E.rel <= 0 ? Math.max(0, aimK) : 0, bowUp);
   if (H) { H.rotation.y += (hy - H.rotation.y) * k; H.rotation.x += (hx - H.rotation.x) * k; }
   const lit = E.torchLit && !E.swim && !E.sleep;
   if (lit) { L(a.armL, 'x', -0.9); L(a.armL, 'z', -0.15); }
   if (E.swing > 0) { const u = 1 - E.swing / 0.4; a.armR.rotation.z = 0.3;
     a.armR.rotation.x = E.swingKind === 'axe' ? (u < 0.35 ? -2.5 * (u / 0.35) : -2.5 + 2.9 * ((u - 0.35) / 0.65)) : (u < 0.35 ? -2.0 * (u / 0.35) : -2.0 + 2.2 * ((u - 0.35) / 0.65)); }
-  E.tools.knife.visible = !(E.swingKind === 'axe' && E.swing > 0) && !E.sleep && !E.weapon; if (E.tools.spear) { E.tools.spear.visible = E.weapon === 'spear' && !E.sleep && !(E.swingKind === 'axe' && E.swing > 0); E.tools.bow.visible = E.weapon === 'bow' && !E.sleep && !E.swim; } E.tools.axe.visible = E.swingKind === 'axe' && E.swing > 0;
+  E.tools.knife.visible = !(E.swingKind === 'axe' && E.swing > 0) && !E.sleep && !E.weapon; if (E.tools.spear) { E.tools.spear.rotation.x = -a.armR.rotation.x - (E.weapon === 'spear' && aimK >= 0 ? 0.12 : 0.25); E.tools.spear.visible = E.weapon === 'spear' && !E.sleep && !(E.swingKind === 'axe' && E.swing > 0); E.tools.bow.visible = E.weapon === 'bow' && !E.sleep && !E.swim; } E.tools.axe.visible = E.swingKind === 'axe' && E.swing > 0;
   E.tools.torch.visible = lit;
   if (lit) { const f = E.tools.torch.userData; f.fl.scale.set(1 + Math.sin(t * 31) * 0.08, 1 + Math.sin(t * 23) * 0.18 + Math.sin(t * 41) * 0.08, 1 + Math.cos(t * 29) * 0.08); f.glow.material.opacity = 0.75 + Math.sin(t * 19) * 0.2; }
 }
@@ -1444,11 +1464,13 @@ const fishGeo = (() => {
   const anal = paint(finGeo([[0.0, -0.1], [-0.06, -0.17, -0.14, -0.15], [-0.1, -0.08, -0.12, -0.06], [0.0, -0.1]], 0.01), '#bdbdbd');
   const eyes = [-1, 1].map(sx => { const e = paint(new T.SphereGeometry(0.014, 6, 5), '#101010'); e.translate(sx * 0.045, 0.03, 0.17); return e; });
   const g = merge([body, tail, dors, anal, ...eyes]); g.scale(1.5, 1.5, 1.5); return g; })();
-const SCHOOLS = [{ c: '#ffd23f', n: 26 }, { c: '#7cc4f0', n: 30 }, { c: '#ff7f2a', n: 20 }].map((o, k) => ({ ...o, a: k * 2.1, r: 7 + k * 3, w: (k % 2 ? -1 : 1) * (0.12 + k * 0.03), y: -1.0 - k * 0.35 }));
+// open-water schools swim around wherever the player is: sardines, blue fusiliers, yellow tangs, orange snappers, big silver trevally, tuna
+const SCHOOLS = [{ c: '#ffd23f', n: 26, s: 1 }, { c: '#7cc4f0', n: 30, s: 1 }, { c: '#ff7f2a', n: 20, s: 1.1 }, { c: '#cfe3ee', n: 40, s: 0.8 }, { c: '#4f8fe6', n: 22, s: 1.2 }, { c: '#ff6fa8', n: 14, s: 1 },
+  { c: '#b9c6cf', n: 8, s: 2.4 }, { c: '#3c5a78', n: 6, s: 3.0 }, { c: '#ffe066', n: 16, s: 1 }].map((o, k) => ({ ...o, a: k * 2.1, r: 6 + (k % 5) * 3.5, w: (k % 2 ? -1 : 1) * (0.1 + (k % 4) * 0.03), y: -1.0 - (k % 4) * 0.9 }));
 const FN = SCHOOLS.reduce((s, o) => s + o.n, 0);
 const fish = new T.InstancedMesh(fishGeo, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), FN); fish.material.userData.noSh = 1; fish.frustumCulled = false; scene.add(fish);
 const fOff = [], dummy = new T.Object3D(), fc = new T.Color();
-{ let idx = 0; for (const sc of SCHOOLS) for (let i = 0; i < sc.n; i++, idx++) { fOff.push([(Math.random() - 0.5) * 3, (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 3, Math.random() * TAU]); fish.setColorAt(idx, fc.set(sc.c).multiplyScalar(0.85 + Math.random() * 0.3)); } }
+{ let idx = 0; for (const sc of SCHOOLS) for (let i = 0; i < sc.n; i++, idx++) { fOff.push([(Math.random() - 0.5) * 3 * Math.sqrt(sc.s) * (sc.n > 30 ? 1.3 : 1), (Math.random() - 0.5) * 0.8 * sc.s, (Math.random() - 0.5) * 3 * Math.sqrt(sc.s) * (sc.n > 30 ? 1.3 : 1), Math.random() * TAU]); fish.setColorAt(idx, fc.set(sc.c).multiplyScalar(0.85 + Math.random() * 0.3)); } }
 const RSC = REEF.filter((_, i) => i % 3 === 0).slice(0, 60).map((r, k) => ({ ...r, n: 8 + (k * 7) % 7, type: k % 3, c: ['#ffd23f', '#3fa9f5', '#ff7f2a', '#b05cff', '#2fe0c0', '#ff5d8f', '#f5f0e0', '#4f6bff', '#ffe066'][k % 9], ph: k * 1.7, w: (k % 2 ? 1 : -1) * (0.25 + (k % 3) * 0.08) }));
 // three reef fish shapes: slim tropical fish, tall angelfish, banded fish
 const angelGeo = (() => { const body = finBody(0.42, u => { const w = 0.05 * Math.pow(Math.sin(PI * Math.min(1, u * 0.92 + 0.06)), 0.7) + 0.004; return [w, w * 4.2, 0]; }, '#8a8a8a', '#ffffff', 0, 1, 16, 12);
@@ -1465,19 +1487,19 @@ function updateReefFish(t, all) {
   for (const sc of RSC) { const near = all || (Math.abs(sc.x - P.x) < 160 && Math.abs(sc.z - P.z) < 160); if (!near) { idx += sc.n; continue; }
     const a = t * sc.w + sc.ph, cx = sc.x + Math.cos(a) * 2.5, cz = sc.z + Math.sin(a) * 2.5, head = Math.atan2(-Math.sin(a) * sc.w, Math.cos(a) * sc.w), top = waveH(sc.x, sc.z, t) - 0.5;
     for (let i = 0; i < sc.n; i++, idx++) { const o = rOff[idx]; dummy.position.set(cx + o[0] + Math.sin(t * 2 + o[3]) * 0.2, Math.min(waveH(cx + o[0], cz + o[2], t) - 0.45, top, sc.y + 0.6 + o[1] + Math.sin(t * 1.4 + o[3]) * 0.12), cz + o[2]);
-      dummy.rotation.set(0, head + Math.sin(t * 6 + o[3]) * 0.25, 0); dummy.scale.setScalar(0.8); dummy.updateMatrix(); reefMeshes[sc.type].setMatrixAt(sc.base + i, dummy.matrix); } }
+      dummy.rotation.set(0, head + Math.sin(t * 6 + o[3]) * 0.25, 0); dummy.scale.setScalar(1.1); dummy.updateMatrix(); reefMeshes[sc.type].setMatrixAt(sc.base + i, dummy.matrix); } }
   dummy.scale.setScalar(1); for (const m of reefMeshes) m.instanceMatrix.needsUpdate = true;
 }
 updateReefFish(0, true);
 function updateFish(t, dt, R) {
   updateReefFish(t);
   let idx = 0;
-  for (const sc of SCHOOLS) { sc.a += sc.w * dt; const rr = sc.r + R * 0.9, cx = ME.ox + Math.cos(sc.a) * rr, cz = ME.oz + Math.sin(sc.a) * rr, head = Math.atan2(-Math.sin(sc.a) * sc.w, Math.cos(sc.a) * sc.w);
-    const ok = seabed(cx, cz) < sc.y - 1.5;
+  for (const sc of SCHOOLS) { sc.a += sc.w * dt; const rr = sc.r + (P.mode === 'raft' ? R * 0.9 : 0), cx = P.x + Math.cos(sc.a) * rr, cz = P.z + Math.sin(sc.a) * rr, head = Math.atan2(-Math.sin(sc.a) * sc.w, Math.cos(sc.a) * sc.w);
+    const ok = seabed(cx, cz) < sc.y - 1.0 && (sc.s < 2 || isDeep(cx, cz));
     for (let i = 0; i < sc.n; i++, idx++) { const o = fOff[idx], wob = Math.sin(t * 3 + o[3]); if (!ok) { fish.setMatrixAt(idx, ZERO); continue; }
       { const fx = cx + o[0] + wob * 0.2, fz = cz + o[2] + Math.cos(t * 2 + o[3]) * 0.2; dummy.position.set(fx, Math.min(sc.y + o[1] + Math.sin(t * 1.3 + o[3]) * 0.15, waveH(fx, fz, t) - 0.45), fz); }
-      dummy.rotation.set(0, head + Math.sin(t * 7 + o[3]) * 0.2, 0); dummy.updateMatrix(); fish.setMatrixAt(idx, dummy.matrix); } }
-  fish.instanceMatrix.needsUpdate = true;
+      dummy.rotation.set(0, head + Math.sin(t * 7 + o[3]) * 0.2, 0); dummy.scale.setScalar(sc.s); dummy.updateMatrix(); fish.setMatrixAt(idx, dummy.matrix); } }
+  dummy.scale.setScalar(1); fish.instanceMatrix.needsUpdate = true;
 }
 // dolphins: sleek counter-shaded body with a beak and melon, curved dorsal fin, flippers and a two-lobed fluke
 const dolF = new T.MeshLambertMaterial({ color: 0x55697c, side: T.DoubleSide }), dolW = new T.MeshLambertMaterial({ color: 0xd9e3e8, side: T.DoubleSide }); dolF.userData.rough = dolW.userData.rough = 0.35;
@@ -1629,7 +1651,15 @@ function wake(silent, msg) {
 $('act-sleep').addEventListener('click', e => { e.currentTarget.blur(); P.sleep ? wake() : sleep(); });
 $('sl-wake').addEventListener('click', () => wake());
 function toggleDive() { if (!playing || P.dead || !P.swim) return; if (P.depth > 0) { P.depth = 0; toast('Nổi lên mặt nước'); } else { const sd = waveH(P.x, P.z, clockT) - seabed(P.x, P.z); P.depth = clamp(sd - 1.0, 1.6, 6.5); toast(isDeep(P.x, P.z) ? 'Đang lặn ở vùng nước sâu, cẩn thận cá mập!' : 'Đang lặn ngắm san hô. Theo dõi dưỡng khí'); } }
-$('act-dive').addEventListener('click', e => { e.currentTarget.blur(); toggleDive(); });
+// hold to dive: the longer the button (or Q) is held, the deeper you go; a short tap while under water brings you up
+const DV = { held: false, t0: 0, was: 0 };
+function diveDown() { if (!playing || P.dead || !P.swim || DV.held) return; DV.held = true; DV.t0 = performance.now(); DV.was = P.depth;
+  if (P.depth <= 0) { P.depth = 1.2; toast(isDeep(P.x, P.z) ? 'Giữ để lặn sâu hơn. Sâu quá 3 m cá mập sẽ tới!' : 'Giữ để lặn sâu hơn, thả ra để dừng'); } }
+function diveUp() { if (!DV.held) return; DV.held = false; if (DV.was > 0 && performance.now() - DV.t0 < 260) { P.depth = 0; toast('Nổi lên mặt nước'); } }
+function diveTick(dt) { if (!DV.held || !P.swim || P.dead) { if (!P.swim) DV.held = false; return; } if (performance.now() - DV.t0 < 200 && DV.was > 0) return;
+  const max = Math.max(1.2, Math.min(12, waveH(P.x, P.z, clockT) - seabed(P.x, P.z) - 1.0)); P.depth = Math.min(max, P.depth + dt * 1.6); }
+const dvB = $('act-dive'); dvB.addEventListener('pointerdown', e => { e.preventDefault(); dvB.setPointerCapture(e.pointerId); diveDown(); });
+dvB.addEventListener('pointerup', e => { dvB.blur(); diveUp(); }); dvB.addEventListener('pointercancel', diveUp); dvB.addEventListener('contextmenu', e => e.preventDefault());
 let runLock = false, shiftHeld = false;
 $('act-run').addEventListener('click', e => { e.currentTarget.blur(); runLock = !runLock; $('act-run').setAttribute('aria-pressed', runLock); });
 addEventListener('keydown', e => { if (e.key === 'Shift') shiftHeld = true; }); addEventListener('keyup', e => { if (e.key === 'Shift') shiftHeld = false; }); addEventListener('blur', () => { shiftHeld = false; });
@@ -1742,13 +1772,13 @@ $('fb-chop-b').addEventListener('click', e => { e.currentTarget.blur(); chop(); 
 $('fb-coco-b').addEventListener('click', e => { e.currentTarget.blur(); pickCoco(); });
 $('fb-water-b').addEventListener('click', e => { e.currentTarget.blur(); fillSpring(); });
 const KEYS = new Set(), MOVEK = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-addEventListener('keyup', e => KEYS.delete(e.code)); addEventListener('blur', () => KEYS.clear());
+addEventListener('keyup', e => { KEYS.delete(e.code); if (e.code === 'KeyQ') diveUp(); }); addEventListener('blur', () => KEYS.clear());
 addEventListener('keydown', e => {
   if (playing && MOVEK[e.code] && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) { KEYS.add(e.code); e.preventDefault(); return; }
   if (!playing || /INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); attack(); } else if (e.code === 'KeyF') chop(); else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
-  else if (e.code === 'KeyQ') toggleDive();
+  else if (e.code === 'KeyQ') { if (!e.repeat) diveDown(); }
   else if (e.code === 'KeyJ') jumpOff();
   else if (e.code === 'KeyG') { doAct('wave', 1.8); SFX.play('wave'); }
   else if (e.code === 'KeyI') openPanel('bag', $('bag').classList.contains('hidden'));
@@ -1764,10 +1794,15 @@ const touches = new Map(); let pinch = null;
 canvas.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cd: camDist }; if (down) down.drag = true; return; }
   down = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false }; canvas.setPointerCapture(e.pointerId);
-  if (playing && P.weapon && !buildType && !P.inBoat && !P.dead && !P.sleep && (P.weapon !== 'bow' || INV.arrow > 0) && spearCD <= 0) P.aim = { t0: performance.now(), k: 0 }; });
+  if (playing && P.weapon && !buildType && !P.inBoat && !P.dead && !P.sleep && (P.weapon !== 'bow' || INV.arrow > 0) && spearCD <= 0) { P.aim = { t0: performance.now(), k: 0 }; RET.t = 0; retAt(e.clientX, e.clientY); } });
 const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (touches.size >= 1) P.aim = null; };
 canvas.addEventListener('pointercancel', e => { endTouch(e); down = null; });
+const RET = { x: innerWidth / 2, y: innerHeight / 2, t: 0, on: false };
+function retAt(cx, cy) { RET.x = cx; RET.y = cy; const now = performance.now(); if (now - RET.t < 90) return; RET.t = now;
+  const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
+  const tg = aimTarget(); RET.on = !!tg && tg.kind !== 'spot'; if (tg && P.aim) P.dir = Math.atan2(tg.p.x - P.x, tg.p.z - P.z); }
 canvas.addEventListener('pointermove', e => {
+  if (P.weapon && playing) retAt(e.clientX, e.clientY);
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && touches.size >= 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y); camDist = Math.max(4, Math.min(40, pinch.cd * pinch.d / Math.max(20, d))); return; }
   if (!down || e.pointerId !== down.id) return;
@@ -2118,8 +2153,10 @@ function frame() {
     g.position.set(ME.ox + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, ME.oz + Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
 
-  underwater(t, dt); updateWallTorches(t); updateProj(dt); spearCD = Math.max(0, spearCD - dt);
-  if (P.aim) { P.aim.k = clamp((performance.now() - P.aim.t0) / 1100, 0, 1); if (!P.weapon) P.aim = null; } $('charge').classList.toggle('hidden', !P.aim); if (P.aim) { $('charge-i').style.width = P.aim.k * 100 + '%'; $('charge-t').textContent = (P.weapon === 'bow' ? 'Kéo dây cung ' : 'Lực phóng lao ') + Math.round(P.aim.k * 100) + '%'; }
+  underwater(t, dt); updateWallTorches(t); updateProj(dt); spearCD = Math.max(0, spearCD - dt); diveTick(dt);
+  if (P.aim) { P.aim.k = clamp((performance.now() - P.aim.t0) / 1100, 0, 1); if (!P.weapon) P.aim = null; }
+  { const show = playing && !!P.weapon && !P.dead && !buildType && (matchMedia('(pointer: fine)').matches || !!P.aim); $('reticle').classList.toggle('hidden', !show); document.body.classList.toggle('aiming', show);
+    if (show) { const k = P.aim ? P.aim.k : 0; $('reticle').style.transform = `translate(${RET.x}px,${RET.y}px) scale(${1.25 - 0.55 * k})`; $('reticle').classList.toggle('on', RET.on); } } $('charge').classList.toggle('hidden', !P.aim); if (P.aim) { $('charge-i').style.width = P.aim.k * 100 + '%'; $('charge-t').textContent = (P.weapon === 'bow' ? 'Kéo dây cung ' : 'Lực phóng lao ') + Math.round(P.aim.k * 100) + '%'; }
   { let shore = 0; for (const I of ISL) shore = Math.max(shore, 1 - clamp((Math.hypot(camera.position.x - I.x, camera.position.z - I.z) - I.R) / 90, 0, 1));
     SFX.update(dt, { under: isUnder, rain: WX.rain, storm: WX.storm, cloud: WX.cloud, day: SKY.day, shore, walk: playing && !P.dead && !P.swim && !P.inBoat && !P.sleep && P.mv > 0.5, ground: P.mode }); }
   renderer.render(scene, camera);
@@ -2148,7 +2185,7 @@ function hud() {
   $('status').classList.toggle('danger', danger); $('status').classList.toggle('build', !!buildType && !danger);
   vbar('hp', P.hp, Math.ceil(P.hp), P.hp < 30); vbar('o2', P.o2, Math.ceil(P.o2), P.o2 < 30); $('vr-o2').classList.toggle('hidden', !(P.swim && (P.depth > 0 || P.o2 < 100)));
   if (P.swim && !P.dead && !window.__diveHint) { window.__diveHint = 1; toast('Bấm Lặn (phím Q) để xuống xem san hô phát sáng, cua, bạch tuộc quanh đảo'); toastT = 6; }
-  $('act-dive').classList.toggle('hidden', !P.swim || P.dead); $('act-jump').classList.toggle('hidden', !P.inBoat || P.dead); $('act-run-t').textContent = sprinting() ? 'Đang chạy' : 'Chạy nhanh'; $('act-dive').setAttribute('aria-pressed', P.depth > 0); $('act-dive-t').textContent = P.depth > 0 ? 'Nổi lên' : 'Lặn'; vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
+  $('act-dive').classList.toggle('hidden', !P.swim || P.dead); $('act-jump').classList.toggle('hidden', !P.inBoat || P.dead); $('act-run-t').textContent = sprinting() ? 'Đang chạy' : 'Chạy nhanh'; $('act-dive').setAttribute('aria-pressed', P.depth > 0); $('act-dive-t').textContent = DV.held ? 'Đang lặn ' + (waveH(P.x, P.z, clockT) - P.y - 1.1).toFixed(1) + ' m' : P.depth > 0 ? 'Giữ lặn sâu · chạm nổi' : 'Giữ để lặn'; vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
   vbar('tp', (P.temp - 34) / 7 * 100, P.temp.toFixed(1) + '°C · trời ' + Math.round(ambient) + '°', P.temp >= 38.5 || P.temp <= 35.5);
   $('v-torch').classList.toggle('hidden', P.torchFuel <= 0); $('v-torch').textContent = (P.torchLit ? 'Đuốc đang cháy · còn ' : 'Đuốc đã tắt · còn ') + fmt(P.torchFuel);
   $('sl-s').textContent = 'Năng lượng ' + Math.floor(P.energy) + '% · ' + $('wx-s').textContent.split(' · ')[0] + ' · hồi sức nhanh gấp 8';
