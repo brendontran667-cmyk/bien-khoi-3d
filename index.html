@@ -97,6 +97,7 @@ button[disabled]{opacity:.4;cursor:default}
 .rc svg{width:36px;height:36px}
 .rc b{display:block}.rc small{color:var(--mute)}
 .rc .btns{display:flex;gap:6px}.rc .btns button{min-height:38px;padding:0 12px}
+#blv{display:flex;align-items:center;gap:6px;margin:0 0 10px;flex-wrap:wrap}#blv span{font-size:13px;color:var(--mute);margin-right:2px}#blv button{all:unset;cursor:pointer;min-width:34px;text-align:center;padding:6px 10px;border-radius:10px;border:2px solid var(--line);font-weight:700;font-size:13px}#blv button[aria-pressed=true]{border-color:var(--acc);background:rgba(54,198,228,.2)}#blv button:focus-visible{outline:3px solid var(--acc2)}
 #bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #bgrid button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700;background:rgba(160,225,255,.05)}
 #bgrid button svg{width:36px;height:36px;display:block;margin:0 auto 2px}
@@ -249,6 +250,7 @@ body.aiming canvas{cursor:none!important}
 <div class="card panel hidden" id="buildp" role="dialog" aria-label="Xây dựng">
   <button class="x" data-close="buildp" aria-label="Đóng">✕</button>
   <h2>Xây dựng</h2><p>Chọn một món rồi nhấp vào ô sáng màu xanh trên bè để đặt. Tường và cửa sổ chặn lối đi, hãy chừa cửa ra vào.</p>
+  <div id="blv" role="group" aria-label="Chọn tầng để xây"><span>Xây ở tầng:</span><button data-l="-1" aria-pressed="true">Tự động</button><button data-l="0" aria-pressed="false">1</button><button data-l="1" aria-pressed="false">2</button><button data-l="2" aria-pressed="false">3</button></div>
   <div id="bgrid"></div>
   <button id="b-exit" style="margin-top:12px;width:100%">Thoát chế độ xây</button>
 </div>
@@ -319,6 +321,7 @@ const ICON = {
   door: '<svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="26" fill="#a87d4c" stroke="#2a1206"/><rect x="14" y="13" width="12" height="21" fill="#5a3a22"/><circle cx="23" cy="24" r="1.3" fill="#e3b173"/></svg>',
   window: '<svg viewBox="0 0 40 40"><rect x="4" y="8" width="32" height="26" fill="#a87d4c" stroke="#2a1206"/><rect x="12" y="14" width="16" height="11" fill="#bfe6f2" stroke="#5a3a22" stroke-width="2"/><path d="M20 14v11M12 19.5h16" stroke="#5a3a22" stroke-width="1.6"/></svg>',
   roof: '<svg viewBox="0 0 40 40"><path d="M3 22L20 8l17 14z" fill="#dc6330" stroke="#2a1206"/><rect x="8" y="22" width="24" height="12" fill="#a87d4c" stroke="#2a1206"/></svg>',
+  floor: '<svg viewBox="0 0 40 40"><path d="M4 26L20 18l16 8-16 8z" fill="#e8cfa8" stroke="#2a1206"/><path d="M9 23.5l16 8M14 21l16 8M4 26v3l16 8 16-8v-3" fill="none" stroke="#8a5a2e"/><path d="M8 18V8M32 18V8" stroke="#5a3a22" stroke-width="2.5"/></svg>',
   stairs: '<svg viewBox="0 0 40 40"><path d="M5 35h30V7h-8v7h-7v7h-7v7H5z" fill="#a87d4c" stroke="#2a1206"/></svg>',
   heart: '<svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z" fill="#ff6a4a"/></svg>',
   food: '<svg viewBox="0 0 24 24"><path d="M6 15c-3-5 3-11 9-10 5 1 6 8 2 11-3 2-8 2-11-1z" fill="#f0b54e"/><path d="M5 18l-2 3" stroke="#f2ead8" stroke-width="3" stroke-linecap="round"/></svg>',
@@ -911,7 +914,8 @@ function placePiece(key, type, dir, v = ME) {
   if (k === 'h' || k === 'v') { m = makeEdge(type); m.position.set(k === 'h' ? (i + 0.5) * TS : i * TS, y0, k === 'h' ? j * TS : (j + 0.5) * TS); m.rotation.y = k === 'h' ? 0 : PI / 2; }
   if (k === 'xh' || k === 'xv') { m = new T.Group(); const tc = makeTorch(); tc.rotation.set(-0.35, 0, 0); tc.position.set(0, 0, 0.16); const br = box(0.05, 0.05, 0.2, darkWood, 0, -0.02, 0.07); m.add(tc, br); m.userData.torch = tc.userData;
     const hv = k === 'xh'; m.position.set(hv ? (i + 0.5) * TS : i * TS, y0 + 1.55, hv ? j * TS : (j + 0.5) * TS); m.rotation.y = (hv ? 0 : PI / 2) + (dir ? PI : 0); WTORCH.add(m); }
-  if (k === 'r') { m = new T.Group(); const slab = box(TS + 0.12, 0.16, TS + 0.12, roofM, 0, 0, 0); slab.userData.walk = 1; m.add(slab, box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, TS / 2 + 0.02), box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, -TS / 2 - 0.02)); m.position.set((i + 0.5) * TS, y0 + ROOF - 0.08, (j + 0.5) * TS); v.walk.push(slab);
+  if (k === 'r') { m = new T.Group(); const fl = type === 'floor', slab = box(TS + (fl ? 0.02 : 0.12), 0.16, TS + (fl ? 0.02 : 0.12), fl ? deckM : roofM, 0, 0, 0); slab.userData.walk = 1; m.add(slab);
+    if (fl) for (let q = -2; q <= 2; q++) m.add(box(0.1, 0.12, TS, darkWood, q * TS / 5, -0.13, 0)); else m.add(box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, TS / 2 + 0.02), box(TS + 0.2, 0.08, 0.14, darkWood, 0, -0.06, -TS / 2 - 0.02)); m.position.set((i + 0.5) * TS, y0 + ROOF - 0.08, (j + 0.5) * TS); v.walk.push(slab);
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const ci = i + (sx > 0 ? 1 : 0), cj = j + (sz > 0 ? 1 : 0), pk = 'p:' + ci + ':' + cj + LV(L); if (!v.pieces.has(pk)) { const post = box(0.16, ROOF, 0.16, darkWood, ci * TS, y0 + ROOF / 2, cj * TS); v.deck.add(post); v.pieces.set(pk, { type: 'post', m: post, v }); } } }
   if (k === 's') { m = new T.Group(); for (let s = 0; s < 8; s++) { const top = (s + 1) * ROOF / 8, st = box(1.15, top, TS / 8 + 0.01, plankM, 0, top / 2, -TS / 2 + (s + 0.5) * TS / 8); st.userData.walk = 1; m.add(st); v.walk.push(st); }
     for (const sx of [-1, 1]) { const str = box(0.08, 0.2, Math.hypot(TS, ROOF), darkWood, sx * 0.62, ROOF / 2, 0); str.rotation.x = -Math.atan2(ROOF, TS); m.add(str); }
@@ -938,11 +942,18 @@ function rebuildRails(v = ME) {
 }
 const LV = L => L ? ':' + L : '', MAXL = 2, pKey = key => { const q = key.split(':'); return { k: q[0], i: +q[1], j: +q[2], L: +(q[3] || 0) }; };
 function edgesOf(i, j) { return ['h:' + i + ':' + j, 'h:' + i + ':' + (j + 1), 'v:' + i + ':' + j, 'v:' + (i + 1) + ':' + j]; }
-let ghostSig = '';
+let ghostSig = '', bLevel = -1;
+const pLevel = () => P.mode === 'raft' && viewAt(P.x, P.z) === ME ? P.level : 0;
+// storey being built: chosen in the build panel, or the one the builder stands on
+const buildL = () => bLevel < 0 ? pLevel() : bLevel;
 // ghosts only appear within reach of the builder, on the storey the builder stands on
 function rebuildGhosts() {
-  ghosts.clear(); if (!buildType || buildType === 'wreck') return; const seen = new Set(), L = P.mode === 'raft' && viewAt(P.x, P.z) === ME ? P.level : 0, y0 = 0.3 + L * ROOF;
-  const px = P.x - ME.ox, pz = P.z - ME.oz, near = (x, z) => Math.hypot(x - px, z - pz) < 4.4;
+  ghosts.clear(); if (!buildType || buildType === 'wreck') return; const seen = new Set(), L = buildL(), y0 = 0.3 + L * ROOF;
+  const px = P.x - ME.ox, pz = P.z - ME.oz, near = (x, z) => Math.hypot(x - px, z - pz) < 4.4 + Math.abs(L - pLevel()) * 1.5;
+  if (buildType === 'floor') { if (L === 0) return;
+    for (const key of cells.keys()) { const [i, j] = key.split(',').map(Number), fk = 'r:' + i + ':' + j + LV(L - 1); if (PIECES.has(fk) || (L > 1 && !PIECES.has('r:' + i + ':' + j + LV(L - 2))) || !near((i + 0.5) * TS, (j + 0.5) * TS)) continue;
+      const m = new T.Mesh(new T.BoxGeometry(TS - 0.1, 0.12, TS - 0.1), ghostM); m.position.set((i + 0.5) * TS, y0 - 0.08, (j + 0.5) * TS); m.userData = { key: fk }; ghosts.add(m); }
+    return; }
   const valid = L === 0 ? [...cells.keys()] : [...cells.keys()].filter(k => { const [i, j] = k.split(',').map(Number); return PIECES.has('r:' + i + ':' + j + LV(L - 1)); });
   for (const key of valid) { const [i, j] = key.split(',').map(Number);
     if (buildType === 'raft' && L === 0) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nk = ck(i + a, j + b); if (cells.has(nk) || seen.has(nk) || !near((i + a + 0.5) * TS, (j + b + 0.5) * TS)) continue; seen.add(nk);
@@ -1553,8 +1564,13 @@ function pickWeather() { const w = [['sun', 0.34], ['cloudy', 0.28], ['rain', 0.
   let r = Math.random() * w.reduce((s, x) => s + x[1], 0); for (const [k, p] of w) if ((r -= p) <= 0) return k; return 'sun'; }
 let wxKey = '';
 // everybody sees the same weather: it changes every 150 s by a hash of the shared clock
-function sharedWeather() { const slot = Math.floor(NET.now() / 150000), h = (Math.imul(slot ^ 0x5bd1e995, 2654435761) >>> 0) / 4294967296, w = [['sun', 0.42], ['cloudy', 0.31], ['rain', 0.22], ['storm', 0.05]];
-  let r = h; for (const [k, p] of w) if ((r -= p) <= 0) return k; return 'sun'; }
+// admin can pin a weather or set the odds of each one (config/weather); everyone derives the same result from server time
+let CFG = { weather: null, day: null };
+function sharedWeather() { const c = CFG.weather || {}; if (c.mode === 'fixed' && WT[c.fixed]) return c.fixed;
+  const slot = Math.floor(NET.now() / ((c.slot || 150) * 1000)), h = (Math.imul(slot ^ 0x5bd1e995, 2654435761) >>> 0) / 4294967296;
+  let w = [['sun', 0.42], ['cloudy', 0.31], ['rain', 0.22], ['storm', 0.05]];
+  if (c.p) { const tot = w.reduce((a, [k]) => a + Math.max(0, +c.p[k] || 0), 0); if (tot > 0) w = w.map(([k]) => [k, Math.max(0, +c.p[k] || 0) / tot]); }
+  let r = h; for (const [k, p] of w) if (p > 0 && (r -= p) <= 0) return k; return w.filter(x => x[1] > 0).pop()[0]; }
 function setWeather(k) { WX.cur = k; WX.next = 70 + Math.random() * 80; if (playing) toast('Thời tiết: ' + WT[k].n + (k === 'storm' ? '. Cẩn thận sóng lớn!' : k === 'rain' ? '. Chai nước đang hứng mưa' : '')); }
 function updateWeather(gdt, dt) {
   { const k = window.__wx || sharedWeather(); if (k !== WX.cur) setWeather(k); }
@@ -1680,7 +1696,7 @@ function checkWarn() { for (const [k, [on, off, h, p]] of Object.entries(WARN)) 
 $('warn-ok').addEventListener('click', () => $('warn').classList.add('hidden'));
 
 // ---------- inventory, crafting, building ----------
-const INV = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, stairs: 30, spear: 0, bow: 0, arrow: 0, fish: 0 };
+const INV = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30, spear: 0, bow: 0, arrow: 0, fish: 0 };
 const SLOTS = [
   { id: 'knife', tip: 'Dao: luôn cầm sẵn. Nút Tấn công hiện trên cá mập, heo rừng ở gần', held: true },
   { id: 'axe', tip: 'Rìu: nút Chặt cây hiện khi bạn đứng cạnh cây trên đảo' },
@@ -1708,10 +1724,11 @@ const RECIPES = [
   { id: 'door', n: 'Cửa ra vào', d: '6 gỗ', cost: { wood: 6 }, out: 'door' },
   { id: 'window', n: 'Cửa sổ', d: '6 gỗ', cost: { wood: 6 }, out: 'window' },
   { id: 'roof', n: 'Mái nhà', d: '5 gỗ', cost: { wood: 5 }, out: 'roof' },
+  { id: 'floor', n: 'Sàn nhà', d: '5 gỗ · làm sàn cho tầng 2, tầng 3', cost: { wood: 5 }, out: 'floor' },
   { id: 'stairs', n: 'Cầu thang', d: '8 gỗ', cost: { wood: 8 }, out: 'stairs' }
 ];
 $('rlist').innerHTML = RECIPES.map(r => `<div class="rc">${ICON[r.id]}<div><b>${r.n}</b><small>${r.d}</small></div><div class="btns"><button data-r="${r.id}" data-n="1">Làm ${r.k || 1}</button><button data-r="${r.id}" data-n="5">×5</button></div></div>`).join('');
-const BUILD = [['wreck', 'Đập bỏ'], ['raft', 'Tấm bè'], ['wall', 'Tường'], ['door', 'Cửa ra vào'], ['window', 'Cửa sổ'], ['roof', 'Mái nhà'], ['stairs', 'Cầu thang'], ['torch', 'Đuốc treo tường']];
+const BUILD = [['wreck', 'Đập bỏ'], ['raft', 'Tấm bè'], ['wall', 'Tường'], ['door', 'Cửa ra vào'], ['window', 'Cửa sổ'], ['roof', 'Mái nhà'], ['floor', 'Sàn nhà'], ['stairs', 'Cầu thang'], ['torch', 'Đuốc treo tường']];
 $('bgrid').innerHTML = BUILD.map(([k, n]) => `<button data-b="${k}" aria-pressed="false">${ICON[k]}${n}<small id="bc-${k}"></small></button>`).join('');
 const canPay = (r, n) => Object.entries(r.cost).every(([k, v]) => INV[k] >= v * n);
 function invUI() {
@@ -1725,13 +1742,15 @@ function invUI() {
   for (const [k] of BUILD) { $('bc-' + k).textContent = k === 'wreck' ? 'hoàn lại đồ' : 'còn ' + INV[k]; const b = document.querySelector(`#bgrid [data-b="${k}"]`); b.disabled = k !== 'wreck' && INV[k] <= 0; b.setAttribute('aria-pressed', buildType === k); }
   $('act-build').setAttribute('aria-pressed', !!buildType); $('sl-hammer').setAttribute('aria-pressed', !!buildType);
 }
-function setBuild(type) { buildType = type && (type === 'wreck' || INV[type] > 0) ? type : null; ghosts.visible = !!buildType && buildType !== 'wreck'; wreckHi.visible = false; rebuildGhosts(); invUI();
+function setBuild(type) { if (type === 'floor' && buildL() === 0) { bLevel = 1; document.querySelectorAll('#blv [data-l]').forEach(o => o.setAttribute('aria-pressed', o.dataset.l === '1')); }
+  buildType = type && (type === 'wreck' || INV[type] > 0) ? type : null; ghosts.visible = !!buildType && buildType !== 'wreck'; wreckHi.visible = false; rebuildGhosts(); invUI();
   if (buildType === 'wreck') toast('Nhấp vào tường, cửa, mái, cầu thang hoặc tấm bè ở mép để đập bỏ'); else if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
 const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.close, false)));
 $('act-craft').addEventListener('click', e => { e.currentTarget.blur(); openPanel('craft', $('craft').classList.contains('hidden')); });
 $('act-build').addEventListener('click', e => { e.currentTarget.blur(); if (buildType) { setBuild(null); openPanel('buildp', false); } else openPanel('buildp', $('buildp').classList.contains('hidden')); });
 $('sl-hammer').addEventListener('click', e => { e.currentTarget.blur(); openPanel('buildp', $('buildp').classList.contains('hidden')); });
+document.querySelectorAll('#blv [data-l]').forEach(b => b.addEventListener('click', () => { bLevel = +b.dataset.l; document.querySelectorAll('#blv [data-l]').forEach(o => o.setAttribute('aria-pressed', o === b)); ghostSig = ''; rebuildGhosts(); }));
 document.querySelectorAll('#bgrid [data-b]').forEach(b => b.addEventListener('click', () => { setBuild(b.dataset.b); openPanel('buildp', false); }));
 $('b-exit').addEventListener('click', () => { setBuild(null); openPanel('buildp', false); });
 document.querySelectorAll('#rlist [data-r]').forEach(b => b.addEventListener('click', () => {
@@ -1933,7 +1952,7 @@ addEventListener('resize', resize); resize();
 const DAY = 720; let tod0 = 7 / 24, tod = tod0, gT = 0;
 const tmpC = new T.Color(), cloudE = new T.Color(0x9fb8c8);
 function updateSky() {
-  tod = (tod0 + NET.now() / 1000 / DAY) % 1;
+  const dc = CFG.day; tod = dc && dc.len > 0 && !window.__todFree ? (((dc.tod + (NET.now() - dc.at) / 1000 / dc.len) % 1) + 1) % 1 : (tod0 + NET.now() / 1000 / DAY) % 1;
   const th = (tod - 0.25) * TAU, el = Math.sin(th), hz = Math.cos(th); SKY.el = el;
   SKY.sun.set(hz * 0.9, el, -0.45).normalize(); SKY.moon.copy(SKY.sun).negate();
   const day = sstep(-0.12, 0.18, el), dusk = Math.max(0, 1 - Math.abs(el) / 0.3) * sstep(-0.2, 0.0, el), dk = WX.dark;
@@ -2054,7 +2073,7 @@ function frame() {
   const tilt = 0.8 * (1 + 1.8 * WX.storm);
   rS = ME.rS = raftMotion(ME, t, tilt);
   raft.position.set(ME.ox, rS.h, ME.oz); raft.rotation.z = Math.atan(rS.sx); raft.rotation.x = -Math.atan(rS.sz);
-  if (ghosts.visible) { const sig = cellOf(P.x - ME.ox) + ',' + cellOf(P.z - ME.oz) + ',' + P.level + ',' + Math.round((P.x - ME.ox) / 1.3) + ',' + Math.round((P.z - ME.oz) / 1.3); if (sig !== ghostSig) { ghostSig = sig; rebuildGhosts(); } ghostM.opacity = 0.3 + Math.sin(t * 4) * 0.15; if (buildType === 'stairs') { const sd = ((Math.round((camYaw + PI) / (PI / 2)) % 4) + 4) % 4; if (sd !== stairDir) { stairDir = sd; rebuildGhosts(); } } }
+  if (ghosts.visible) { const sig = cellOf(P.x - ME.ox) + ',' + cellOf(P.z - ME.oz) + ',' + buildL() + ',' + Math.round((P.x - ME.ox) / 1.3) + ',' + Math.round((P.z - ME.oz) / 1.3); if (sig !== ghostSig) { ghostSig = sig; rebuildGhosts(); } ghostM.opacity = 0.3 + Math.sin(t * 4) * 0.15; if (buildType === 'stairs') { const sd = ((Math.round((camYaw + PI) / (PI / 2)) % 4) + 4) % 4; if (sd !== stairDir) { stairDir = sd; rebuildGhosts(); } } }
   updateBoat(t, dt);
 
   let moving = false;
@@ -2173,7 +2192,7 @@ function hud() {
   if (P.dead) { title = $('dead-h').textContent; sub = 'Đang chờ hồi sinh…'; danger = true; pct = 1; }
   else if (P.sleep) { title = 'Đang ngủ'; sub = 'Năng lượng ' + Math.floor(P.energy) + '% · hồi sức nhanh gấp 8'; pct = P.energy / 100; }
   else if (buildType === 'wreck') { title = 'Đang đập bỏ'; sub = 'Nhấp vào phần xây sai để gỡ ra, đồ được hoàn lại vào túi'; }
-  else if (buildType) { title = 'Đang xây: ' + BUILD.find(b => b[0] === buildType)[1]; sub = buildType === 'stairs' ? 'Cầu thang đi lên theo hướng nhìn của camera. Xoay camera để đổi hướng' : 'Nhấp vào ô sáng màu xanh để đặt · còn ' + INV[buildType]; }
+  else if (buildType) { title = 'Đang xây: ' + BUILD.find(b => b[0] === buildType)[1]; sub = 'Tầng ' + (buildL() + 1) + ' · ' + (buildType === 'stairs' ? 'Cầu thang đi lên theo hướng nhìn của camera. Xoay camera để đổi hướng' : (buildType === 'floor' && buildL() === 0 ? 'Tầng 1 là mặt bè, hãy chọn tầng 2 hoặc 3 trong bảng Xây dựng' : 'Nhấp vào ô sáng màu xanh để đặt · còn ' + INV[buildType])); }
   else if (P.mode === 'fly') { title = 'Sóng lớn!'; sub = 'Bạn bị hất khỏi bè'; danger = true; }
   else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
@@ -2429,7 +2448,7 @@ function dropBag() { const items = {}; for (const k of LOOT_KEYS) if (INV[k] > 0
   if (netOn) NET.push('world/drops', rec); else onDrops(Object.assign(Object.fromEntries(drops.map(d => [d.id, d.d])), { ['l' + Date.now()]: rec }));
   invUI(); save(); setTimeout(() => toast('Túi đồ đã rơi ở chỗ bạn chết, hãy quay lại nhặt'), 1200); }
 
-const BAG_KEYS = ['wood', 'raft', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow', 'wall', 'door', 'window', 'roof', 'stairs'], LOOT_KEYS = ['wood', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow'];
+const BAG_KEYS = ['wood', 'raft', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow', 'wall', 'door', 'window', 'roof', 'floor', 'stairs'], LOOT_KEYS = ['wood', 'torch', 'meat', 'cooked', 'fish', 'spear', 'bow', 'arrow'];
 function nearPlayers() { return [...others.values()].filter(o => !o.dead && Math.hypot(o.x - P.x, o.z - P.z) < 10).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); }
 function bagUI() {
   const np = nearPlayers(), sel = $('bag-to'), keep = sel.value;
@@ -2577,7 +2596,8 @@ $('sp-go').addEventListener('click', async () => {
   stepUI(3); playing = true; $('pick').classList.add('hidden'); HUD.forEach(id => $(id).classList.remove('hidden'));
   P.live = 0; camYaw = 0; camEl = 0.5; camDist = 11;
   NET.onDisc('presence/' + ME_ID.uid); NET.onDisc('users/' + ME_ID.uid + '/lastSeen', 'TS');
-  unsubs.push(NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
+  unsubs.push(NET.on('config', c => { const was = CFG.day && CFG.day.len; CFG = { weather: (c && c.weather) || null, day: (c && c.day) || null }; if (playing && CFG.day && was && was !== CFG.day.len) toast('Một ngày giờ dài ' + Math.round(CFG.day.len / 60) + ' phút'); }),
+    NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
     NET.on('nicks/' + ME_ID.key, n => { if (playing && (!n || n.uid !== ME_ID.uid)) kick('Tài khoản của bạn đã bị quản trị viên xoá hoặc đổi tên'); }),
     NET.on('users/' + ME_ID.uid + '/banned', b => { if (b) kick('Tài khoản của bạn đã bị khoá'); }),
     NET.on('users/' + ME_ID.uid + '/adminRev', rev => { if (rev && ME_ID.rev !== undefined && rev !== ME_ID.rev) NET.get('users/' + ME_ID.uid).then(u2 => { if (u2) { ME_ID.nick = u2.nick; $('me-nick').textContent = u2.nick; applyUser(u2); toast('Quản trị viên đã cập nhật tài khoản của bạn'); } }); ME_ID.rev = rev || 0; }));

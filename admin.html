@@ -90,6 +90,11 @@ legend{padding:0 6px;font-size:12px;color:var(--mute);font-weight:700}
 .chk input{width:20px;min-height:20px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#0b3b58;border:1px solid rgba(54,198,228,.6);font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 @media(max-width:900px){.tiles{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr}header small{display:none}}
+.world{margin-top:16px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.world h3{margin:0 0 4px;font-size:16px}.world .mute{color:var(--mute);font-size:13px;margin:0 0 10px}
+.seg{display:flex;gap:8px;margin-bottom:10px}.seg label{display:flex;gap:6px;align-items:center;cursor:pointer}.seg input{width:18px;min-height:18px}
+.wrow{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;margin:6px 0}.wrow input[type=range]{min-height:24px;padding:0}
+.wnow{font-size:13px;color:var(--mute);margin-top:8px}.wnow b{color:inherit}
 .music{margin-top:16px;padding:16px}.music .mute{color:var(--mute);font-size:13px;margin:6px 0 10px}
 label.up{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:700;background:linear-gradient(135deg,#9AF3F6,#1478C4);color:#04223a}
 .pbar{height:8px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9AF3F6,#1478C4)}
@@ -129,6 +134,24 @@ label.up{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;b
         <tbody id="rows"></tbody>
       </table>
       <div class="empty hidden" id="empty">Chưa có người chơi nào.</div>
+    </div>
+    <div class="card world">
+      <div>
+        <h3>Thời tiết</h3><p class="mute">Thay đổi có hiệu lực ngay với mọi người chơi đang online.</p>
+        <div class="seg" role="radiogroup" aria-label="Chế độ thời tiết"><label><input type="radio" name="wm" value="random" checked>Ngẫu nhiên theo %</label><label><input type="radio" name="wm" value="fixed">Chỉ định</label></div>
+        <div id="w-rand"></div>
+        <div id="w-fix" class="hidden"><select id="w-sel" aria-label="Thời tiết chỉ định"></select></div>
+        <label class="wrow" id="w-slotrow"><span>Đổi sau mỗi</span><input type="number" id="w-slot" min="30" max="3600" step="10" value="150"><span>giây</span></label>
+        <div class="bar" style="margin-top:8px"><small id="w-sum" class="mute"></small><span class="sp"></span><button class="primary" id="w-save">Áp dụng thời tiết</button></div>
+        <div class="wnow" id="w-now"></div>
+      </div>
+      <div>
+        <h3>Độ dài một ngày</h3><p class="mute">Một ngày trong game (sáng → tối → sáng) kéo dài bao nhiêu phút ngoài đời. Giờ trong game giữ liên tục khi đổi.</p>
+        <label class="wrow"><span>Độ dài ngày</span><input type="range" id="d-len" min="2" max="120" step="1" value="12"><span id="d-lenv">12 phút</span></label>
+        <label class="wrow"><span>Đặt giờ ngay</span><input type="time" id="d-tod" step="900"><span></span></label>
+        <div class="bar" style="margin-top:8px"><button id="d-reset">Về mặc định (12 phút)</button><span class="sp"></span><button class="primary" id="d-save">Áp dụng</button></div>
+        <div class="wnow" id="d-now"></div>
+      </div>
     </div>
     <div class="card music">
       <div class="bar"><b>Nhạc nền trong game</b><span class="sp"></span><label class="primary up">+ Tải nhạc lên<input type="file" id="mfile" accept="audio/*" hidden></label></div>
@@ -185,8 +208,8 @@ label.up{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;b
 {
 const $ = id => document.getElementById(id);
 const CHARS = { nongdan: 'Nông dân', bacsi: 'Bác sĩ', kysu: 'Kỹ sư', vanphong: 'Nhân viên văn phòng', vucong: 'Vũ công', quandui: 'Anh chàng quần đùi', bikini: 'Cô nàng bikini' };
-const ITEMS = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', fish: 'Cá sống', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang' };
-const INV0 = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, fish: 0, spear: 0, bow: 0, arrow: 0, wall: 30, door: 30, window: 30, roof: 30, stairs: 30 };
+const ITEMS = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', fish: 'Cá sống', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', floor: 'Sàn nhà', stairs: 'Cầu thang' };
+const INV0 = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, fish: 0, spear: 0, bow: 0, arrow: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30 };
 const VIT = { hp: 'Máu', food: 'No', drink: 'Nước', energy: 'Năng lượng' };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let users = {}, pres = {}, unsub = [], toastT;
@@ -217,11 +240,37 @@ async function login() {
 $('lgo').addEventListener('click', login); $('pw').addEventListener('keydown', e => e.key === 'Enter' && login());
 function start(em) {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('who').textContent = em;
-  unsub.push(NET.on('users', v => { users = v || {}; render(); }), NET.on('presence', v => { pres = v || {}; render(); }), NET.on('music', v => { music = v || {}; renderMusic(); }));
+  unsub.push(NET.on('users', v => { users = v || {}; render(); }), NET.on('presence', v => { pres = v || {}; render(); }), NET.on('music', v => { music = v || {}; renderMusic(); }), NET.on('config', v => { cfg = v || {}; renderCfg(); }));
+  setInterval(nowCfg, 1000);
   setInterval(render, 15000);
 }
 $('out').addEventListener('click', async () => { unsub.forEach(f => f()); await NET.signOut(); location.reload(); });
 $('q').addEventListener('input', render); $('f').addEventListener('change', render);
+
+// ---- world config: weather (random by % or fixed) and day length, read live by every game client ----
+const WXN = { sun: '☀️ Nắng', cloudy: '☁️ Nhiều mây', rain: '🌧️ Mưa', storm: '⛈️ Bão' }, WXP0 = { sun: 42, cloudy: 31, rain: 22, storm: 5 }, DAY0 = 720;
+let cfg = {};
+$('w-sel').innerHTML = Object.entries(WXN).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+$('w-rand').innerHTML = Object.entries(WXN).map(([k, n]) => `<label class="wrow"><span>${n}</span><input type="range" min="0" max="100" id="wp-${k}"><span><input type="number" min="0" max="100" id="wn-${k}" aria-label="${n} phần trăm" style="min-height:34px;padding:0 6px"></span></label>`).join('');
+const wmode = () => document.querySelector('[name=wm]:checked').value;
+function wSum() { let t = 0; for (const k in WXN) t += +$('wn-' + k).value || 0; $('w-sum').textContent = wmode() === 'random' ? 'Tổng: ' + t + '%' + (t !== 100 ? ' (sẽ tự chia lại theo tỉ lệ)' : '') : ''; return t; }
+for (const k in WXN) { $('wp-' + k).addEventListener('input', e => { $('wn-' + k).value = e.target.value; wSum(); }); $('wn-' + k).addEventListener('input', e => { $('wp-' + k).value = e.target.value; wSum(); }); }
+document.querySelectorAll('[name=wm]').forEach(r => r.addEventListener('change', () => { $('w-rand').classList.toggle('hidden', wmode() !== 'random'); $('w-slotrow').classList.toggle('hidden', wmode() !== 'random'); $('w-fix').classList.toggle('hidden', wmode() !== 'fixed'); wSum(); }));
+const todNow = () => { const d = cfg.day; if (d && d.len > 0) return ((d.tod + (NET.now() - d.at) / 1000 / d.len) % 1 + 1) % 1; return (7 / 24 + NET.now() / 1000 / DAY0) % 1; };
+const hhmm = f => { const m = Math.floor(f * 1440); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+function renderCfg() { const w = cfg.weather || {}, p = Object.assign({}, WXP0, w.p || {});
+  document.querySelector(`[name=wm][value=${w.mode === 'fixed' ? 'fixed' : 'random'}]`).checked = true; document.querySelector('[name=wm]:checked').dispatchEvent(new Event('change'));
+  for (const k in WXN) { $('wp-' + k).value = p[k]; $('wn-' + k).value = p[k]; } $('w-sel').value = w.fixed || 'sun'; $('w-slot').value = w.slot || 150; wSum();
+  const len = (cfg.day && cfg.day.len) || DAY0; $('d-len').value = Math.round(len / 60); $('d-lenv').textContent = Math.round(len / 60) + ' phút'; nowCfg(); }
+function nowCfg() { const w = cfg.weather || {}; $('w-now').innerHTML = 'Đang dùng: <b>' + (w.mode === 'fixed' ? 'chỉ định ' + WXN[w.fixed || 'sun'] : 'ngẫu nhiên' + (w.p ? ' (tuỳ chỉnh)' : ' (mặc định)')) + '</b>';
+  $('d-now').innerHTML = 'Giờ trong game: <b>' + hhmm(todNow()) + '</b> · 1 ngày = <b>' + Math.round(((cfg.day && cfg.day.len) || DAY0) / 60) + ' phút</b>'; }
+$('d-len').addEventListener('input', e => $('d-lenv').textContent = e.target.value + ' phút');
+$('w-save').addEventListener('click', async () => { const m = wmode(), p = {}; for (const k in WXN) p[k] = Math.max(0, Math.min(100, +$('wn-' + k).value || 0));
+  if (m === 'random' && !Object.values(p).some(v => v > 0)) { toast('Cần ít nhất một loại thời tiết lớn hơn 0%'); return; }
+  try { await NET.set('config/weather', { mode: m, p, fixed: $('w-sel').value, slot: Math.max(30, Math.min(3600, +$('w-slot').value || 150)), t: NET.now() }); toast('Đã áp dụng thời tiết cho mọi người chơi'); } catch (e) { toast(NET.errText(e)); } });
+async function saveDay(len, tod) { try { await NET.set('config/day', { len, tod, at: NET.now() }); toast('Đã cập nhật thời gian trong game'); } catch (e) { toast(NET.errText(e)); } }
+$('d-save').addEventListener('click', () => { const v = $('d-tod').value; let tod = todNow(); if (v) { const [h, m] = v.split(':').map(Number); tod = (h * 60 + m) / 1440; } saveDay(Math.max(2, Math.min(120, +$('d-len').value)) * 60, tod); $('d-tod').value = ''; });
+$('d-reset').addEventListener('click', () => saveDay(DAY0, todNow()));
 
 // ---- background music: stored in the Realtime Database as base64 chunks ----
 let music = {}; const CH = 480 * 1024;

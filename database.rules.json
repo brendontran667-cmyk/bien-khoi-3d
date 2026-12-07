@@ -2,7 +2,9 @@
   "rules": {
     "nicks": {
       ".read": true,
-      "$k": { ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || auth.token.email === 'ADMIN_EMAIL')" }
+      "$k": {
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || auth.token.email === 'ADMIN_EMAIL')"
+      }
     },
     "users": {
       ".read": "auth != null && auth.token.email === 'ADMIN_EMAIL'",
@@ -13,21 +15,40 @@
     },
     "presence": {
       ".read": "auth != null",
-      "$uid": { ".write": "auth != null && (auth.token.email === 'ADMIN_EMAIL' || (auth.uid === $uid && root.child('users/' + $uid + '/banned').val() !== true))" }
+      "$uid": {
+        ".write": "auth != null && (auth.token.email === 'ADMIN_EMAIL' || (auth.uid === $uid && root.child('users/' + $uid + '/banned').val() !== true))"
+      }
     },
     "rafts": {
       ".read": "auth != null",
-      "$uid": { ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'ADMIN_EMAIL')" }
+      "$uid": {
+        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'ADMIN_EMAIL')"
+      }
     },
-    "world": { ".read": "auth != null", ".write": "auth != null" },
-    "music": { ".read": "auth != null", ".write": "auth != null && auth.token.email === 'ADMIN_EMAIL'" },
-    "musicData": { ".read": "auth != null", ".write": "auth != null && auth.token.email === 'ADMIN_EMAIL'" },
+    "world": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "music": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'ADMIN_EMAIL'"
+    },
+    "musicData": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'ADMIN_EMAIL'"
+    },
     "inbox": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'ADMIN_EMAIL')",
-        "$m": { ".write": "auth != null && !data.exists()" }
+        "$m": {
+          ".write": "auth != null && !data.exists()"
+        }
       }
+    },
+    "config": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email === 'ADMIN_EMAIL'"
     }
   }
 }
