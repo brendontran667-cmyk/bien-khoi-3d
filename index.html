@@ -905,7 +905,76 @@ for (const I of ISL) {
     const arr = palm ? palms : t.pine ? pines : rounds; t.i = arr.length; arr.push(t); trees.push(t); cnt++;
   }
 }
+// ---------- jungle: giant buttress-rooted trees wrapped in lianas, hanging vines, and dense forest ringing villages and ruins ----------
+const giants = [];
+{ const tryTree = (I, x, z, kind) => { const y = islH1(I, x, z);
+    if (y < 1.5 || y > I.H * 0.9 || Math.hypot(x - I.sx, z - I.sz) < 7 || rockH(I, x, z) > 0.2 || inVillage(x, z, kind === 'giant' ? 6 : 3)) return false;
+    if (I.cave && Math.hypot(x - I.cave.cx, z - I.cave.cz) < 14) return false;
+    const sp = kind === 'giant' ? 7.5 : 3.4; if (trees.some(t => Math.abs(t.x - x) < sp && Math.abs(t.z - z) < sp && Math.hypot(t.x - x, t.z - z) < (t.giant || kind === 'giant' ? sp : 3.3))) return false;
+    const t = { I, x, z, y: y - 0.25, s: kind === 'giant' ? 0.85 + rnd() * 0.45 : 0.95 + rnd() * 0.5, ry: rnd() * TAU, palm: false, hp: 4, fall: 0, gone: false, shake: 0, lean: 0, nuts: 0 };
+    if (kind === 'giant') { t.giant = true; t.i = giants.length; giants.push(t); } else { t.vine = rnd() < 0.45; t.i = rounds.length; rounds.push(t); } trees.push(t); return true; };
+  for (const I of ISL) { // giants scattered over the island interior
+    const want = Math.round(I.R * (MOB ? 0.16 : 0.26)); let n = 0;
+    for (let k = 0; k < want * 12 && n < want; k++) { const th = rnd() * TAU, d = reOf(I, th) * (0.12 + rnd() * 0.62); if (tryTree(I, I.x + Math.cos(th) * d, I.z + Math.sin(th) * d, 'giant')) n++; } }
+  const ring = (I, cx, cz, r0, r1, n, gi) => { let c = 0; for (let k = 0; k < n * 10 && c < n; k++) { const a = rnd() * TAU, d = r0 + rnd() * (r1 - r0); if (tryTree(I, cx + Math.cos(a) * d, cz + Math.sin(a) * d, rnd() < gi ? 'giant' : 'round')) c++; } };
+  for (const v of VILLAGES) ring(v.I, v.x, v.z, v.r + 5, v.r + 30, MOB ? 10 : 18, 0.3);
+  for (const m of MAYA) ring(m.I, m.x, m.z, m.r + 8, m.r + 32, MOB ? 10 : 16, 0.4); }
+// leaf cards: an alpha-cut canvas texture of many leaves; canopies are clouds of these cards around a darker core
+const leafTex = canTex((g, n) => { g.clearRect(0, 0, n, n); const R2 = (() => { let q = 7; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+  for (let k = 0; k < 26; k++) { const x = n * (0.12 + R2() * 0.76), y = n * (0.12 + R2() * 0.76), a = R2() * TAU, L = n * (0.13 + R2() * 0.09), W = L * (0.34 + R2() * 0.12), l = 34 + R2() * 26;
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = `hsl(${95 + R2() * 30},${48 + R2() * 20}%,${l}%)`; g.beginPath(); g.moveTo(-L / 2, 0); g.quadraticCurveTo(0, -W, L / 2, 0); g.quadraticCurveTo(0, W, -L / 2, 0); g.fill();
+    g.strokeStyle = `hsla(80,60%,${l + 22}%,.7)`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-L / 2, 0); g.lineTo(L / 2, 0); g.stroke(); g.restore(); } }, 256);
+leafTex.wrapS = leafTex.wrapT = T.ClampToEdgeWrapping;
+const leafCardM = windy(new T.MeshLambertMaterial({ map: leafTex, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide }), 'leafcard', '0.06 + max(position.y + 1.5, 0.0) * 0.045');
+leafCardM.userData.noPBR = 1; leafCardM.userData.smooth = 1;
+const leafDepthM = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex, alphaTest: 0.42, side: T.DoubleSide });
+function mergeUV(geos) { const pos = [], nor = [], col = [], uv = [];
+  for (let g of geos) { g = g.index ? g.toNonIndexed() : g; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...(g.attributes.uv ? g.attributes.uv.array : new Float32Array(g.attributes.position.count * 2)));
+    if (g.attributes.color) col.push(...g.attributes.color.array); else for (let i = 0; i < g.attributes.position.count; i++) col.push(1, 1, 1); }
+  const m = new T.BufferGeometry(); m.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); m.setAttribute('color', new T.Float32BufferAttribute(col, 3)); m.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); m.userData.sm = 1; return m; }
+// a cloud of leaf cards on an ellipsoid shell; inner and lower cards are darker (self-shadowing)
+const lcv = new T.Vector3(), lcz = new T.Vector3(0, 0, 1), lcq = new T.Quaternion();
+function leafCloud(n, rx, ry, rz, cx, cy, cz, size, seed0) { let q = seed0; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, out = [], c = new T.Color();
+  for (let k = 0; k < n; k++) { const u = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - u * u), d = 0.55 + 0.5 * Math.sqrt(r()), x = Math.cos(a) * s * d, y = u * d, z = Math.sin(a) * s * d;
+    const g = new T.PlaneGeometry(size * (0.8 + r() * 0.5), size * (0.8 + r() * 0.5)); g.rotateZ(r() * TAU);
+    // the card lies roughly tangent to the crown (faces outwards, tilted a little) so the silhouette reads as layered leaves
+    lcv.set(x + (r() - 0.5) * 0.7, y + 0.25 + (r() - 0.5) * 0.7, z + (r() - 0.5) * 0.7).normalize(); g.applyQuaternion(lcq.setFromUnitVectors(lcz, lcv));
+    g.translate(cx + x * rx, cy + y * ry, cz + z * rz); const sh = 0.55 + 0.45 * d * (0.7 + 0.3 * (y * 0.5 + 0.5)); c.setRGB(sh, sh, sh * 0.95);
+    const cl = []; for (let i = 0; i < 4; i++) cl.push(c.r, c.g, c.b); g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
+    const nn = g.attributes.normal; for (let i = 0; i < 4; i++) { const L = Math.hypot(x, y + 0.4, z) || 1; nn.setXYZ(i, x / L, (y + 0.4) / L, z / L); } out.push(g); }
+  return out; }
+// round trees: the old smooth blob becomes a darker inner core wrapped in leaf cards
+const gLeaves = mergeUV([...leafCloud(MOB ? 40 : 64, 2.3, 1.8, 2.3, 0, 0.1, 0, 1.6, 11), ...leafCloud(MOB ? 12 : 18, 1.6, 1.2, 1.6, 1.1, -0.4, 0.4, 1.3, 23), ...leafCloud(MOB ? 12 : 18, 1.5, 1.2, 1.5, -1.0, -0.3, -0.5, 1.3, 37)]);
+// giant tree: flared buttress roots, a tall trunk, spreading boughs and lianas spiralling up the trunk
+const BARK = '#6e5a44', BARK2 = '#5a4834', VINE = '#3f6a2c';
+const gGTrunk = (() => { const parts = [], pv = (g, c) => paint(g, c);
+  parts.push(pv(new T.CylinderGeometry(0.75, 1.25, 13, 18, 6).translate(0, 6.5, 0), BARK));
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.3, f = new T.CylinderGeometry(0.05, 0.6, 3.4, 4); f.scale(0.35, 1, 1.0); f.rotateY(-a); f.rotateZ(0); f.translate(Math.cos(a) * 1.15, 1.4, Math.sin(a) * 1.15); parts.push(pv(f, BARK2)); }
+  for (const [a, y, l, tilt] of [[0.4, 10.5, 6.5, 0.95], [2.3, 11.5, 6, 1.0], [4.2, 10.8, 6.8, 0.9], [5.4, 12.5, 4.5, 0.7]]) { const b = new T.CylinderGeometry(0.22, 0.42, l, 10); b.translate(0, l / 2, 0); b.rotateZ(-tilt); b.rotateY(-a); b.translate(0, y, 0); parts.push(pv(b, BARK)); }
+  // spiralling lianas up the trunk
+  for (let v = 0; v < 2; v++) { const pts = []; for (let k = 0; k <= 40; k++) { const u = k / 40, a = u * 3.2 * TAU + v * PI, r = 1.25 - u * 0.5 + 0.08; pts.push(new T.Vector3(Math.cos(a) * r, 0.2 + u * 12, Math.sin(a) * r)); }
+    parts.push(pv(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 70, 0.075, 5), VINE)); }
+  return merge(parts); })();
+const GTOPS = [[0.4, 10.5, 6.5, 0.95], [2.3, 11.5, 6, 1.0], [4.2, 10.8, 6.8, 0.9], [5.4, 12.5, 4.5, 0.7]].map(([a, y, l, tilt]) => [Math.cos(a) * Math.sin(tilt) * l, y + Math.cos(tilt) * l, Math.sin(a) * Math.sin(tilt) * l]);
+const leafCardMG = windy(new T.MeshLambertMaterial({ map: leafTex, vertexColors: true, alphaTest: 0.42, side: T.DoubleSide }), 'leafcardG', '0.05 + max(position.y - 9.0, 0.0) * 0.028'); leafCardMG.userData.noPBR = 1; leafCardMG.userData.smooth = 1;
+const gGLeaves = mergeUV([...leafCloud(MOB ? 50 : 80, 5.5, 3.0, 5.5, 0, 16, 0, 2.6, 51), ...GTOPS.flatMap(([x, y, z], k) => leafCloud(MOB ? 24 : 40, 3.6, 2.3, 3.6, x, y + 0.8, z, 2.3, 71 + k * 13))]);
+// hanging vines: thin curving strands with small leaves, from the boughs to near the ground
+const vineM = windy(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), 'vine', 'max(14.0 - position.y, 0.0) * 0.05'); vineM.userData.smooth = 1;
+function vineSet(tops, len0, len1, per, seed0) { let q = seed0; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, parts = [];
+  for (const [x0, y0, z0] of tops) for (let k = 0; k < per; k++) { const ox = x0 + (r() - 0.5) * 3, oz = z0 + (r() - 0.5) * 3, L = len0 + r() * (len1 - len0), pts = [];
+    for (let j = 0; j <= 10; j++) { const u = j / 10; pts.push(new T.Vector3(ox + Math.sin(u * 5 + k) * 0.25 * u, y0 - u * L, oz + Math.cos(u * 4 + k) * 0.25 * u)); }
+    const cv = new T.CatmullRomCurve3(pts); parts.push(paint(new T.TubeGeometry(cv, 8, 0.035, 3), '#4a6a2a'));
+    for (let j = 1; j < 9; j++) { const p = cv.getPoint(j / 9 + r() * 0.05), a = r() * TAU, lf = new T.BufferGeometry(); // one small leaf triangle
+      lf.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, Math.cos(a) * 0.28, -0.08, Math.sin(a) * 0.28, Math.cos(a + 0.5) * 0.2, 0.06, Math.sin(a + 0.5) * 0.2], 3)); lf.computeVertexNormals(); lf.translate(p.x, p.y, p.z); parts.push(paint(lf, r() < 0.5 ? '#4f8a34' : '#3b7428')); } }
+  return merge(parts); }
+const gGVines = vineSet(GTOPS.map(([x, y, z]) => [x * 0.8, y - 0.5, z * 0.8]), 5, 11, MOB ? 2 : 4, 91), gRVines = vineSet([[1.2, 4.0, 0.4], [-1.0, 4.1, -0.6]], 2.2, 4.2, 2, 97);
+gCanopy.scale(0.66, 0.66, 0.66);
 const imTrunk = new T.InstancedMesh(gTrunk, trunkM, rounds.length), imCanopy = new T.InstancedMesh(gCanopy, leafRound, rounds.length);
+const imLeaves = new T.InstancedMesh(gLeaves, leafCardM, rounds.length), imRVine = new T.InstancedMesh(gRVines, vineM, rounds.length);
+const gTrunkM = new T.MeshLambertMaterial({ vertexColors: true }); gTrunkM.userData.smooth = 1;
+const imGTrunk = new T.InstancedMesh(gGTrunk, gTrunkM, Math.max(1, giants.length)), imGLeaves = new T.InstancedMesh(gGLeaves, leafCardMG, Math.max(1, giants.length)), imGVines = new T.InstancedMesh(gGVines, vineM, Math.max(1, giants.length));
+for (const m of [imLeaves, imGLeaves]) m.customDepthMaterial = leafDepthM;
+for (const m of [imLeaves, imRVine, imGTrunk, imGLeaves, imGVines]) { m.frustumCulled = false; scene.add(m); } if (!giants.length) for (const m of [imGTrunk, imGLeaves, imGVines]) m.setMatrixAt(0, new T.Matrix4().makeScale(0, 0, 0));
 const imPTrunk = new T.InstancedMesh(gPTrunk, trunkM, palms.length), imCrown = new T.InstancedMesh(gCrown, leafPalm, palms.length), imNuts = new T.InstancedMesh(gNut, nutM, palms.length * 3);
 const gPine = merge([[2.0, 2.6, 2.9], [1.6, 2.2, 4.2], [1.15, 1.9, 5.3], [0.7, 1.5, 6.3]].map(([r, h, y]) => new T.ConeGeometry(r, h, 12).translate(0, y, 0)));
 POLYCAP = true;
@@ -913,16 +982,20 @@ const imPnTrunk = new T.InstancedMesh(gTrunk, trunkM, pines.length), imPine = ne
 const pineCols = ['#2f6e3a', '#3b7d40', '#2a6034', '#46884a'].map(c => new T.Color(c)); pines.forEach((t, i) => imPine.setColorAt(i, pineCols[i % 4]));
 for (const m of [imTrunk, imCanopy, imPTrunk, imCrown, imNuts, imPnTrunk, imPine]) { m.frustumCulled = false; scene.add(m); }
 const leafCols = ['#5fae4f', '#4f9d45', '#6cbf5a', '#3f8a40', '#7cc05a'].map(c => new T.Color(c));
-rounds.forEach((t, i) => imCanopy.setColorAt(i, leafCols[i % 5]));
+rounds.forEach((t, i) => { imCanopy.setColorAt(i, leafCols[i % 5].clone().multiplyScalar(0.62)); imLeaves.setColorAt(i, leafCols[(i + 2) % 5].clone().lerp(new T.Color(1, 1, 1), 0.35)); });
+giants.forEach((t, i) => imGLeaves.setColorAt(i, new T.Color().setHSL(0.27 + (i % 5) * 0.012, 0.35, 0.62 + (i % 3) * 0.05)));
 const mBase = new T.Matrix4(), mPart = new T.Matrix4(), mOff = new T.Matrix4(), qq = new T.Quaternion(), ee = new T.Euler(0, 0, 0, 'YXZ'), vp = new T.Vector3(), vs = new T.Vector3(), ZERO = new T.Matrix4().makeScale(0, 0, 0);
 const setPart = (im, i, x, y, z) => im.setMatrixAt(i, mPart.multiplyMatrices(mBase, mOff.makeTranslation(x, y, z)));
 function treeM(t) {
+  if (t.giant) { if (t.gone) { imGTrunk.setMatrixAt(t.i, ZERO); imGLeaves.setMatrixAt(t.i, ZERO); imGVines.setMatrixAt(t.i, ZERO); return; }
+    ee.set(t.fall + Math.sin(t.shake * 40) * t.shake * 0.12, t.fall > 0 ? t.lean : t.ry, 0); qq.setFromEuler(ee); mBase.compose(vp.set(t.x, t.y, t.z), qq, vs.setScalar(t.s));
+    setPart(imGTrunk, t.i, 0, 0, 0); setPart(imGLeaves, t.i, 0, 0, 0); if (t.fall) imGVines.setMatrixAt(t.i, ZERO); else setPart(imGVines, t.i, 0, 0, 0); return; }
   if (t.pine) { if (t.gone) { imPnTrunk.setMatrixAt(t.i, ZERO); imPine.setMatrixAt(t.i, ZERO); return; }
     ee.set(t.fall + Math.sin(t.shake * 40) * t.shake * 0.25, t.fall > 0 ? t.lean : t.ry, 0); qq.setFromEuler(ee); mBase.compose(vp.set(t.x, t.y, t.z), qq, vs.setScalar(t.s)); setPart(imPnTrunk, t.i, 0, 0, 0); setPart(imPine, t.i, 0, 0, 0); return; }
-  if (t.gone) { if (t.palm) { imPTrunk.setMatrixAt(t.i, ZERO); imCrown.setMatrixAt(t.i, ZERO); for (let k = 0; k < 3; k++) imNuts.setMatrixAt(t.i * 3 + k, ZERO); } else { imTrunk.setMatrixAt(t.i, ZERO); imCanopy.setMatrixAt(t.i, ZERO); } return; }
+  if (t.gone) { if (t.palm) { imPTrunk.setMatrixAt(t.i, ZERO); imCrown.setMatrixAt(t.i, ZERO); for (let k = 0; k < 3; k++) imNuts.setMatrixAt(t.i * 3 + k, ZERO); } else { imTrunk.setMatrixAt(t.i, ZERO); imCanopy.setMatrixAt(t.i, ZERO); imLeaves.setMatrixAt(t.i, ZERO); imRVine.setMatrixAt(t.i, ZERO); } return; }
   ee.set(t.fall + Math.sin(t.shake * 40) * t.shake * 0.25, t.fall > 0 ? t.lean : t.ry, 0); qq.setFromEuler(ee); mBase.compose(vp.set(t.x, t.y, t.z), qq, vs.setScalar(t.s));
   if (t.palm) { setPart(imPTrunk, t.i, 0, 0, 0); setPart(imCrown, t.i, 0.9, PL, 0); for (let k = 0; k < 3; k++) { if (k < t.nuts && !t.fall) setPart(imNuts, t.i * 3 + k, 0.9 + NUTS[k][0], PL + NUTS[k][1], NUTS[k][2]); else imNuts.setMatrixAt(t.i * 3 + k, ZERO); } }
-  else { setPart(imTrunk, t.i, 0, 0, 0); setPart(imCanopy, t.i, 0, 4.4, 0); }
+  else { setPart(imTrunk, t.i, 0, 0, 0); setPart(imCanopy, t.i, 0, 4.4, 0); setPart(imLeaves, t.i, 0, 4.4, 0); if (t.vine && !t.fall) setPart(imRVine, t.i, 0, 0, 0); else imRVine.setMatrixAt(t.i, ZERO); }
 }
 trees.forEach(treeM);
 // grass tufts
@@ -1183,7 +1256,7 @@ function updateSea(t) {
   for (const j of SEALIFE.jelly) { j.g.visible = near(j.x, j.z); if (!j.g.visible) continue; const p = (t * 0.9 + j.ph) % TAU, sq = Math.sin(p); j.g.position.set(j.x + Math.sin(t * 0.05 + j.ph) * 3, waveH(j.x, j.z, t) - 3.2 + Math.sin(t * 0.25 + j.ph) * 1.2, j.z + Math.cos(t * 0.05 + j.ph) * 3);
     j.bell.scale.set(1 + sq * 0.12, 0.75 - sq * 0.12, 1 + sq * 0.12); j.bell.material.emissiveIntensity = 0.35 + GLOW.value; }
 }
-const treesDirty = () => { for (const m of [imTrunk, imCanopy, imPTrunk, imCrown, imNuts, imPnTrunk, imPine]) m.instanceMatrix.needsUpdate = true; };
+const treesDirty = () => { for (const m of [imTrunk, imCanopy, imLeaves, imRVine, imGTrunk, imGLeaves, imGVines, imPTrunk, imCrown, imNuts, imPnTrunk, imPine]) m.instanceMatrix.needsUpdate = true; };
 const rockM = flat('#7d8580');
 for (let i = 0; i < 24; i++) { const rk = new T.Mesh(new T.DodecahedronGeometry(2 + rnd() * 5, 0), rockM); let x, z, n = 0;
   do { x = (rnd() - 0.5) * 2200; z = (rnd() - 0.5) * 2200; n++; } while ((Math.hypot(x, z) < 120 || islandH(x, z) > -8.5) && n < 50);
@@ -1676,6 +1749,9 @@ const AVS = {
   cuopbien: { eye: 0x3a2a1c, name: "Cướp biển", skin: 0xd09468, hair: 0x2a1a12, hs: "short", beard: 1, shirt: 0xf1ece0, sleeve: "long", pants: 0x3a2e2a, shoes: 0x2a1c14, x: "pirate", hat: 1 },
   cuopbiennu: { eye: 0x2f6a4a, name: "Nữ cướp biển", f: 1, skin: 0xe8b48a, hair: 0x7a2e18, hs: "bun", long: 1, shirt: 0xf4efe4, sleeve: "long", pants: 0x2b2b35, shoes: 0x3a2418, x: "pirateF", hat: 1 },
   thuongnhan: { eye: 0x4a3020, name: "Thương nhân cổ đại", skin: 0xc8915e, hair: 0x1f1712, hs: "short", beard: 1, longBeard: 1, shirt: 0x2c5d8f, sleeve: "long", pants: 0x2c5d8f, shoes: 0x8a5a2a, x: "merchant", hat: 1 },
+  mayaF: { eye: 0x3a2414, name: "Nữ chiến binh Maya", f: 1, skin: 0xb27448, hair: 0x120c08, hs: "bun", long: 1, shirt: 0x1f9a8a, sleeve: "none", pants: 0xb8322a, legs: 0xb27448, shoes: 0x6a4a2a, x: "mayaF" },
+  mayaM: { eye: 0x2a1a10, name: "Chiến binh Maya", skin: 0xa4673e, hair: 0x120c08, hs: "short", shirt: 0xa4673e, sleeve: "none", pants: 0xb8322a, legs: 0xa4673e, shoes: 0x6a4a2a, x: "mayaM", hat: 1 },
+  tutruong: { eye: 0x2a1a10, name: "Tù trưởng bộ lạc", skin: 0x8e5a36, hair: 0x15100c, hs: "short", beard: 1, shirt: 0x8e5a36, sleeve: "none", pants: 0x5a3a22, legs: 0x8e5a36, shoes: 0x5a3a22, x: "chief", hat: 1 },
   // island villagers (not playable)
   danlang1: { npc: 1, name: "Dân làng", skin: 0x9a6440, hair: 0x15100c, hs: "short", shirt: 0x9a6440, sleeve: "none", pants: 0xb99a62, legs: 0x9a6440, shoes: 0x9a6440, x: "islander" },
   danlang2: { npc: 1, name: "Dân làng", f: 1, skin: 0xa8704a, hair: 0x120d0a, hs: "bun", long: 1, shirt: 0xc7a46a, sleeve: "none", pants: 0xc7a46a, legs: 0xa8704a, shoes: 0xa8704a, x: "islanderF" },
@@ -1857,6 +1933,34 @@ function buildAvatar0(k) {
     put(new T.OctahedronGeometry(0.026), 0xc0283a, 0, 0.13, 0.18, head); put(new T.ConeGeometry(0.012, 0.09, 6), 0xffffff, 0, 0.22, 0.16, head, [-0.3, 0, 0]);
     put(B(0.22, 0.18, 0.07), 0x7a4a24, -0.2, 0.96, 0.02, body, [0, 0, 0.1]); put(B(0.025, 0.7, 0.015), 0x5a3418, 0.02, 1.3, 0.13, body, [0, 0, -0.62]);
     put(new T.SphereGeometry(0.05, 10, 8), 0xb07a2a, 0.15, 1.0, 0.13);
+  }
+  if (o.x === "mayaM" || o.x === "mayaF" || o.x === "chief") {
+    const JADE = 0x2fb88a, FC = [0xd8302a, 0x1fa860, 0xf2c23a, 0x2a7ad8, 0x1fa860, 0xd8302a, 0xf2c23a];
+    // feathered headdress: a band with a fan of long tapered plumes (bigger for the chief)
+    const big = o.x === "chief" ? 1.55 : o.x === "mayaM" ? 1.1 : 0.75, nF = o.x === "chief" ? 13 : o.x === "mayaM" ? 9 : 5;
+    put(new T.TorusGeometry(0.158, 0.026, 8, 24), o.x === "chief" ? GOLD : JADE, 0, 0.07, -0.005, head, [PI / 2 - 0.12, 0, 0]);
+    if (o.x !== "mayaF") put(new T.SphereGeometry(0.17, 20, 10, 0, PI * 2, 0, PI / 2), 0x6a2a1a, 0, 0.06, -0.01, head).scale.set(1, 0.55, 1.05);
+    for (let k = 0; k < nF; k++) { const a = (k / (nF - 1) - 0.5) * (o.x === "mayaF" ? 1.1 : 2.4), g = new T.SphereGeometry(0.035, 12, 8); g.scale(1, 5.2 * big, 0.35); g.translate(0, 0.17 * big, 0);
+      const f = put(g, FC[k % FC.length], Math.sin(a) * 0.15, 0.1, -0.05 - Math.cos(a) * 0.05, head, [-0.35, 0, -a * 0.9]); if (o.x === "mayaF") f.position.set(0.09 + k * 0.012, 0.12, -0.04);
+      if (o.x === "chief") put(new T.SphereGeometry(0.02, 8, 6), 0xffffff, Math.sin(a) * (0.15 + 0.3 * big * 0.55), 0.1 + Math.cos(a) * 0.32 * big * 0.95, -0.12 - Math.cos(a) * 0.05, head); }
+    put(new T.OctahedronGeometry(0.03), JADE, 0, 0.09, 0.168, head);
+    for (const sx of [-1, 1]) { put(C(0.02, 0.02, 0.012, 8), JADE, sx * 0.158, -0.04, 0.0, head, [0, 0, PI / 2]); // jade ear spools
+      put(B(0.05, 0.012, 0.01), 0xc0302a, sx * 0.07, -0.03, 0.15, head, [0, 0, sx * 0.3]); } // war paint
+    // broad jade-and-gold collar
+    put(C(0.2, 0.24, 0.06, 16), o.x === "chief" ? GOLD : JADE, 0, 1.52, 0.0).scale.z = 0.72; for (let k = 0; k < 7; k++) put(new T.SphereGeometry(0.022, 8, 6), k % 2 ? GOLD : JADE, (k - 3) * 0.045, 1.46 - Math.abs(k - 3) * 0.012, 0.14);
+    // loincloth / skirt with a front panel, wide belt
+    put(C(0.2, o.x === "mayaF" ? 0.27 : 0.22, o.x === "mayaF" ? 0.5 : 0.24, 14), o.pants, 0, o.x === "mayaF" ? 0.86 : 0.95, 0).scale.z = 0.78; put(C(0.205, 0.205, 0.07, 14), GOLD, 0, 1.06, 0).scale.z = 0.76;
+    put(B(0.13, 0.42, 0.02), o.pants, 0, 0.78, 0.16, body, [-0.05, 0, 0]); put(B(0.09, 0.05, 0.022), JADE, 0, 0.92, 0.172);
+    if (o.x === "mayaF") put(C(0.17, 0.165, 0.2, 12), o.shirt, 0, 1.37, 0).scale.z = 0.7; // woven top
+    for (const a of [armL, armR]) { put(C(0.062, 0.062, 0.07, 9), GOLD, 0, -0.5, 0, a); put(C(0.07, 0.07, 0.05, 9), JADE, 0, -0.1, 0, a); }
+    for (const lg of [legL, legR]) { put(C(0.072, 0.06, 0.12, 9), 0x6a4a2a, 0, -0.73, 0.01, lg); for (let k = 0; k < 2; k++) put(new T.TorusGeometry(0.065, 0.008, 5, 12), 0x3a2414, 0, -0.62 + k * 0.08, 0.01, lg, [PI / 2, 0, 0]); }
+    if (o.x === "mayaM" || o.x === "chief") { // jaguar-pelt cape
+      const cp = put(C(0.24, o.x === "chief" ? 0.42 : 0.34, o.x === "chief" ? 1.1 : 0.85, 14, true, PI * 0.6, PI * 0.8), 0xd8a03a, 0, o.x === "chief" ? 1.0 : 1.1, -0.02, body, null, true); cp.scale.z = 0.8;
+      for (let k = 0; k < 14; k++) { const a = PI * 0.65 + (k % 7) / 6 * PI * 0.7, yy = (o.x === "chief" ? 0.62 : 0.78) + Math.floor(k / 7) * 0.32 + (k % 2) * 0.08; put(new T.SphereGeometry(0.03, 8, 6), 0x2a1a10, Math.sin(a) * 0.33, yy, Math.cos(a) * 0.27, body).scale.set(1, 1, 0.3); } }
+    if (o.x === "chief") { // carved staff topped with a jade skull and a bone necklace
+      put(C(0.024, 0.03, 1.9, 8), 0x5a3a1e, 0, -0.55, 0.05, armR); put(new T.SphereGeometry(0.07, 14, 10), JADE, 0, 0.42, 0.05, armR); for (let k = 0; k < 3; k++) put(new T.SphereGeometry(0.03, 8, 6), FC[k], 0, 0.3 - k * 0.06, 0.1, armR).scale.set(0.6, 1.6, 0.4);
+      for (let k = 0; k < 7; k++) put(new T.ConeGeometry(0.012, 0.07, 6), 0xf4ecd8, (k - 3) * 0.04, 1.38 - Math.abs(k - 3) * 0.015, 0.15, body, [PI, 0, 0]); }
+    if (o.x === "mayaF") put(new T.SphereGeometry(0.045, 12, 8), o.hair, 0, -0.04, -0.2, head).scale.set(0.8, 3.2, 0.8); // long braid
   }
   if (o.x === "islander" || o.x === "islanderF" || o.x === "elder") {
     // woven fibre clothing, shell necklace, leaf headband; the elder carries a carved staff and a leaf cape
@@ -2321,7 +2425,7 @@ const islOf = (x, z) => { let best = null, bh = 0.4; for (const I of ISL) { if (
 function onTribes(all) { all = all || {}; for (const I of ISL) { const d = all[I.tribe] || {}; TRIBES[I.tribe] = { hunt: d.hunt || {}, trib: d.trib || {} }; } if (!$('shop').classList.contains('hidden') && shopTribe) tribeUI(); }
 function setHunt(I, uid, ms) { const until = natNow() + ms; tribeOf(I).hunt[uid] = until; if (netOn) NET.set('world/tribes/' + I.tribe + '/hunt/' + uid, until); }
 const spearHand = () => { const m = new T.Mesh(spearGeo, vcM); m.rotation.x = PI / 2 - 0.15; m.position.set(0, -0.55, 0.12); m.scale.setScalar(0.95); return m; };
-function makeNative(v, role, i) { const k = role === 'elder' ? 'danlang3' : role === 'warrior' ? (i % 2 ? 'danlang2' : 'danlang1') : (i % 2 ? 'danlang1' : 'danlang2');
+function makeNative(v, role, i) { const k = role === 'elder' ? (v.main ? 'tutruong' : 'danlang3') : role === 'warrior' ? (i % 2 ? 'mayaF' : 'mayaM') : (i % 2 ? 'danlang1' : 'danlang2');
   const a = buildAvatar(k); scene.add(a.body); patchAll && patchAll(); if (role === 'warrior') a.armR.add(spearHand());
   const ang = i * 1.3 + v.n, r = role === 'elder' ? 2.4 : role === 'warrior' ? 12 : 5, x = v.x + Math.cos(ang) * r, z = v.z + Math.sin(ang) * r;
   const id = VILLAGES.indexOf(v) + '_' + i; const n = { id, seed: VILLAGES.indexOf(v) * 7 + i * 3, a, v, I: v.I, role, elder: role === 'elder', kind: 'native', x, z, y: islH1(v.I, x, z), tx: x, tz: z, wait: i * 1.5, ph: i, dir: 0, hp: role === 'warrior' ? 70 : 50, max: role === 'warrior' ? 70 : 50, dead: false, hit: 0, cool: 0, thr: 2 + i, jab: 0, hx: x, hz: z };
@@ -2377,8 +2481,8 @@ function nearElder() { for (const v of VILLAGES) { const e = v.npcs && v.npcs[0]
 // ----- hired native warriors: follow you, guard you awake or asleep, join your hunts; each costs 1 ACH + 2 meat per game day -----
 const COMP = [], COMP_MAX = 3, COMP_NAMES = ['Ka-ru', 'Mo-tan', 'Ti-ra', 'Ba-lu', 'Na-ki', 'Ro-ha', 'Ze-mu', 'Lo-ka'];
 let huntTgt = null, huntT = 0;
-function addComp(d = {}) { const a = buildAvatar(d.k || (COMP.length % 2 ? 'danlang2' : 'danlang1')); scene.add(a.body); patchAll && patchAll(); a.armR.add(spearHand());
-  const c = { a, k: d.k || (COMP.length % 2 ? 'danlang2' : 'danlang1'), name: d.name || COMP_NAMES[(Math.random() * COMP_NAMES.length) | 0], x: P.x - 1.5, z: P.z - 1.5, y: P.y, dir: P.dir, ph: 0, cool: 0, jab: 0, hit: 0, comp: true, t: d.t || 0, owed: d.owed || 0 };
+function addComp(d = {}) { const a = buildAvatar(d.k || (COMP.length % 2 ? 'mayaF' : 'mayaM')); scene.add(a.body); patchAll && patchAll(); a.armR.add(spearHand());
+  const c = { a, k: d.k || (COMP.length % 2 ? 'mayaF' : 'mayaM'), name: d.name || COMP_NAMES[(Math.random() * COMP_NAMES.length) | 0], x: P.x - 1.5, z: P.z - 1.5, y: P.y, dir: P.dir, ph: 0, cool: 0, jab: 0, hit: 0, comp: true, t: d.t || 0, owed: d.owed || 0 };
   COMP.push(c); return c; }
 function removeComp(c) { scene.remove(c.a.body); COMP.splice(COMP.indexOf(c), 1); }
 function compGround(x, z) { const v = viewAt(x, z); if (v) return deckY(x, z, v); const h = islandH(x, z); return h > waveH(x, z, clockT) - 1.0 ? h : waveH(x, z, clockT) - 1.25; }
@@ -2818,7 +2922,7 @@ function goBoat() { P.wantBoat = true; P.tx = B.x; P.tz = B.z; marker.material.o
 function chop() {
   if (!playing || P.dead || P.sleep || P.swing > 0) return; const t = nearTree(); if (!t) { toast('Hãy đứng cạnh một cái cây trên đảo'); return; }
   P.swing = 0.4; P.swingKind = 'axe'; SFX.play('chop'); P.dir = Math.atan2(t.x - P.x, t.z - P.z); t.shake = 0.3; t.hp--;
-  if (t.hp <= 0) { t.fall = 0.001; t.lean = P.dir; INV.wood += 50; toast('Cây đổ! +50 gỗ (đang có ' + INV.wood + ')'); invUI(); } else toast('Chặt cây: còn ' + t.hp + ' nhát');
+  if (t.hp <= 0) { t.fall = 0.001; t.lean = P.dir; const wg = t.giant ? 120 : 50; INV.wood += wg; toast('Cây đổ! +' + wg + ' gỗ (đang có ' + INV.wood + ')'); invUI(); } else toast('Chặt cây: còn ' + t.hp + ' nhát');
   netTree(t);
 }
 function pickCoco() { const t = nearPalm(); if (!t) return; SFX.play('pick'); t.nuts--; treeM(t); treesDirty(); netTree(t, true); P.swing = 0.4; P.swingKind = 'knife';
@@ -2966,7 +3070,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); if (FP) { if (e.delt
 function collide() {
   const push = (cx, cz, r) => { const dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { P.x = cx + dx / d * r; P.z = cz + dz / d * r; if (Math.hypot(P.tx - cx, P.tz - cz) < r) { P.tx = P.x; P.tz = P.z; } } };
   if (islandH(P.x, P.z) > -0.5) for (const v of VILLAGES) if (Math.abs(v.x - P.x) < 20 && Math.abs(v.z - P.z) < 20) for (const [hx, hz, hr] of v.huts) push(hx, hz, hr + 0.3);
-  if (islandH(P.x, P.z) > -0.5) for (const t of trees) { if (t.gone || t.fall > 0 || Math.abs(t.x - P.x) > 2 || Math.abs(t.z - P.z) > 2) continue; push(t.x, t.z, (t.palm ? 0.42 : 0.5) * t.s); }
+  if (islandH(P.x, P.z) > -0.5) for (const t of trees) { if (t.gone || t.fall > 0 || Math.abs(t.x - P.x) > 4 || Math.abs(t.z - P.z) > 4) continue; push(t.x, t.z, (t.giant ? 1.35 : t.palm ? 0.42 : 0.5) * t.s); }
   if (P.swim && !P.wantBoat) { const hx = Math.sin(B.head), hz = Math.cos(B.head); for (const k of [-1.1, 0, 1.1]) push(B.x + hx * k, B.z + hz * k, 0.95); }
   for (const o of others.values()) if (!o.dead && !o.inBoat) push(o.x, o.z, 0.55);
   for (const d of drops) push(d.x, d.z, 0.5);
@@ -3399,7 +3503,7 @@ function updateOthers(t, dt) {
     if (d.sw !== o.sw) { o.sw = d.sw; o.swing = 0.4; o.swingKind = d.sk ? 'axe' : 'knife'; }
     o.swing = Math.max(0, o.swing - dt);
     { const want = Math.min(COMP_MAX, d.cp || 0); o.comps = o.comps || []; // the other player's hired warriors walk behind them
-      while (o.comps.length < want) { const a = buildAvatar(o.comps.length % 2 ? 'danlang2' : 'danlang1'); a.armR.add(spearHand()); scene.add(a.body); patchAll(); o.comps.push({ a, x: o.x, z: o.z, y: o.y, dir: 0, ph: 0, jab: 0, hit: 0, comp: true }); }
+      while (o.comps.length < want) { const a = buildAvatar(o.comps.length % 2 ? 'mayaF' : 'mayaM'); a.armR.add(spearHand()); scene.add(a.body); patchAll(); o.comps.push({ a, x: o.x, z: o.z, y: o.y, dir: 0, ph: 0, jab: 0, hit: 0, comp: true }); }
       while (o.comps.length > want) scene.remove(o.comps.pop().a.body);
       o.comps.forEach((c, i) => { c.a.body.visible = !o.dead && !o.inBoat; const ang = o.dir + PI + (i - (o.comps.length - 1) / 2) * 0.7, dd = 2.2 + 0.4 * i, fx = o.x + Math.sin(ang) * dd, fz = o.z + Math.cos(ang) * dd, dx = fx - c.x, dz = fz - c.z, dl = Math.hypot(dx, dz);
         let mv = false; if (dl > 40) { c.x = fx; c.z = fz; } else if (dl > 0.4) { const st = Math.min(dl, Math.min(8, 1.5 + dl * 1.6) * dt); c.x += dx / dl * st; c.z += dz / dl * st; mv = true; c.dir += wrapA(Math.atan2(dx, dz) - c.dir) * Math.min(1, dt * 6); }
@@ -3831,7 +3935,7 @@ $('z-view').addEventListener('click', e => { e.currentTarget.blur(); setView(!FP
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); if (FP) return; camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { LOOT, TR, pickLoot, onLoot, MAYA, mayaH, islandH, islOf, landTileOK, claimLand, rentLand, plotAt, addTile, ISLs: ISL, get LAND() { return LAND; }, get deed() { return deed; }, setBuild, VILLAGES, NAT, COMP, TRIBES, tribute, addComp, natHit, huntedBy, setMapFull, openShop, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
+window.__os = { scene, LOOT, TR, pickLoot, onLoot, MAYA, mayaH, islandH, islOf, landTileOK, claimLand, rentLand, plotAt, addTile, ISLs: ISL, get LAND() { return LAND; }, get deed() { return deed; }, setBuild, VILLAGES, NAT, COMP, TRIBES, tribute, addComp, natHit, huntedBy, setMapFull, openShop, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
