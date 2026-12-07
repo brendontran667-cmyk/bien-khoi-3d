@@ -46,7 +46,7 @@ Giao diện theo chủ đề đại dương: kính biển sâu, dải màu aqua 
 
 ## Cập nhật vòng 11: lặn biển, đáy biển phát sáng, sóng mạnh hơn
 
-- **Lặn** (phím Q hoặc nút **Lặn / Nổi lên** khi đang bơi): xuống sâu tối đa khoảng 6,5 m, có thanh **dưỡng khí** (hết trong khoảng 50 giây, hết khí sẽ mất máu). Camera theo người xuống dưới mặt nước, có sương xanh, tia nắng xuyên nước, bọt khí và phù du.
+- **Lặn** (phím Q; khi lặn nhấp chuột vào hướng muốn bơi hoặc dùng W A S D / phím mũi tên hoặc nút **Lặn / Nổi lên** khi đang bơi): xuống sâu tối đa khoảng 6,5 m, có thanh **dưỡng khí** (hết trong khoảng 50 giây, hết khí sẽ mất máu). Camera theo người xuống dưới mặt nước, có sương xanh, tia nắng xuyên nước, bọt khí và phù du.
 - **Cá mập chỉ sống ở vùng nước sâu**, không vào vùng nước nông gần đảo. Khi bạn lặn ra vùng nước sâu, sau 10 giây cá mập sẽ tới tấn công (đồng hồ hiện trên màn hình).
 - **Đáy biển**: nhiều loại san hô (cành, bàn, hải quỳ), rặng san hô phát sáng nhẹ nhịp nhàng (rõ nhất về đêm), ánh sáng gợn (caustics), cua bò ven bờ, ốc, sao biển, nhím biển, bạch tuộc quanh mỗi đảo, sứa phát sáng và đàn cá dưới nước.
 - **Vật lý**: sóng lớn hơn khi mưa/bão, bè và thuyền nhấp nhô mạnh hơn, người đang bơi bị sóng đẩy trôi và có thể bị sóng lớn đánh choáng. Người không còn xuyên qua cây, thuyền, người chơi khác và thùng đồ.
