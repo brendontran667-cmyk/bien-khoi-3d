@@ -61,3 +61,4 @@ Giao diện theo chủ đề đại dương: kính biển sâu, dải màu aqua 
 - Bão hiếm hơn (khoảng 5% thời gian).
 - Hoạt ảnh nhân vật: đứng yên sẽ nhìn quanh, vươn vai, gãi đầu, chống hông, ngước nhìn trời; ăn, uống, vẫy tay (phím G), ăn mừng khi chế tạo hoặc hạ cá mập, giật mình khi bị thương, sải tay khi lặn. Người chơi khác cũng thấy vẫy tay, ăn, uống.
 - Âm thanh tổng hợp bằng Web Audio (không cần tải file): sóng biển, sóng vỗ bờ, gió, mưa, sấm, tiếng dưới nước, bước chân trên bè/cát, chặt cây, đâm, ăn, uống, té nước, bọt khí, hải âu, cảnh báo cá mập. Nút 🔊 cạnh nút phóng to hoặc phím M để bật/tắt.
+- Đồ hoạ semi-real trên máy tính: mọi vật liệu chuyển sang vật liệu vật lý (PBR) có phản chiếu bầu trời mềm, da cá mập, cá heo, cá voi bóng ướt, mặt đất nhám tự nhiên; phản chiếu tự dịu đi về đêm và khi bão. Điện thoại giữ chế độ nhẹ để chạy mượt (thêm `?lq=1` để ép chế độ nhẹ trên máy tính).
