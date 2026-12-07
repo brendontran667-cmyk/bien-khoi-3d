@@ -62,3 +62,14 @@ Giao diện theo chủ đề đại dương: kính biển sâu, dải màu aqua 
 - Hoạt ảnh nhân vật: đứng yên sẽ nhìn quanh, vươn vai, gãi đầu, chống hông, ngước nhìn trời; ăn, uống, vẫy tay (phím G), ăn mừng khi chế tạo hoặc hạ cá mập, giật mình khi bị thương, sải tay khi lặn. Người chơi khác cũng thấy vẫy tay, ăn, uống.
 - Âm thanh tổng hợp bằng Web Audio (không cần tải file): sóng biển, sóng vỗ bờ, gió, mưa, sấm, tiếng dưới nước, bước chân trên bè/cát, chặt cây, đâm, ăn, uống, té nước, bọt khí, hải âu, cảnh báo cá mập. Nút 🔊 cạnh nút phóng to hoặc phím M để bật/tắt.
 - Đồ hoạ semi-real trên máy tính: mọi vật liệu chuyển sang vật liệu vật lý (PBR) có phản chiếu bầu trời mềm, da cá mập, cá heo, cá voi bóng ướt, mặt đất nhám tự nhiên; phản chiếu tự dịu đi về đêm và khi bão. Điện thoại giữ chế độ nhẹ để chạy mượt (thêm `?lq=1` để ép chế độ nhẹ trên máy tính).
+
+## Cập nhật vòng 13
+
+- Bè càng lớn càng ít chòng chành. Nhảy khỏi thuyền đang chèo (nút **Nhảy xuống** hoặc phím J). Chạy/bơi nhanh (giữ Shift hoặc bật nút **Chạy nhanh**), tốn thêm năng lượng.
+- Hồi sinh thì thuyền về cạnh bè. Cập bờ đứng hẳn trên cát, nước nông thì lội bộ thay vì bơi úp mặt. Cá không còn nhô lên khỏi mặt nước.
+- Cá mập chỉ tấn công khi bạn lặn sâu hơn 3 m trong vùng nước sâu suốt 15 giây.
+- Xây dựng: ô xây chỉ hiện quanh chỗ bạn đứng. Leo cầu thang lên mái để xây tầng trên, tối đa 3 tầng. Đuốc treo tường (chọn trong Xây dựng) sáng về đêm và sưởi ấm.
+- Rương đồ trên bè: cất đồ để không mất khi chết. Chết thì túi đồ (gỗ, thịt, cá, đuốc, lao, cung, mũi tên) rơi tại chỗ, ai cũng nhặt được. Người khác lên bè bạn có thể lục rương, bạn sẽ được báo.
+- Vũ khí: cây lao (2 gỗ, tầm 20 m, 30 sát thương, dùng lại được), cung (4 gỗ, tầm 32 m), mũi tên (1 gỗ, 15 sát thương). Bấm ô lao/cung để cầm rồi nhấp vào mục tiêu. Săn được cá (3 loài cá rạn san hô), lặn cầm dao cũng bắt được cá; 3 cá + 1 đuốc nướng thành 3 thịt chín.
+- Đánh người chơi khác: dao −10, lao −30, mũi tên −15. Nhiều người cùng đánh một con cá mập, ai đứng gần nhất khi nó chết được thịt.
+- Sang bè người khác chạy nhảy, ngủ được. Chủ bè đứng gần khách sẽ thấy nút **Đánh thức** hoặc **Đuổi xuống biển**. Chủ bè thoát game thì bè biến mất, khách rơi xuống biển.
