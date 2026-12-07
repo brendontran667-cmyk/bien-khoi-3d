@@ -105,6 +105,8 @@ button[disabled]{opacity:.4;cursor:default}
 .rc b{display:block}.rc small{color:var(--mute)}
 .rc .btns{display:flex;gap:6px}.rc .btns button{min-height:38px;padding:0 12px}
 #blv{display:flex;align-items:center;gap:6px;margin:0 0 10px;flex-wrap:wrap}#blv span{font-size:13px;color:var(--mute);margin-right:2px}#blv button{all:unset;cursor:pointer;min-width:34px;text-align:center;padding:6px 10px;border-radius:10px;border:2px solid var(--line);font-weight:700;font-size:13px}#blv button[aria-pressed=true]{border-color:var(--acc);background:rgba(54,198,228,.2)}#blv button:focus-visible{outline:3px solid var(--acc2)}
+#tribe{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px;background:rgba(227,177,115,.08)}#tribe h3{margin:0 0 4px;font-size:16px}#tribe p{margin:4px 0;font-size:13px}#tribe .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}#tribe input{width:90px}#tribe .st{font-weight:800}#tribe .st.bad{color:#ff8a7a}#tribe .st.ok{color:#8ff0b0}
+#mmw.full{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(2,24,38,.82);border-radius:0;width:auto;padding:0}#mmw.full #mm{width:min(94vw,94vh);height:min(94vw,94vh);cursor:zoom-in}#mmw.full #mmz{left:auto;right:16px;top:16px}#mmz button.mmf{font-size:14px}
 #fskins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#fskins button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:10px;padding:5px;text-align:center;font-size:12px;font-weight:700}#fskins button img{display:block;width:100%;aspect-ratio:3/2;border-radius:6px;margin-bottom:3px}#fskins button[aria-checked=true]{border-color:var(--acc);background:rgba(54,198,228,.2)}#fskins button:focus-visible{outline:3px solid var(--acc2)}
 #bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #bgrid button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700;background:rgba(160,225,255,.05)}
@@ -253,7 +255,7 @@ body.aiming canvas{cursor:none!important}
 <div class="card hidden" id="charge"><span id="charge-t">Lực phóng</span><div class="pbar"><i id="charge-i"></i></div></div>
 <div class="card hidden" id="zoom"><button id="z-view" aria-label="Đổi góc nhìn" title="Đổi góc nhìn thứ nhất / thứ ba (phím V)">👁</button><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button><button id="z-mus" aria-label="Nhạc nền" title="Nhạc nền">🎵</button></div>
 <div class="card panel hidden" id="mus" role="dialog" aria-label="Nhạc nền"><button class="x" data-close="mus" aria-label="Đóng">✕</button><h2>Nhạc nền</h2><p>Nhạc do quản trị viên tải lên máy chủ. Chọn bài để nghe trong lúc chơi.</p><label class="vol">Âm lượng <input type="range" id="mus-v" min="0" max="1" step="0.05" value="0.5"></label><div id="mus-l"></div><button id="mus-stop">Tắt nhạc</button></div>
-<div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ, bấm để phóng to"></canvas><div id="mmz"><button id="mm-in" aria-label="Phóng to bản đồ">+</button><button id="mm-out" aria-label="Thu nhỏ bản đồ">−</button></div></div>
+<div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ, bấm để phóng to"></canvas><div id="mmz"><button id="mm-in" aria-label="Phóng to bản đồ">+</button><button id="mm-out" aria-label="Thu nhỏ bản đồ">−</button><button id="mm-full" class="mmf" aria-label="Bung bản đồ toàn màn hình (phím N)" title="Toàn màn hình (N)" aria-pressed="false">⛶</button></div></div>
 <div class="fb atk hidden" id="fb-atk"><div class="tag"><span id="fb-atk-n">Cá mập</span><div class="bar"><i id="fb-atk-i"></i></div></div><button id="fb-atk-b"></button></div>
 <div class="fb hidden" id="fb-chop"><button id="fb-chop-b"></button></div>
 <div class="fb hidden" id="fb-coco"><button id="fb-coco-b"></button></div>
@@ -283,6 +285,7 @@ body.aiming canvas{cursor:none!important}
 <div class="card panel hidden" id="shop" role="dialog" aria-label="Cửa hàng">
   <button class="x" data-close="shop" aria-label="Đóng">✕</button>
   <h2 id="shop-h">Cửa hàng</h2><p>Bạn đang có <b class="price" id="shop-ach">0 ACH</b>. Mua đồ bằng ACH hoặc bán bớt đồ để lấy ACH.</p>
+  <div id="tribe" class="hidden"></div>
   <div class="shop-tabs" role="group"><button id="shop-buy" aria-pressed="true">Mua</button><button id="shop-sell" aria-pressed="false">Bán</button></div>
   <div id="slist"></div>
 </div>
@@ -782,13 +785,16 @@ for (const I of ISL) {
   for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = new T.Mesh(new T.DodecahedronGeometry(0.35 + rnd() * 0.25, 0), flat('#8d918a')); r.position.set(I.sx + Math.cos(a) * 3.0, I.hs - 0.05, I.sz + Math.sin(a) * 3.0); scene.add(r); }
 }
 // ---------- island villages: a clearing deep in the forest on every island ----------
-const VILLAGES = [];
-for (const I of ISL) { const mt = I.rocks.find(r => r.m); let best = null, bs = -1e9;
-  for (let k = 0; k < 48; k++) { const th = I.a + k * 0.53, d = reOf(I, th) * (0.3 + (k % 4) * 0.06), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, y = islH1(I, x, z);
-    if (y < 2.5 || Math.hypot(x - I.sx, z - I.sz) < 30 || (mt && Math.hypot(x - mt.x, z - mt.z) < mt.r * 1.25 + 16)) continue;
+// every island belongs to one native tribe; its villages are spread through the forest (the first one is the chief's)
+const VILLAGES = [], TRIBE_N = ['Bộ lạc Đá Đỏ', 'Bộ lạc Sóng Xanh', 'Bộ lạc Rắn Lửa', 'Bộ lạc Đại Bàng', 'Bộ lạc Mặt Trời', 'Bộ lạc Cá Voi', 'Bộ lạc Báo Đen', 'Bộ lạc Trăng Bạc'];
+ISL.forEach((I, ii) => { const mt = I.rocks.find(r => r.m), cand = []; I.tribe = ii; I.tribeN = TRIBE_N[ii % TRIBE_N.length];
+  for (let k = 0; k < 96; k++) { const th = I.a + k * 0.53, d = reOf(I, th) * (0.22 + (k % 6) * 0.07), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, y = islH1(I, x, z);
+    if (y < 2.5 || Math.hypot(x - I.sx, z - I.sz) < 30 || (mt && Math.hypot(x - mt.x, z - mt.z) < mt.r * 1.25 + 16) || (I.cave && Math.hypot(x - I.cave.cx, z - I.cave.cz) < 30)) continue;
     let rough = 0; for (let a = 0; a < 8; a++) rough += Math.abs(islH1(I, x + Math.cos(a) * 13, z + Math.sin(a) * 13) - y);
-    const sc = -rough - (mt ? 0 : 0); if (sc > bs) { bs = sc; best = { I, x, z, y, r: 15 }; } }
-  if (best) VILLAGES.push(best); }
+    cand.push({ I, x, z, y, r: 15, sc: -rough }); }
+  cand.sort((a, b) => b.sc - a.sc); const mine = [], want = (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ? 3 : 4;
+  for (const c of cand) { if (mine.length >= want) break; if (mine.every(m => Math.hypot(m.x - c.x, m.z - c.z) > 46)) { c.main = !mine.length; c.n = mine.length; mine.push(c); } }
+  VILLAGES.push(...mine); });
 const inVillage = (x, z, pad = 0) => VILLAGES.some(v => Math.abs(x - v.x) < v.r + pad && Math.abs(z - v.z) < v.r + pad && Math.hypot(x - v.x, z - v.z) < v.r + pad);
 POLYCAP = false; // island vegetation stays smooth
 // ---------- trees: smooth round trees and curved palms with coconuts (instanced) ----------
@@ -914,7 +920,7 @@ function updateCaves(t) { let best = null, bd = 60;
 // huts, fire pit, totem and drying racks for each village (flatten-free: every piece sits on the terrain height)
 const fireM = new T.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.9 }); fireM.userData.noUW = 1;
 for (const v of VILLAGES) { const g = new T.Group(), I = v.I, wall = soft('#b08a5a'), thatch = soft('#caa75a'), dark = soft('#3a2a1c'), wood = soft('#7a5634'), stone = soft('#8d8a80');
-  v.huts = []; const n = 5;
+  v.huts = []; const n = v.main ? 6 : 4;
   for (let k = 0; k < n; k++) { const a = k / n * TAU + 0.4, hx = v.x + Math.cos(a) * 10, hz = v.z + Math.sin(a) * 10, hy = islH1(I, hx, hz), h = new T.Group(); h.position.set(hx, hy - 0.1, hz); h.rotation.y = -a - PI / 2;
     const w = new T.Mesh(new T.CylinderGeometry(2.1, 2.3, 2.0, 16), wall); w.position.y = 1; h.add(w);
     const rf = new T.Mesh(new T.ConeGeometry(3.0, 2.6, 16), thatch); rf.position.y = 3.25; h.add(rf);
@@ -2036,28 +2042,103 @@ function updateBoar(b, t, dt) {
   if (b.deer) b.g.userData.head.rotation.x = moving ? 0.2 : 0.2 + Math.max(0, Math.sin(t * 0.5 + b.i)) * 0.35;
 }
 
-// ---------- villagers: friendly island people walking around their village; the elder trades ----------
+// ---------- natives: every island is ruled by one tribe. Hurt one of them and the whole tribe hunts you;
+// pay tribute (ACH) to an elder and its warriors protect you (the bigger payer wins a quarrel); hire warriors to follow you ----------
+const NAT = [], TRIBES = {}; let natSeenHunt = new Set();
+const natNow = () => (typeof NET !== 'undefined' && NET.now ? NET.now() : Date.now());
+const tribeOf = I => TRIBES[I.tribe] || (TRIBES[I.tribe] = { hunt: {}, trib: {} });
+const huntedBy = (I, uid = ME_ID.uid) => (tribeOf(I).hunt[uid] || 0) > natNow();
+const tribOf = (I, uid = ME_ID.uid) => ((tribeOf(I).trib[uid] || {}).a || 0);
+const topTrib = I => { let best = null; for (const [u, q] of Object.entries(tribeOf(I).trib)) if (q && q.a > 0 && (!best || q.a > best.a)) best = { uid: u, a: q.a, n: q.n }; return best; };
+const islOf = (x, z) => ISL.find(I => Math.hypot(x - I.x, z - I.z) < I.R * 1.5 && islH1(I, x, z) > 0.4) || null;
+function onTribes(all) { all = all || {}; for (const I of ISL) { const d = all[I.tribe] || {}; TRIBES[I.tribe] = { hunt: d.hunt || {}, trib: d.trib || {} }; } if (!$('shop').classList.contains('hidden') && shopTribe) tribeUI(); }
+function setHunt(I, uid, ms) { const until = natNow() + ms; tribeOf(I).hunt[uid] = until; if (netOn) NET.set('world/tribes/' + I.tribe + '/hunt/' + uid, until); }
+const spearHand = () => { const m = new T.Mesh(spearGeo, vcM); m.rotation.x = PI / 2 - 0.15; m.position.set(0, -0.55, 0.12); m.scale.setScalar(0.95); return m; };
+function makeNative(v, role, i) { const k = role === 'elder' ? 'danlang3' : role === 'warrior' ? (i % 2 ? 'danlang2' : 'danlang1') : (i % 2 ? 'danlang1' : 'danlang2');
+  const a = buildAvatar(k); scene.add(a.body); patchAll && patchAll(); if (role === 'warrior') a.armR.add(spearHand());
+  const ang = i * 1.3 + v.n, r = role === 'elder' ? 2.4 : role === 'warrior' ? 12 : 5, x = v.x + Math.cos(ang) * r, z = v.z + Math.sin(ang) * r;
+  const n = { a, v, I: v.I, role, elder: role === 'elder', kind: 'native', x, z, y: islH1(v.I, x, z), tx: x, tz: z, wait: i * 1.5, ph: i, dir: 0, hp: role === 'warrior' ? 70 : 50, max: role === 'warrior' ? 70 : 50, dead: false, hit: 0, cool: 0, thr: 2 + i, jab: 0, hx: x, hz: z };
+  NAT.push(n); return n; }
+function natSpawn(n) { n.dead = false; n.hp = n.max; n.x = n.hx; n.z = n.hz; n.tx = n.x; n.tz = n.z; n.a.body.rotation.set(0, 0, 0); n.a.body.visible = true; }
+// an angry animal close to the player that the tribe (or a hired warrior) should deal with
+function threatNear(x, z, r) { let best = null, bd = r; for (const b of boars) { if (b.dead || !(b.angry > 0) || !(b.wolf || b.tiger || b.croc)) continue; const d = Math.hypot(b.x - x, b.z - z); if (d < bd) { bd = d; best = b; } } return best; }
+function natHit(n, dmg, byComp) { if (n.dead) return; n.hp -= dmg; n.hit = 0.3;
+  const I = n.I; if (!byComp && !huntedBy(I)) { setHunt(I, ME_ID.uid, 5 * 60e3); if (tribOf(I) > 0 && netOn) NET.remove('world/tribes/' + I.tribe + '/trib/' + ME_ID.uid); delete tribeOf(I).trib[ME_ID.uid];
+    toast('Bạn đã tấn công người của ' + I.tribeN + '! Cả bộ lạc đang săn lùng bạn (5 phút)'); SFX.play('hurt'); }
+  if (n.hp <= 0) { n.dead = true; n.deadT = 90; toast(n.elder ? 'Già làng đã ngã xuống!' : 'Một người thổ dân đã ngã xuống'); } }
+function natMove(n, tx, tz, sp, dt) { const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz); if (d < 0.15) return false;
+  const st = Math.min(d, sp * dt), nx = n.x + dx / d * st, nz = n.z + dz / d * st; if (islH1(n.I, nx, nz) < 0.35) return false;
+  n.x = nx; n.z = nz; n.dir += wrapA(Math.atan2(dx, dz) - n.dir) * Math.min(1, dt * 8); return true; }
+function natAnim(n, t, dt, moving, run) { const a = n.a; n.ph += dt * (moving ? (run ? 12 : 7) : 1.5); const amp = run ? 0.85 : 0.5, sw = moving ? Math.sin(n.ph) * amp : 0;
+  a.legL.rotation.x = sw; a.legR.rotation.x = -sw; a.armL.rotation.x = -sw * 0.8 - (run ? 0.3 : 0);
+  a.armR.rotation.x = n.jab > 0 ? -1.4 + Math.sin(n.jab / 0.35 * PI) * -0.9 : n.elder ? -0.25 + Math.sin(t * 1.3) * 0.05 : n.role === 'warrior' || n.comp ? -0.5 + sw * 0.4 : sw * 0.8;
+  a.armL.rotation.z = -0.08; a.armR.rotation.z = 0.08; a.body.rotation.x = run ? 0.18 : 0; if (a.head) a.head.rotation.y = moving ? 0 : Math.sin(t * 0.6 + n.ph) * 0.4;
+  a.body.position.set(n.x, n.y + (n.hit > 0 ? 0.05 : 0), n.z); a.body.rotation.y = n.dir; if (a.body.rotation.z !== 0 && !n.dead) a.body.rotation.z = 0; }
 function updateVillages(t, dt) {
+  const onLand = !P.dead && !P.inBoat && !P.swim, myI = onLand ? islOf(P.x, P.z) : null;
   for (const v of VILLAGES) { const near = Math.abs(v.x - camera.position.x) < 170 && Math.abs(v.z - camera.position.z) < 170;
     v.flame.visible = near; if (near) { v.flame.scale.set(1 + Math.sin(t * 13) * 0.08, 1 + Math.sin(t * 9 + 1) * 0.15, 1 + Math.cos(t * 11) * 0.08); v.flame.material.opacity = 0.75 + Math.sin(t * 17) * 0.15; }
-    if (!near) { if (v.npcs) v.npcs.forEach(n => n.a.body.visible = false); continue; }
-    if (!v.npcs) { v.npcs = ['danlang3', 'danlang1', 'danlang2', 'danlang1', 'danlang2'].map((k, i) => { const a = buildAvatar(k); scene.add(a.body); patchAll && patchAll(); const ang = i * 1.3;
-      return { a, elder: i === 0, x: v.x + Math.cos(ang) * (i ? 5 : 2.4), z: v.z + Math.sin(ang) * (i ? 5 : 2.4), tx: 0, tz: 0, wait: i * 1.5, ph: i, dir: 0 }; }); v.npcs.forEach(n => { n.tx = n.x; n.tz = n.z; });
-      if (Math.hypot(P.x - v.x, P.z - v.z) < 40) toast('Bạn đã tới một ngôi làng trên đảo. Dân làng rất hiếu khách!'); }
-    for (const n of v.npcs) { const a = n.a; a.body.visible = true; let moving = false;
-      if (n.elder) { n.dir = Math.atan2(v.x - n.x, v.z - n.z); const dp = Math.hypot(P.x - n.x, P.z - n.z); if (dp < 6) n.dir = Math.atan2(P.x - n.x, P.z - n.z); }
-      else { const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz);
-        if (d < 0.2) { if ((n.wait -= dt) <= 0) { const ang = Math.random() * TAU, r = 3 + Math.random() * 3.5; n.tx = v.x + Math.cos(ang) * r; n.tz = v.z + Math.sin(ang) * r; n.wait = 2 + Math.random() * 5; } }
-        else { const st = Math.min(d, 1.1 * dt); n.x += dx / d * st; n.z += dz / d * st; n.dir += wrapA(Math.atan2(dx, dz) - n.dir) * Math.min(1, dt * 5); moving = true; } }
-      n.y = islH1(v.I, n.x, n.z); a.body.position.set(n.x, n.y, n.z); a.body.rotation.y = n.dir; n.ph += dt * (moving ? 7 : 1.5);
-      const sw = moving ? Math.sin(n.ph) * 0.5 : 0; a.legL.rotation.x = sw; a.legR.rotation.x = -sw; a.armL.rotation.x = -sw * 0.8; a.armR.rotation.x = n.elder ? -0.25 + Math.sin(t * 1.3) * 0.05 : sw * 0.8;
-      a.armL.rotation.z = -0.08; a.armR.rotation.z = 0.08; if (a.head) a.head.rotation.y = moving ? 0 : Math.sin(t * 0.6 + n.ph) * 0.4; } } }
-function nearElder() { for (const v of VILLAGES) { const e = v.npcs && v.npcs[0]; if (e && Math.hypot(P.x - e.x, P.z - e.z) < 4.5) return e; } return null; }
+    if (!near) { if (v.npcs) v.npcs.forEach(n => { n.a.body.visible = false; if (n.dead && (n.deadT -= dt) <= 0) natSpawn(n); }); continue; }
+    if (!v.npcs) { const roles = v.main ? ['elder', 'villager', 'villager', 'villager', 'warrior', 'warrior', 'warrior'] : ['elder', 'villager', 'villager', 'warrior', 'warrior'];
+      v.npcs = roles.map((r, i) => makeNative(v, r, i));
+      if (Math.hypot(P.x - v.x, P.z - v.z) < 60) toast(huntedBy(v.I) ? 'Cẩn thận! ' + v.I.tribeN + ' đang săn lùng bạn' : 'Bạn đã vào lãnh thổ của ' + v.I.tribeN + '. Hãy cống nạp ACH cho già làng để được bảo vệ'); }
+    const hunted = huntedBy(v.I) && myI === v.I, prot = !hunted && myI === v.I && tribOf(v.I) > 0, threat = prot ? threatNear(P.x, P.z, 28) : null;
+    for (const n of v.npcs) { const a = n.a; n.hit = Math.max(0, n.hit - dt); n.cool = Math.max(0, n.cool - dt); n.jab = Math.max(0, n.jab - dt); n.thr -= dt;
+      if (n.dead) { n.deadT -= dt; a.body.rotation.z = Math.min(PI / 2, a.body.rotation.z + dt * 3); a.body.position.y = n.y - 0.3; a.body.visible = n.deadT > 60; if (n.deadT <= 0) natSpawn(n); continue; }
+      a.body.visible = true; let moving = false, run = false; const dp = Math.hypot(P.x - n.x, P.z - n.z);
+      if (hunted && !n.elder && dp < 80) { // the whole tribe chases the offender; warriors also throw spears
+        run = true; moving = dp > 1.5 && natMove(n, P.x, P.z, n.role === 'warrior' ? 6.0 : 5.0, dt); if (dp < 2.4) n.dir = Math.atan2(P.x - n.x, P.z - n.z);
+        if (dp < 1.9 && n.cool <= 0) { const dm = n.role === 'warrior' ? 10 : 6; n.cool = 1.5; n.jab = 0.35; hurt(dm, 'Bạn bị ' + v.I.tribeN.toLowerCase() + ' hạ gục'); toast('Thổ dân tấn công bạn! −' + dm); }
+        else if (n.role === 'warrior' && dp > 6 && dp < 18 && n.thr <= 0) { n.thr = 3.5 + Math.random() * 2; n.jab = 0.35; const from = new T.Vector3(n.x, n.y + 1.6, n.z), to = new T.Vector3(P.x, P.y + 1.0, P.z), aimX = P.x, aimZ = P.z;
+          launch('spear', from, to, () => { if (!P.dead && Math.hypot(P.x - aimX, P.z - aimZ) < 1.6) { hurt(12, 'Bạn bị giáo của thổ dân đâm trúng'); toast('Trúng giáo của thổ dân! −12'); } }); } }
+      else if (threat && n.role === 'warrior' && Math.hypot(threat.x - n.x, threat.z - n.z) < 70) { // protecting a tribute payer from an angry animal
+        const dt2 = Math.hypot(threat.x - n.x, threat.z - n.z); run = true; moving = dt2 > 1.6 && natMove(n, threat.x, threat.z, 6.2, dt);
+        if (dt2 < 2.2 && n.cool <= 0) { n.cool = 1.3; n.jab = 0.35; n.dir = Math.atan2(threat.x - n.x, threat.z - n.z); dealDamage(threat, 8); if (!n.saidT || t - n.saidT > 20) { n.saidT = t; toast('Chiến binh ' + v.I.tribeN.replace('Bộ lạc ', '') + ' đang bảo vệ bạn'); } } }
+      else if (n.elder) { n.dir = Math.atan2(v.x - n.x, v.z - n.z); if (dp < 6) n.dir = Math.atan2(P.x - n.x, P.z - n.z); }
+      else { const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz), far = n.role === 'warrior';
+        if (d < 0.25 || Math.hypot(n.x - v.x, n.z - v.z) > 60) { if ((n.wait -= dt) <= 0) { const ang = Math.random() * TAU, r = far ? 10 + Math.random() * 22 : 3 + Math.random() * 5; n.tx = v.x + Math.cos(ang) * r; n.tz = v.z + Math.sin(ang) * r; n.wait = 2 + Math.random() * 5; if (islH1(v.I, n.tx, n.tz) < 0.8) { n.tx = v.x; n.tz = v.z; } } }
+        else moving = natMove(n, n.tx, n.tz, 1.1, dt); }
+      n.y = islH1(v.I, n.x, n.z); natAnim(n, t, dt, moving, run); } }
+  if (myI && huntedBy(myI) && !natSeenHunt.has(myI.tribe)) { natSeenHunt.add(myI.tribe); toast(myI.tribeN + ' đang săn lùng bạn! Rời đảo hoặc cống nạp cho già làng để làm hoà'); }
+  if (!myI) natSeenHunt.clear();
+  updateComps(t, dt);
+}
+function nearElder() { for (const v of VILLAGES) { const e = v.npcs && v.npcs[0]; if (e && !e.dead && Math.hypot(P.x - e.x, P.z - e.z) < 4.5) return e; } return null; }
+// ----- hired native warriors: follow you, guard you awake or asleep, join your hunts; each costs 1 ACH + 2 meat per game day -----
+const COMP = [], COMP_MAX = 3, COMP_NAMES = ['Ka-ru', 'Mo-tan', 'Ti-ra', 'Ba-lu', 'Na-ki', 'Ro-ha', 'Ze-mu', 'Lo-ka'];
+let huntTgt = null, huntT = 0;
+function addComp(d = {}) { const a = buildAvatar(d.k || (COMP.length % 2 ? 'danlang2' : 'danlang1')); scene.add(a.body); patchAll && patchAll(); a.armR.add(spearHand());
+  const c = { a, k: d.k || (COMP.length % 2 ? 'danlang2' : 'danlang1'), name: d.name || COMP_NAMES[(Math.random() * COMP_NAMES.length) | 0], x: P.x - 1.5, z: P.z - 1.5, y: P.y, dir: P.dir, ph: 0, cool: 0, jab: 0, hit: 0, comp: true, t: d.t || 0, owed: d.owed || 0 };
+  COMP.push(c); return c; }
+function removeComp(c) { scene.remove(c.a.body); COMP.splice(COMP.indexOf(c), 1); }
+function compGround(x, z) { const v = viewAt(x, z); if (v) return deckY(x, z, v); const h = islandH(x, z); return h > waveH(x, z, clockT) - 1.0 ? h : waveH(x, z, clockT) - 1.25; }
+function payComp(c) { const meat = INV.meat + INV.cooked; if (INV.ach < 1 || meat < 2) return false; INV.ach -= 1; let m = 2; const r = Math.min(m, INV.meat); INV.meat -= r; m -= r; INV.cooked -= m; invUI(); return true; }
+function updateComps(t, dt) {
+  if (!COMP.length) return; huntT = Math.max(0, huntT - dt); if (huntTgt && (huntTgt.dead || huntT <= 0)) huntTgt = null;
+  const DL = (CFG.day && CFG.day.len > 0 ? CFG.day.len : DAY), gd = dt * (P.sleep ? 8 : 1);
+  for (const c of [...COMP]) { // wages: once per game day; unpaid for a whole day -> the warrior leaves
+    c.t += gd; if (c.t >= DL) { c.t -= DL; if (payComp(c)) { c.owed = 0; toast('Trả công chiến binh ' + c.name + ': −1 ACH, −2 thịt'); } else if (!c.owed) { c.owed = DL; toast(c.name + ' chưa được trả công (cần 1 ACH + 2 thịt). Sau 1 ngày nếu vẫn thiếu, họ sẽ bỏ đi'); } }
+    if (c.owed) { c.owed -= gd; if ((c.retry = (c.retry || 0) - dt) <= 0) { c.retry = 15; if (payComp(c)) { c.owed = 0; toast('Đã trả công nợ cho ' + c.name); continue; } }
+      if (c.owed <= 0) { removeComp(c); toast(c.name + ' đã bỏ đi vì không được trả công'); if (playing) save(); continue; } } }
+  COMP.forEach((c, i) => { const a = c.a; c.cool = Math.max(0, c.cool - dt); c.jab = Math.max(0, c.jab - dt);
+    if (P.inBoat || P.dead) { a.body.visible = false; c.x = P.x; c.z = P.z; return; } a.body.visible = true;
+    const myI = islOf(P.x, P.z); let tgt = threatNear(P.x, P.z, 24) || (huntTgt && !huntTgt.dead && Math.hypot(huntTgt.x - P.x, huntTgt.z - P.z) < 45 ? huntTgt : null);
+    if (!tgt && myI && huntedBy(myI)) { let bd = 14; for (const n of NAT) if (!n.dead && n.I === myI && !n.elder) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; tgt = n; } } }
+    let moving = false, run = false;
+    if (tgt) { const dx = tgt.x - c.x, dz = tgt.z - c.z, d = Math.hypot(dx, dz); run = true;
+      if (d > 1.7) { const st = Math.min(d - 1.6, 7.2 * dt); c.x += dx / d * st; c.z += dz / d * st; moving = true; } c.dir += wrapA(Math.atan2(dx, dz) - c.dir) * Math.min(1, dt * 8);
+      if (d < 2.3 && c.cool <= 0) { c.cool = 1.2; c.jab = 0.35; if (tgt.kind === 'native') natHit(tgt, 9, true); else dealDamage(tgt, 7); } }
+    else { const ang = P.dir + PI + (i - (COMP.length - 1) / 2) * 0.7, dd = 2.2 + 0.4 * i, fx = P.x + Math.sin(ang) * dd, fz = P.z + Math.cos(ang) * dd, dx = fx - c.x, dz = fz - c.z, d = Math.hypot(dx, dz);
+      if (d > 40) { c.x = fx; c.z = fz; } else if (d > 0.4) { const sp = Math.min(8, 1.5 + d * 1.6); run = sp > 5; const st = Math.min(d, sp * dt); c.x += dx / d * st; c.z += dz / d * st; moving = true; c.dir += wrapA(Math.atan2(dx, dz) - c.dir) * Math.min(1, dt * 6); }
+      else c.dir += wrapA(P.dir - c.dir) * Math.min(1, dt * 2); }
+    c.y = compGround(c.x, c.z); natAnim(c, t, dt, moving, run); if (P.sleep && !tgt) { a.armR.rotation.x = -0.6; c.dir += wrapA(t * 0.3 + i * 2 - c.dir) * Math.min(1, dt); } });
+}
 // ---------- attack: knife against sharks and boars ----------
 function nearestFoe(range) { let best = null, bd = range;
   for (const s of sharks) { if (s.dead) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < bd) { bd = d; best = s; } }
   for (const b of boars) { if (b.dead) continue; const d = Math.hypot(b.x - P.x, b.z - P.z); if (d < bd) { bd = d; best = b; } }
   for (const o of others.values()) for (const s of o.sh) { if (s.dead || !s.g.visible) continue; const d = Math.hypot(s.x - P.x, s.z - P.z); if (d < bd) { bd = d; best = s; } }
+  if (!best) for (const n of NAT) { if (n.dead || !n.a.body.visible) continue; const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < Math.min(bd, 3.0)) { bd = d; best = n; } }
   if (!best) for (const o of others.values()) { if (o.dead || o.inBoat) continue; const d = Math.hypot(o.x - P.x, o.z - P.z); if (d < Math.min(bd, 2.4)) { bd = d; best = o; } }
   return best; }
 function attack(target) {
@@ -2079,6 +2160,8 @@ function sharkDied(s) { // the meat goes to whoever is closest to the shark when
 function dealDamage(f, dmg) {
   if (!f || f.dead) return; f.hit = 0.25;
   if (f.kind === 'player') { netSend(f.uid, { t: 'pvp', d: dmg }); toast('Trúng ' + (f.d.n || 'người chơi') + ' −' + dmg); return; }
+  if (f.kind === 'native') { natHit(f, dmg); return; }
+  if (f.kind === 'boar') { huntTgt = f; huntT = 25; }
   f.hp -= dmg;
   if (f.kind === 'rshark') { netSend(f.owner, { t: 'hit', i: f.idx, d: dmg }); if (f.hp <= 0) toast('Đã hạ cá mập của ' + f.ownerNick); return; }
   if (f.kind === 'shark') f.cool = Math.max(f.cool, 1.4); else { if (f.tiger || f.croc) f.angry = 30; else if (f.wolf) { for (const o of boars) if (o.wolf && !o.dead && o.I === f.I && Math.hypot(o.x - f.x, o.z - f.z) < 25) o.angry = 25; f.angry = 25; } else f.flee = 3; netBoar(f); }
@@ -2105,6 +2188,7 @@ function updateProj(dt) {
 function aimTarget() {
   const pool = []; for (const s of sharks) if (!s.dead) pool.push([s.g, s]); for (const b of boars) if (!b.dead && b.g.visible) pool.push([b.g, b]);
   for (const o of others.values()) { if (!o.dead) pool.push([o.wrap, o]); for (const s of o.sh) if (!s.dead && s.g.visible) pool.push([s.g, s]); }
+  for (const n of NAT) if (!n.dead && n.a.body.visible) pool.push([n.a.body, n]);
   for (const m of [...reefMeshes, fish]) m.boundingSphere = null;
   const objs = pool.map(p => p[0]).concat(reefMeshes, [fish]);
   for (const h of ray.intersectObjects(objs, true)) { if (reefMeshes.includes(h.object) || h.object === fish) return { kind: 'fish', p: h.point.clone() };
@@ -2692,8 +2776,14 @@ const MR = 1100, mctx = $('mm').getContext('2d'), MZ = [1, 2.5, 6]; let mzI = 0;
 const MKIND = { ship: ['#ffd24a', 'Thuyền đắm'], ruin: ['#e8d6a8', 'Tàn tích cổ'], bones: ['#f4efe0', 'Xương cá voi'], anchor: ['#c9a27a', 'Mỏ neo'], relic: ['#7ff8ff', 'Thánh tích'], cave: ['#b07aff', 'Hang động'], fall: ['#5fd0ff', 'Thác nước'] };
 function setMapZoom(i) { mzI = clamp(i, 0, MZ.length - 1); $('mmw').classList.toggle('big', mzI > 0 && !MOB); drawMap(); }
 $('mm').addEventListener('click', () => setMapZoom((mzI + 1) % MZ.length)); $('mm-in').addEventListener('click', e => { e.stopPropagation(); setMapZoom(mzI + 1); }); $('mm-out').addEventListener('click', e => { e.stopPropagation(); setMapZoom(mzI - 1); });
+let mapFull = false;
+function setMapFull(on) { mapFull = on; $('mmw').classList.toggle('full', on); $('mm-full').setAttribute('aria-pressed', on); $('mm-full').textContent = on ? '✕' : '⛶'; $('mm-full').setAttribute('aria-label', on ? 'Thu bản đồ lại' : 'Bung bản đồ toàn màn hình');
+  const c = $('mm'), n = on ? Math.round(Math.min(1400, Math.min(innerWidth, innerHeight) * 0.94 * Math.min(2, dpr))) : 328; c.width = c.height = n; if (on && mzI === 0) mzI = 0; drawMap(); }
+$('mm-full').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); setMapFull(!mapFull); });
+addEventListener('keydown', e => { if (e.code === 'KeyN' && playing && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) setMapFull(!mapFull); else if (e.key === 'Escape' && mapFull) setMapFull(false); });
 function drawMap() {
-  const g = mctx, W = 328, z0 = MZ[mzI], s = W / (2 * MR) * z0, cx = z0 > 1 ? P.x : 0, cz = z0 > 1 ? P.z : 0, X = x => W / 2 + (x - cx) * s, Y = z => W / 2 + (z - cz) * s;
+  const W = mapFull ? 760 : 328; mctx.setTransform(mctx.canvas.width / W, 0, 0, mctx.canvas.width / W, 0, 0);
+  const g = mctx, z0 = MZ[mzI], s = W / (2 * MR) * z0, cx = z0 > 1 ? P.x : 0, cz = z0 > 1 ? P.z : 0, X = x => W / 2 + (x - cx) * s, Y = z => W / 2 + (z - cz) * s;
   g.clearRect(0, 0, W, W); g.fillStyle = '#0d5470'; g.fillRect(0, 0, W, W);
   g.strokeStyle = 'rgba(160,225,255,.08)'; g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(i * W / 4, 0); g.lineTo(i * W / 4, W); g.moveTo(0, i * W / 4); g.lineTo(W, i * W / 4); g.stroke(); }
   for (const I of ISL) for (const [k, col] of [[0.92, '#ecd59a'], [0.72, '#5fae4f']]) { g.fillStyle = col; g.beginPath();
@@ -2708,7 +2798,9 @@ function drawMap() {
       g.fillStyle = mk[0]; g.strokeStyle = '#04324a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke();
       if (lab) { g.lineWidth = 3; g.strokeText(w.n, x, y - 8); g.fillStyle = '#eaf8ff'; g.fillText(w.n, x, y - 8); } }
     for (const v of VILLAGES) { const x = X(v.x), y = Y(v.z); g.fillStyle = '#e0a050'; g.strokeStyle = '#04324a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y); g.lineTo(x + 5, y + 4); g.lineTo(x - 5, y + 4); g.lineTo(x - 5, y); g.closePath(); g.fill(); g.stroke();
-      if (lab) { g.lineWidth = 3; g.strokeText('Làng', x, y - 9); g.fillStyle = '#eaf8ff'; g.fillText('Làng', x, y - 9); } }
+      if (huntedBy(v.I)) { g.strokeStyle = '#ff4a3a'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 9, 0, TAU); g.stroke(); }
+      if (lab || (mapFull && v.main)) { const tl = v.main ? v.I.tribeN : 'Làng'; g.lineWidth = 3; g.strokeStyle = '#04324a'; g.strokeText(tl, x, y - 9); g.fillStyle = '#eaf8ff'; g.fillText(tl, x, y - 9); } }
+    if (mapFull || z0 >= 2.5) { g.fillStyle = '#e8b070'; for (const n of NAT) if (!n.dead) { g.beginPath(); g.arc(X(n.x), Y(n.z), 1.6, 0, TAU); g.fill(); } g.fillStyle = '#9dffb0'; for (const c of COMP) { g.beginPath(); g.arc(X(c.x), Y(c.z), 2, 0, TAU); g.fill(); } }
     g.textAlign = 'left'; }
   g.font = '700 15px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center';
   for (const o of others.values()) { if (o.dead) continue; g.fillStyle = '#8ff0f5'; g.strokeStyle = '#04324a'; g.lineWidth = 2; g.beginPath(); g.arc(X(o.x), Y(o.z), 5, 0, TAU); g.fill(); g.stroke(); g.fillStyle = '#eaf8ff'; g.fillText(o.d.n || '', X(o.x), Y(o.z) - 9); }
@@ -2757,10 +2849,10 @@ function placeFB(id, x, y, z) {
 function updateFB() {
   if (!playing || P.dead || P.sleep) { ['fb-atk', 'fb-chop', 'fb-coco', 'fb-water', 'fb-pick', 'fb-chest', 'fb-host', 'fb-trade'].forEach(id => $(id).classList.add('hidden')); return; }
   const f = nearestFoe(9); fbFoe = f;
-  if (f && (f.kind === 'boar' || f.kind === 'player' || f.mode === 'hunt' || f.hp < f.max || Math.hypot(f.x - P.x, f.z - P.z) < 6)) {
+  if (f && (f.kind === 'native' ? (huntedBy(f.I) || f.hp < f.max) : (f.kind === 'boar' || f.kind === 'player' || f.mode === 'hunt' || f.hp < f.max || Math.hypot(f.x - P.x, f.z - P.z) < 6))) {
     const d = Math.hypot(f.x - P.x, f.z - P.z), inR = d < 3.6; $('fb-atk').classList.toggle('far', !inR); $('fb-atk-t').textContent = inR ? 'Tấn công' : 'Lại gần để đâm';
-    $('fb-atk-n').textContent = (f.kind === 'player' ? (f.d.n || 'Người chơi') + ' ' : f.kind === 'boar' ? (f.rabbit ? 'Thỏ ' : f.deer ? 'Hươu ' : f.wolf ? 'Sói ' : f.tiger ? 'Hổ ' : f.croc ? 'Cá sấu ' : 'Heo rừng ') : f.kind === 'rshark' ? 'Cá mập (' + f.ownerNick + ') ' : 'Cá mập ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
-    placeFB('fb-atk', f.x, (f.kind === 'player' ? f.y + 2.6 : f.kind !== 'boar' ? f.y + 1.4 : f.g.position.y + (f.rabbit ? 0.9 : f.deer ? 2.2 : f.wolf ? 1.6 : f.tiger ? 1.9 : f.croc ? 1.0 : 1.5)), f.z);
+    $('fb-atk-n').textContent = (f.kind === 'player' ? (f.d.n || 'Người chơi') + ' ' : f.kind === 'boar' ? (f.rabbit ? 'Thỏ ' : f.deer ? 'Hươu ' : f.wolf ? 'Sói ' : f.tiger ? 'Hổ ' : f.croc ? 'Cá sấu ' : 'Heo rừng ') : f.kind === 'rshark' ? 'Cá mập (' + f.ownerNick + ') ' : f.kind === 'native' ? (f.elder ? 'Già làng ' : 'Thổ dân ') : 'Cá mập ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
+    placeFB('fb-atk', f.x, (f.kind === 'player' || f.kind === 'native' ? f.y + 2.6 : f.kind !== 'boar' ? f.y + 1.4 : f.g.position.y + (f.rabbit ? 0.9 : f.deer ? 2.2 : f.wolf ? 1.6 : f.tiger ? 1.9 : f.croc ? 1.0 : 1.5)), f.z);
   } else placeFB('fb-atk', null);
   const tr = nearTree(); tr ? placeFB('fb-chop', tr.x, tr.y + 2.4 * tr.s, tr.z) : placeFB('fb-chop', null);
   const pa = nearPalm(); pa ? placeFB('fb-coco', pa.x + 0.9 * pa.s, pa.y + 4.2 * pa.s, pa.z) : placeFB('fb-coco', null);
@@ -2935,6 +3027,7 @@ function hud() {
   else if (buildType) { title = 'Đang xây: ' + BUILD.find(b => b[0] === buildType)[1]; sub = 'Tầng ' + (buildL() + 1) + ' · ' + (buildType === 'stairs' ? 'Cầu thang đi lên theo hướng nhìn của camera. Xoay camera để đổi hướng' : (buildType === 'floor' && buildL() === 0 ? 'Tầng 1 là mặt bè, hãy chọn tầng 2 hoặc 3 trong bảng Xây dựng' : 'Nhấp vào ô sáng màu xanh để đặt · còn ' + INV[buildType])); }
   else if (P.mode === 'fly') { title = 'Sóng lớn!'; sub = 'Bạn bị hất khỏi bè'; danger = true; }
   else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
+  else if (P.mode === 'land' && islOf(P.x, P.z) && huntedBy(islOf(P.x, P.z))) { const I = islOf(P.x, P.z); title = 'Nguy hiểm · ' + I.tribeN + ' săn lùng bạn'; sub = 'Rời đảo, hoặc tới gặp già làng cống nạp ACH để làm hoà'; danger = true; }
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
   else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level >= 1 ? (roofAt(P.x, P.z, P.level) ? 'Tầng ' + (P.level + 1) + ' · Có mái che' : 'Trên mái tầng ' + P.level) : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
   else if (!P.alert && !isDeep(P.x, P.z)) { title = P.depth > 0 ? 'Đang lặn · nước nông' : 'Đang bơi · nước nông'; sub = 'Gần đảo cá mập không tới. Dưỡng khí ' + Math.round(P.o2) + '%'; pct = P.depth > 0 ? P.o2 / 100 : 0; danger = P.o2 < 25; }
@@ -2991,7 +3084,7 @@ function makeRemote(uid, d) {
   o.tag = nameTag(d.n || '?'); o.tag.position.y = 2.25; o.wrap.add(o.tag); o.tagN = d.n;
   setRemoteChar(o, d.c); return o;
 }
-function dropRemote(o) { scene.remove(o.wrap); if (o.boat) scene.remove(o.boat); for (const s of o.sh) scene.remove(s.g); others.delete(o.uid); }
+function dropRemote(o) { for (const c of o.comps || []) scene.remove(c.a.body); scene.remove(o.wrap); if (o.boat) scene.remove(o.boat); for (const s of o.sh) scene.remove(s.g); others.delete(o.uid); }
 function onPresence(all) {
   all = all || {}; const tnow = NET.now();
   for (const [uid, d] of Object.entries(all)) {
@@ -3024,6 +3117,12 @@ function updateOthers(t, dt) {
     o.weapon = d.wp || null; o.aimK = d.am ?? -1;
     if (d.sw !== o.sw) { o.sw = d.sw; o.swing = 0.4; o.swingKind = d.sk ? 'axe' : 'knife'; }
     o.swing = Math.max(0, o.swing - dt);
+    { const want = Math.min(COMP_MAX, d.cp || 0); o.comps = o.comps || []; // the other player's hired warriors walk behind them
+      while (o.comps.length < want) { const a = buildAvatar(o.comps.length % 2 ? 'danlang2' : 'danlang1'); a.armR.add(spearHand()); scene.add(a.body); patchAll(); o.comps.push({ a, x: o.x, z: o.z, y: o.y, dir: 0, ph: 0, jab: 0, hit: 0, comp: true }); }
+      while (o.comps.length > want) scene.remove(o.comps.pop().a.body);
+      o.comps.forEach((c, i) => { c.a.body.visible = !o.dead && !o.inBoat; const ang = o.dir + PI + (i - (o.comps.length - 1) / 2) * 0.7, dd = 2.2 + 0.4 * i, fx = o.x + Math.sin(ang) * dd, fz = o.z + Math.cos(ang) * dd, dx = fx - c.x, dz = fz - c.z, dl = Math.hypot(dx, dz);
+        let mv = false; if (dl > 40) { c.x = fx; c.z = fz; } else if (dl > 0.4) { const st = Math.min(dl, Math.min(8, 1.5 + dl * 1.6) * dt); c.x += dx / dl * st; c.z += dz / dl * st; mv = true; c.dir += wrapA(Math.atan2(dx, dz) - c.dir) * Math.min(1, dt * 6); }
+        c.y = compGround(c.x, c.z); natAnim(c, t, dt, mv, dl > 3); }); }
     o.wrap.visible = !o.dead; o.wrap.position.set(o.x, o.y, o.z); o.wrap.rotation.y = o.dir; o.pivot.rotation.x = o.pitch;
     o.tag.position.y = o.sleep ? 1.2 : 2.25;
     if (o.wrap.visible && Math.abs(o.x - P.x) < 220 && Math.abs(o.z - P.z) < 220) pose(t, dt, (Math.hypot(v[0], v[1]) > 0.3 || dist > 0.3) && !o.inBoat, o);
@@ -3141,7 +3240,8 @@ function onInbox(all) {
       if (m.char && AVS[m.char] && m.char !== P.key) setChar(m.char); invUI(); save(); toast('Quản trị viên đã cập nhật tài khoản của bạn'); }
     else if (m.t === 'hit') { const s = sharks[m.i]; if (!s || s.dead) continue; s.hp -= m.d || 5; s.hit = 0.25; s.cool = Math.max(s.cool, 1.4);
       if (s.hp <= 0) { s.dead = true; s.deadT = 40; sharkDied(s); toast(m.nick + ' đã góp sức hạ một con cá mập quanh bè của bạn'); } }
-    else if (m.t === 'pvp') { if (P.dead) continue; hurt(Math.min(40, m.d || 10), 'Bạn bị ' + m.nick + ' hạ gục'); toast(m.nick + ' tấn công bạn −' + (m.d || 10)); }
+    else if (m.t === 'pvp') { if (P.dead) continue; hurt(Math.min(40, m.d || 10), 'Bạn bị ' + m.nick + ' hạ gục'); toast(m.nick + ' tấn công bạn −' + (m.d || 10));
+      const I = islOf(P.x, P.z); if (I && m.from && tribOf(I) > tribOf(I, m.from) && !huntedBy(I, m.from)) { setHunt(I, m.from, 3 * 60e3); toast(I.tribeN + ' đứng ra bảo vệ bạn và truy đuổi ' + m.nick + '!'); } }
     else if (m.t === 'stole') toast(m.nick + ' đã lấy ' + itemsText(m.items) + ' từ rương của bạn!');
     else if (m.t === 'offer') { if (m.give && m.ask) { offerQ.push(m); showOffer(); } }
     else if (m.t === 'offerNo') { const o = OFFERS.get(m.id); if (o) { OFFERS.delete(m.id); give(o.give); toast(o.nick + ' đã từ chối trao đổi, đồ đã được trả lại'); save(); } }
@@ -3177,7 +3277,7 @@ async function chestAct(k, dir) { if (!chestOwner) return; const want = Math.max
     if (r.committed && got) { give({ [k]: got }); toast('Đã lấy ' + got + ' ' + ITEM_N[k].toLowerCase()); if (!chestOwner.own) netSend(chestOwner.uid, { t: 'stole', items: { [k]: got } }); } else toast('Rương không còn món này'); }
   save(); chestUI(); }
 $('fb-chest-b').innerHTML = ICON.chest + '<span id="fb-chest-t">Mở rương</span>';
-$('fb-trade-b').innerHTML = ICON.ach + '<span>Trao đổi với già làng</span>'; $('fb-trade-b').addEventListener('click', e => { e.currentTarget.blur(); openShop('Chợ làng · trao đổi với già làng'); });
+$('fb-trade-b').innerHTML = ICON.ach + '<span>Già làng · trao đổi, cống nạp</span>'; $('fb-trade-b').addEventListener('click', e => { e.currentTarget.blur(); const el = nearElder(); openShop('Chợ làng · ' + (el ? el.I.tribeN : 'già làng'), el ? el.I : null); });
 $('fb-chest-b').addEventListener('click', e => { e.currentTarget.blur(); const v = nearChest(); if (v) openChest(v); });
 // visitors: the owner can wake them or throw them overboard
 function kickedOff(nick, from) { const v = viewAt(P.x, P.z); if (!v || v.uid !== from || P.dead) return; if (P.sleep) wake(true);
@@ -3209,7 +3309,22 @@ function shopAct(k) { const n = Math.max(1, Math.floor(+$('sq-' + k).value || 1)
   if (shopMode === 'buy') { const c = SHOP[k] * n; if (INV.ach < c) { toast('Không đủ ACH (cần ' + c + ')'); return; } INV.ach -= c; INV[k] += n; toast('Đã mua ' + n + ' ' + ITEM_N[k].toLowerCase() + ' · −' + c + ' ACH'); }
   else { const m = Math.min(n, INV[k]); if (!m) return; const c = Math.max(1, Math.floor(SHOP[k] / 2)) * m; INV[k] -= m; INV.ach += c; toast('Đã bán ' + m + ' ' + ITEM_N[k].toLowerCase() + ' · +' + c + ' ACH'); }
   SFX.play('pick'); invUI(); shopUI(); save(); }
-function openShop(name) { shopName = name || 'Cửa hàng'; openPanel('shop', true); shopUI(); }
+let shopTribe = null;
+function openShop(name, I) { shopName = name || 'Cửa hàng'; shopTribe = I || null; openPanel('shop', true); shopUI(); tribeUI(); }
+function tribeUI() { const el = $('tribe'), I = shopTribe; el.classList.toggle('hidden', !I); if (!I) return;
+  const mine = tribOf(I), top = topTrib(I), hunted = huntedBy(I), esc = q => String(q || '?').replace(/[<&]/g, '');
+  const st = hunted ? '<span class="st bad">Đang săn lùng bạn</span>' : mine > 0 ? (top && top.uid !== ME_ID.uid ? '<span class="st ok">Đang bảo vệ bạn</span> (người cống nạp nhiều nhất: ' + esc(top.n) + ' · ' + top.a + ' ACH, được ưu tiên hơn)' : '<span class="st ok">Đang bảo vệ bạn · bạn được ưu tiên nhất</span>') : '<span class="st">Trung lập</span>';
+  el.innerHTML = `<h3>${I.tribeN}</h3><p>Thái độ: ${st}</p><p>Bạn đã cống nạp <b class="price">${mine} ACH</b>${top ? ' · nhiều nhất: ' + esc(top.n) + ' ' + top.a + ' ACH' : ''}. Cống nạp để được chiến binh bảo vệ khỏi thú dữ và người chơi khác (người cống nạp nhiều hơn được ưu tiên). Cống nạp cũng giúp làm hoà khi bộ lạc đang săn lùng bạn.</p>
+    <div class="row"><input type="number" min="20" step="10" value="50" id="trib-n" aria-label="Số ACH cống nạp"><button id="trib-go">Cống nạp</button></div>
+    <p style="margin-top:10px">Thuê chiến binh thổ dân: <b class="price">150 ACH</b>. Họ đi theo, bảo vệ bạn cả lúc ngủ và giúp săn thú. Công mỗi ngày: 1 ACH + 2 thịt mỗi người, thiếu 1 ngày họ sẽ bỏ đi. Đang có ${COMP.length}/${COMP_MAX}${COMP.length ? ': ' + COMP.map(c => c.name + (c.owed ? ' (nợ công)' : '')).join(', ') : ''}.</p>
+    <div class="row"><button id="hire-go" ${hunted || COMP.length >= COMP_MAX || INV.ach < 150 ? 'disabled' : ''}>Thuê chiến binh · 150 ACH</button>${COMP.length ? '<button id="fire-go">Cho 1 người về làng</button>' : ''}</div>`;
+  $('trib-go').addEventListener('click', () => tribute(I, Math.floor(+$('trib-n').value || 0)));
+  $('hire-go').addEventListener('click', () => { if (INV.ach < 150) { toast('Không đủ ACH (cần 150)'); return; } if (COMP.length >= COMP_MAX) return; INV.ach -= 150; const c = addComp(); toast('Chiến binh ' + c.name + ' sẽ đi theo bảo vệ bạn'); SFX.play('cheer'); invUI(); shopUI(); tribeUI(); save(); });
+  if ($('fire-go')) $('fire-go').addEventListener('click', () => { const c = COMP[COMP.length - 1]; if (c) { removeComp(c); toast(c.name + ' đã trở về làng'); tribeUI(); save(); } }); }
+function tribute(I, n) { if (n < 20) { toast('Cống nạp ít nhất 20 ACH'); return; } if (INV.ach < n) { toast('Không đủ ACH'); return; }
+  INV.ach -= n; const cur = tribeOf(I).trib[ME_ID.uid] || { a: 0 }; tribeOf(I).trib[ME_ID.uid] = { a: (cur.a || 0) + n, n: ME_ID.nick }; delete tribeOf(I).hunt[ME_ID.uid];
+  if (netOn) { NET.txn('world/tribes/' + I.tribe + '/trib/' + ME_ID.uid, q => ({ a: ((q && q.a) || 0) + n, n: ME_ID.nick })).catch(e => console.warn(e)); NET.remove('world/tribes/' + I.tribe + '/hunt/' + ME_ID.uid); }
+  toast('Đã cống nạp ' + n + ' ACH cho ' + I.tribeN + '. Chiến binh của họ sẽ bảo vệ bạn'); SFX.play('cheer'); invUI(); shopUI(); tribeUI(); save(); }
 // trades: my offered items are held in escrow until the other player accepts (then I deliver) or declines / it expires (then they come back)
 const OFFERS = new Map(), offerQ = []; let offerCur = null;
 function tradeUI() { const opt = k => `<option value="${k}">${ITEM_N[k]}</option>`;
@@ -3257,7 +3372,7 @@ function raftData() { return { cells: [...cells.keys()].map(k => k.split(',').ma
 function save() {
   if (!netOn || !ME_ID.uid) return; const tn = NET.now();
   NET.update('users/' + ME_ID.uid, { nick: ME_ID.nick, key: ME_ID.key, char: P.key, inv: { ...INV }, vit: { hp: r2(P.hp), food: r2(P.food), drink: r2(P.drink), energy: r2(P.energy), temp: r2(P.temp) },
-    bottle: P.bottle, torchFuel: Math.round(P.torchFuel), raft: raftData(), spawn: { x: r2(ME.ox), z: r2(ME.oz) }, stats: { deaths: P.deaths, kills: P.kills, best: Math.round(Math.max(P.best, P.live)) }, lastSeen: tn }).catch(e => console.warn('save', e));
+    bottle: P.bottle, torchFuel: Math.round(P.torchFuel), raft: raftData(), comp: COMP.map(c => ({ k: c.k, name: c.name, t: Math.round(c.t), owed: Math.round(c.owed || 0) })), spawn: { x: r2(ME.ox), z: r2(ME.oz) }, stats: { deaths: P.deaths, kills: P.kills, best: Math.round(Math.max(P.best, P.live)) }, lastSeen: tn }).catch(e => console.warn('save', e));
   if (savedRev !== raftRev) { savedRev = raftRev; NET.set('rafts/' + ME_ID.uid, Object.assign({ nick: ME_ID.nick, ox: r2(ME.ox), oz: r2(ME.oz) }, raftData())).catch(e => console.warn('raft', e)); }
 }
 function clearOwnRaft() {
@@ -3266,6 +3381,7 @@ function clearOwnRaft() {
 }
 function applyUser(u) {
   for (const k in INV) INV[k] = u.inv && u.inv[k] != null ? Math.max(0, Math.floor(u.inv[k])) : INV0[k];
+  while (COMP.length) removeComp(COMP[0]); if (Array.isArray(u.comp)) u.comp.slice(0, COMP_MAX).forEach(d => d && addComp(d));
   const v = u.vit || {}; P.hp = v.hp ?? 100; P.food = v.food ?? 100; P.drink = v.drink ?? 100; P.energy = v.energy ?? 100; P.temp = v.temp ?? 37;
   if (P.hp <= 0) P.hp = 30;
   P.bottle = u.bottle ?? 5; P.torchFuel = u.torchFuel || 0; P.torchLit = false;
@@ -3287,7 +3403,7 @@ function sendPresence(force) {
   if (!netOn || !ME_ID.uid) return;
   if (P.swing > 0 && !wasSwing) swingN++; wasSwing = P.swing > 0;
   const d = { n: ME_ID.nick, c: P.key, x: r2(P.x), z: r2(P.z), y: r2(P.y), v: [r2(NV.vx), r2(NV.vz)], d: r2(wrapA(P.dir)), p: r2(P.pitch),
-    f: (P.swim ? 1 : 0) | (P.sleep ? 2 : 0) | (P.inBoat ? 4 : 0) | (P.torchLit && !P.swim ? 8 : 0) | (P.dead ? 16 : 0) | (P.rowing ? 32 : 0) | (P.run ? 64 : 0), sw: swingN, sk: P.swingKind === 'axe' ? 1 : 0, wp: P.weapon || 0, pj: pjLast || 0, am: P.aim ? Math.round(P.aim.k * 10) / 10 : -1, ac: P.act ? actN + ':' + P.act.k : 0, hp: Math.ceil(P.hp),
+    f: (P.swim ? 1 : 0) | (P.sleep ? 2 : 0) | (P.inBoat ? 4 : 0) | (P.torchLit && !P.swim ? 8 : 0) | (P.dead ? 16 : 0) | (P.rowing ? 32 : 0) | (P.run ? 64 : 0), cp: COMP.length, sw: swingN, sk: P.swingKind === 'axe' ? 1 : 0, wp: P.weapon || 0, pj: pjLast || 0, am: P.aim ? Math.round(P.aim.k * 10) / 10 : -1, ac: P.act ? actN + ':' + P.act.k : 0, hp: Math.ceil(P.hp),
     b: [r2(B.x), r2(B.z), r2(wrapA(B.head))], sh: sharks.map(s => [r2(s.x), r2(s.z), r2(s.y), r2(wrapA(s.head)), s.hp, s.dead ? 1 : 0, r2(s.sc), r2(s.lunge)]) };
   const sig = JSON.stringify(d); const tn = NET.now();
   if (sig === presLast && !force && tn - presBeat < 3000) return;
@@ -3381,7 +3497,7 @@ $('sp-go').addEventListener('click', async () => {
   P.live = 0; camYaw = 0; camEl = 0.5; camDist = 11;
   NET.onDisc('presence/' + ME_ID.uid); NET.onDisc('users/' + ME_ID.uid + '/lastSeen', 'TS');
   unsubs.push(NET.on('config', c => { const was = CFG.day && CFG.day.len; CFG = { weather: (c && c.weather) || null, day: (c && c.day) || null }; if (playing && CFG.day && was && was !== CFG.day.len) toast('Một ngày giờ dài ' + Math.round(CFG.day.len / 60) + ' phút'); }),
-    NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
+    NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/tribes', onTribes), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
     NET.on('nicks/' + ME_ID.key, n => { if (playing && (!n || n.uid !== ME_ID.uid)) kick('Tài khoản của bạn đã bị quản trị viên xoá hoặc đổi tên'); }),
     NET.on('users/' + ME_ID.uid + '/banned', b => { if (b) kick('Tài khoản của bạn đã bị khoá'); }),
     NET.on('users/' + ME_ID.uid + '/adminRev', rev => { if (rev && ME_ID.rev !== undefined && rev !== ME_ID.rev) NET.get('users/' + ME_ID.uid).then(u2 => { if (u2) { ME_ID.nick = u2.nick; $('me-nick').textContent = u2.nick; applyUser(u2); toast('Quản trị viên đã cập nhật tài khoản của bạn'); } }); ME_ID.rev = rev || 0; }));
@@ -3411,7 +3527,7 @@ $('z-view').addEventListener('click', e => { e.currentTarget.blur(); setView(!FP
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); if (FP) return; camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { VILLAGES, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
+window.__os = { VILLAGES, NAT, COMP, TRIBES, tribute, addComp, natHit, huntedBy, setMapFull, openShop, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
