@@ -172,6 +172,10 @@ button[disabled]{opacity:.4;cursor:default}
 #online{font-size:12px;color:var(--mute)}
 #reticle{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4;transition:transform .05s}#reticle i{position:absolute;inset:0;border:2px solid rgba(234,248,255,.9);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}#reticle b{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#eaf8ff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#reticle::before,#reticle::after{content:'';position:absolute;background:#eaf8ff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}#reticle::before{left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px;clip-path:polygon(0 0,100% 0,100% 18%,0 18%,0 82%,100% 82%,100% 100%,0 100%)}#reticle::after{top:50%;left:-8px;right:-8px;height:2px;margin-top:-1px;clip-path:polygon(0 0,18% 0,18% 100%,0 100%,0 0,82% 0,100% 0,100% 100%,82% 100%)}#reticle.on i{border-color:#ff5a4a}#reticle.on b{background:#ff5a4a}
 body.aiming canvas{cursor:none!important}
+#handp{left:50%;bottom:112px;transform:translateX(-50%);padding:12px;width:min(380px,calc(100vw - 16px));display:grid;gap:6px;z-index:4;max-height:calc(100vh - 140px);overflow:auto}#handp>small{color:var(--mute);font-size:12px;margin-top:-4px}#handp .x{position:absolute;right:10px;top:8px;min-height:32px;width:32px;padding:0}
+#hlist{display:grid;gap:6px}.ht{border:2px solid var(--line);border-radius:12px;background:rgba(160,225,255,.06)}.ht.on{border-color:var(--acc);background:rgba(54,198,228,.2)}.ht.no .hpick{opacity:.6}.hpick{all:unset;cursor:pointer;display:grid;grid-template-columns:22px 38px 1fr auto;align-items:center;gap:8px;padding:8px 10px;width:calc(100% - 20px)}.hpick svg{width:36px;height:36px}.hpick b{display:block;font-size:14px}.hpick small{color:var(--mute);font-size:12px}.hpick i{font-style:normal;font-size:11px;font-weight:800;color:var(--acc)}.hpick kbd{font:800 12px 'Be Vietnam Pro';border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--mute)}.hget{display:flex;gap:6px;padding:0 10px 10px 40px;flex-wrap:wrap}.hget button{font-size:12px;padding:6px 10px}
+@media(max-height:520px){#handp{width:min(600px,calc(100vw - 16px));bottom:78px;top:auto;padding:10px;max-height:calc(100vh - 90px)}#hlist{grid-template-columns:1fr 1fr}.hpick{grid-template-columns:32px 1fr;padding:6px 8px;width:calc(100% - 16px)}.hpick kbd,.hpick i{display:none}.hpick svg{width:30px;height:30px}.hget{padding:0 8px 8px}.hget button{padding:5px 8px;font-size:11px}#handp>small{display:none}}
+#sl-hand .hi{display:grid;place-items:center}#sl-hand .hi svg{width:32px;height:32px}#sl-hand .car{position:absolute;top:1px;right:4px;font-size:9px;font-style:normal;color:var(--acc)}
 #fishp{left:50%;bottom:150px;transform:translateX(-50%);padding:10px 14px;width:min(300px,calc(100vw - 24px));display:grid;gap:6px;font-size:12px;z-index:2}#fishp .pbar{height:10px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}#fishp .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9AF3F6,#1478C4)}#fishp .tb i{background:linear-gradient(90deg,#7ad8ff,#5fe08a 40%,#ffd24a 70%,#ff5a4a)}#fishp .tb i.bad{animation:fbad .3s infinite alternate}@keyframes fbad{to{opacity:.45}}#fishp .btns{display:flex;gap:6px}#fishp #fish-btn{flex:1;padding:10px;font-weight:800}#fishp #fish-btn.hot{background:linear-gradient(90deg,#ffb347,#ff5a4a);color:#fff;animation:fbad .25s infinite alternate}#fishp small{color:var(--mute)}
 #flist .fl{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}#flist .fl svg{width:40px;height:40px}#flist .fl.no{opacity:.45}#flist .fl small{display:block;color:var(--mute)}
 #charge{left:50%;bottom:120px;transform:translateX(-50%);padding:8px 14px;width:220px;display:grid;gap:6px;font-size:12px;font-weight:700;pointer-events:none}#charge .pbar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}#charge .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9AF3F6,#ffb347,#ff5a4a)}
@@ -257,6 +261,7 @@ body.aiming canvas{cursor:none!important}
   <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
 </div>
 <div id="reticle" class="hidden"><i></i><b></b></div>
+<div class="card hidden" id="handp" role="dialog" aria-label="Chọn đồ cầm tay"><button class="x" aria-label="Đóng">✕</button><b>Chọn đồ cầm tay</b><small>Phím 1–4 để đổi nhanh</small><div id="hlist"></div></div>
 <div class="card hidden" id="fishp" role="status"><b id="fish-s">Đang câu</b><div id="fish-bars" class="hidden"><small>Độ căng dây</small><div class="pbar tb"><i id="fish-t"></i><u></u></div><small>Kéo cá vào</small><div class="pbar"><i id="fish-p"></i></div></div><div class="btns"><button id="fish-btn">Giật cần (F)</button><button id="fish-x" title="Thu dây">✕</button></div></div>
 <div class="card panel hidden" id="flog" role="dialog" aria-label="Sổ câu cá">
   <button class="x" data-close="flog" aria-label="Đóng">✕</button>
@@ -2621,9 +2626,10 @@ function shoot(power = 0.6) {
   return true;
 }
 const hasW = w => w === 'rod' ? !!rodOf() : INV[w] > 0;
-function setWeapon(w) { P.weapon = P.weapon === w ? null : w; if (P.weapon && !hasW(P.weapon)) { P.weapon = null; toast(w === 'rod' ? 'Chưa có cần câu. Chế cần tre (5 gỗ + 2 dây câu) hoặc mua ở cửa hàng' : 'Chưa có ' + ITEM_N[w].toLowerCase() + ', hãy chế tạo trong bảng Chế tạo'); }
+function setWeapon(w, pick) { const prev = P.weapon; P.weapon = pick ? w : P.weapon === w ? null : w; if (P.weapon && !hasW(P.weapon)) { P.weapon = prev; handOpen(true); toast((w === 'rod' ? 'Chưa có cần câu' : 'Chưa có ' + ITEM_N[w].toLowerCase()) + ': chế tạo hoặc mua ngay trong bảng chọn đồ'); invUI(); return; }
+  if (P.weapon === prev && pick) { invUI(); return; }
   if (P.weapon !== 'rod' && FISH.st !== 'idle') stopFishing();
-  if (P.weapon === 'rod') toast(rodOf().n + ': đứng trên bè, bãi biển, bờ hồ hoặc thuyền. Giữ chuột để lấy lực rồi thả để quăng. Phím G: đào giun, K: sổ câu cá'); else if (P.weapon) toast((P.weapon === 'spear' ? 'Cầm lao' : 'Cầm cung') + ': giữ chuột để ngắm và lấy lực, thả ra để ' + (P.weapon === 'spear' ? 'phóng' : 'bắn') + '. Nhấp nhanh vào chỗ trống vẫn đi bộ như thường'); invUI(); }
+  if (P.weapon === 'rod') toast(rodOf().n + ': đứng trên bè, bãi biển, bờ hồ hoặc thuyền. Giữ chuột để lấy lực rồi thả để quăng. Phím G: đào giun, K: sổ câu cá'); else if (P.weapon) toast((P.weapon === 'spear' ? 'Cầm lao' : 'Cầm cung') + ': giữ chuột để ngắm và lấy lực, thả ra để ' + (P.weapon === 'spear' ? 'phóng' : 'bắn') + '. Nhấp nhanh vào chỗ trống vẫn đi bộ như thường'); else toast('Cầm dao. Nút Tấn công hiện ngay trên cá mập, heo rừng hoặc người chơi ở gần'); invUI(); }
 // diving with the knife near a reef school catches a fish
 function stabFish() { if (!(P.swim && P.depth > 0)) return false; for (const sc of RSC) if (Math.hypot(sc.x - P.x, sc.z - P.z) < 4) { if (Math.random() < 0.5) { INV.fish++; invUI(); SFX.play('pick'); toast('Bắt được 1 con cá bằng dao!'); } else toast('Cá né mất, thử lại'); return true; } return false; }
 
@@ -2709,7 +2715,7 @@ function makeFishModel(i) {
 const fishProto = FS.map((_, i) => null), fishModel = i => { const p = fishProto[i] || (fishProto[i] = makeFishModel(i)); const c = p.clone(); c.userData = { ...p.userData }; return c; };
 // ---- state ----
 const FISH = { st: 'idle', t: 0, hold: false };
-const FLOG = {}; // fN -> {n, max}
+const FLOG = {}; let g31 = 0; // fN -> {n, max}
 let fishTimeZone = 0, fishZoneLast = '', digCD = 0;
 const rodOf = () => { for (let k = 4; k >= 0; k--) if (INV[RODS[k].k] > 0) return RODS[k]; return null; };
 function waterAt(x, z) { for (const p of PONDS) if (Math.hypot(x - p.x, z - p.z) < p.r - 0.3) return { pond: p, y: p.y };
@@ -3061,9 +3067,9 @@ $('warn-ok').addEventListener('click', () => $('warn').classList.add('hidden'));
 
 // ---------- inventory, crafting, building ----------
 const INV = { ach: 200, wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30, spear: 0, bow: 0, arrow: 0, fish: 0 }; for (const k of TKEYS) INV[k] = 0;
-for (const k of ['rod1', 'rod2', 'rod3', 'rod4', 'rod5', 'rodx1', 'rodx2', 'rodx3', 'rodx4', 'ru1', 'ru2', 'ru3', 'ru4', 'line', 'worm', 'glow', 'f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11']) INV[k] = 0; INV.worm = 4; INV.line = 2;
+for (const k of ['rod1', 'rod2', 'rod3', 'rod4', 'rod5', 'rodx1', 'rodx2', 'rodx3', 'rodx4', 'ru1', 'ru2', 'ru3', 'ru4', 'line', 'worm', 'glow', 'f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'f9', 'f10', 'f11']) INV[k] = 0; INV.worm = 4; INV.line = 2; INV.rod1 = 1;
 const SLOTS = [
-  { id: 'knife', tip: 'Dao: luôn cầm sẵn. Nút Tấn công hiện trên cá mập, heo rừng ở gần', held: true },
+  { id: 'hand', tip: 'Đồ đang cầm: bấm để chọn dao, lao, cung hoặc cần câu (phím 1–4)', held: true },
   { id: 'axe', tip: 'Rìu: nút Chặt cây hiện khi bạn đứng cạnh cây trên đảo' },
   { id: 'boat', tip: 'Thuyền: bấm để đi tới thuyền' },
   { id: 'bottle', tip: 'Chai nước: bấm để uống (+20 nước)', n: () => P.bottle + '/10' },
@@ -3071,13 +3077,10 @@ const SLOTS = [
   { id: 'meat', tip: 'Thịt sống: cần nướng chín trong bảng Chế tạo', n: () => INV.meat },
   { id: 'cooked', tip: 'Thịt chín: bấm để ăn (+30 no)', n: () => INV.cooked },
   { id: 'fish', tip: 'Cá sống: nướng trong bảng Chế tạo (3 cá + 1 đuốc → 3 thịt chín)', n: () => INV.fish },
-  { id: 'spear', tip: 'Lao: bấm để cầm, rồi nhấp vào mục tiêu để phóng (cá mập, heo, cá, người chơi)', n: () => INV.spear },
-  { id: 'bow', tip: 'Cung: bấm để cầm, rồi nhấp vào mục tiêu để bắn. Số bên dưới là mũi tên còn lại', n: () => INV.bow ? INV.arrow : 0 },
-  { id: 'rod', tip: 'Cần câu: bấm để cầm, giữ chuột lấy lực rồi thả để quăng. Phao chìm thì giật cần (F). Số bên dưới là mồi còn lại', n: () => rodOf() ? INV.worm + INV.glow : 0 },
   { id: 'wood', tip: 'Gỗ: bấm để mở bảng Chế tạo', n: () => INV.wood },
   { id: 'hammer', tip: 'Xây dựng: tấm bè, tường, cửa, cửa sổ, mái, cầu thang' }
 ];
-$('slots').innerHTML = SLOTS.map(s => `<button class="slot${s.held ? ' held' : ''}" id="sl-${s.id}" title="${s.tip}" aria-label="${s.tip}">${ICON[s.id]}${s.n ? '<em></em>' : ''}${s.id === 'torch' ? '<span class="fuel hidden"><i></i></span>' : ''}</button>`).join('');
+ICON.hand = ICON.knife; $('slots').innerHTML = SLOTS.map(s => `<button class="slot${s.held ? ' held' : ''}" id="sl-${s.id}" title="${s.tip}" aria-label="${s.tip}"${s.id === 'hand' ? ' aria-haspopup="true" aria-expanded="false"' : ''}>${s.id === 'hand' ? '<span class="hi"></span><i class="car">▲</i><em></em>' : ICON[s.id]}${s.n ? '<em></em>' : ''}${s.id === 'torch' ? '<span class="fuel hidden"><i></i></span>' : ''}</button>`).join('');
 const RECIPES = [
   { id: 'raft', n: 'Tấm bè', d: '10 gỗ · nối thêm vào bè', cost: { wood: 10 }, out: 'raft' },
   { id: 'torch', n: 'Đuốc', d: '1 gỗ · sáng 3 phút', cost: { wood: 1 }, out: 'torch' },
@@ -3111,7 +3114,7 @@ function invUI() {
   $('sl-torch').classList.toggle('held', P.torchLit); $('sl-torch').disabled = INV.torch <= 0 && P.torchFuel <= 0;
   const fu = $('sl-torch').querySelector('.fuel'); fu.classList.toggle('hidden', P.torchFuel <= 0); fu.firstChild.style.width = (P.torchFuel / 180 * 100) + '%';
   $('sl-cooked').disabled = INV.cooked <= 0; $('sl-bottle').disabled = P.bottle <= 0; if (P.weapon && !hasW(P.weapon)) P.weapon = null;
-  $('sl-knife').classList.toggle('held', !P.weapon); $('sl-spear').classList.toggle('held', P.weapon === 'spear'); $('sl-bow').classList.toggle('held', P.weapon === 'bow'); $('sl-rod').classList.toggle('held', P.weapon === 'rod'); $('sl-rod').disabled = !rodOf(); $('sl-spear').disabled = !INV.spear; $('sl-bow').disabled = !INV.bow;
+  handUI();
   $('cr-w').textContent = INV.wood; $('cr-m').textContent = INV.meat; $('cr-t').textContent = INV.torch;
   document.querySelectorAll('#rlist [data-r]').forEach(b => { b.disabled = !canPay(RECIPES.find(r => r.id === b.dataset.r), +b.dataset.n); });
   for (const [k] of BUILD) { $('bc-' + k).textContent = k === 'wreck' ? 'hoàn lại đồ' : 'còn ' + INV[k]; const b = document.querySelector(`#bgrid [data-b="${k}"]`); b.disabled = k !== 'wreck' && INV[k] <= 0; b.setAttribute('aria-pressed', buildType === k); }
@@ -3135,10 +3138,28 @@ document.querySelectorAll('#rlist [data-r]').forEach(b => b.addEventListener('cl
 $('sl-wood').addEventListener('click', () => openPanel('craft', true));
 $('sl-meat').addEventListener('click', () => { toast('Thịt sống cần nướng: 3 thịt + 1 đuốc trong bảng Chế tạo'); openPanel('craft', true); });
 $('sl-axe').addEventListener('click', () => toast('Đứng cạnh một cái cây trên đảo, nút Chặt cây sẽ hiện ngay trên cây'));
-$('sl-knife').addEventListener('click', e => { e.currentTarget.blur(); P.weapon = null; invUI(); toast('Cầm dao. Nút Tấn công hiện ngay trên cá mập, heo rừng hoặc người chơi ở gần'); });
-$('sl-spear').addEventListener('click', e => { e.currentTarget.blur(); setWeapon('spear'); });
-$('sl-bow').addEventListener('click', e => { e.currentTarget.blur(); setWeapon('bow'); });
-$('sl-rod').addEventListener('click', e => { e.currentTarget.blur(); setWeapon('rod'); });
+// ---- "in hand" picker: one slot shows what you hold; tapping it opens big tiles for every tool, with craft / buy right there ----
+const TOOLS = [
+  { w: null, k: 'knife', n: 'Dao', d: 'Luôn có. Đánh gần, bắt cá khi lặn', has: () => true, info: () => 'Luôn mang theo' },
+  { w: 'spear', k: 'spear', n: 'Cây lao', d: 'Giữ chuột lấy lực, thả để phóng xa tới 24 m', has: () => INV.spear > 0, info: () => INV.spear + ' cây', craft: 'spear', buy: ['spear', 12] },
+  { w: 'bow', k: 'bow', n: 'Cung', d: 'Giữ chuột kéo dây, thả để bắn xa tới 36 m', has: () => INV.bow > 0, info: () => INV.arrow + ' mũi tên', craft: 'bow', buy: ['bow', 25] },
+  { w: 'rod', k: 'rod', n: 'Cần câu', d: 'Giữ chuột lấy lực, thả để quăng. Phao chìm thì giật cần (F)', has: () => !!rodOf(), info: () => (rodOf() ? rodOf().n + ' · ' : '') + 'mồi: ' + INV.worm + ' giun, ' + INV.glow + ' sáng', craft: 'rod1', buy: ['rod1', 30] }];
+const handTool = () => TOOLS.find(t => t.w === (P.weapon || null)) || TOOLS[0];
+function handUI() { const t = handTool(), b = $('sl-hand'); b.querySelector('.hi').innerHTML = ICON[t.k]; b.querySelector('em').textContent = t.w === 'bow' ? INV.arrow : t.w === 'spear' ? INV.spear : t.w === 'rod' ? INV.worm + INV.glow : '';
+  b.title = 'Đang cầm: ' + t.n + '. Bấm để đổi đồ (phím 1–4)'; if (!$('handp').classList.contains('hidden')) handList(); }
+let handHTML = '';
+function handList() { const cur = handTool();
+  const html = TOOLS.map((t, i) => { const has = t.has(), r = t.craft && RECIPES.find(q => q.id === t.craft), cost = r ? Object.entries(r.cost).map(([k, v]) => v + ' ' + ITEM_N[k].toLowerCase()).join(' + ') : '';
+    return `<div class="ht${t === cur ? ' on' : ''}${has ? '' : ' no'}"><button class="hpick" data-hw="${i}" ${has ? '' : 'aria-disabled="true"'}><kbd>${i + 1}</kbd>${ICON[t.k]}<span><b>${t.n}</b><small>${has ? t.info() : 'Chưa có'}</small></span>${t === cur ? '<i>Đang cầm</i>' : ''}</button>`
+      + (has ? '' : `<div class="hget">${r ? `<button data-hc="${i}" ${canPay(r, 1) ? '' : 'disabled'}>Chế tạo · ${cost}</button>` : ''}<button data-hb="${i}" ${INV.ach >= t.buy[1] ? '' : 'disabled'}>Mua · ${t.buy[1]} ACH</button></div>`) + '</div>'; }).join('');
+  if (html === handHTML) return; handHTML = html; $('hlist').innerHTML = html; // re-render only when something changed, so a press is never cut by a redraw
+  $('hlist').querySelectorAll('[data-hw]').forEach(b => b.addEventListener('click', () => { const t = TOOLS[+b.dataset.hw]; if (!t.has()) { toast('Chưa có ' + t.n.toLowerCase() + '. Bấm Chế tạo hoặc Mua ngay bên dưới'); return; } pickTool(+b.dataset.hw); handOpen(false); }));
+  $('hlist').querySelectorAll('[data-hc]').forEach(b => b.addEventListener('click', () => { const t = TOOLS[+b.dataset.hc], r = RECIPES.find(q => q.id === t.craft); if (!canPay(r, 1)) return; for (const [k, v] of Object.entries(r.cost)) INV[k] -= v; INV[r.out] += r.k || 1; SFX.play('knock'); toast('Đã chế tạo ' + r.n.toLowerCase()); pickTool(+b.dataset.hc); handOpen(false); save(); }));
+  $('hlist').querySelectorAll('[data-hb]').forEach(b => b.addEventListener('click', () => { const t = TOOLS[+b.dataset.hb], [k, c] = t.buy; if (INV.ach < c) return; INV.ach -= c; INV[k]++; SFX.play('pick'); toast('Đã mua ' + ITEM_N[k].toLowerCase() + ' · −' + c + ' ACH'); pickTool(+b.dataset.hb); handOpen(false); save(); })); }
+function pickTool(i) { const t = TOOLS[i]; if (!t) return; if (!t.w) { if (FISH.st !== 'idle') stopFishing(); P.weapon = null; toast('Cầm dao. Nút Tấn công hiện ngay trên cá mập, heo rừng hoặc người chơi ở gần'); invUI(); } else setWeapon(t.w, true); }
+function handOpen(on) { $('handp').classList.toggle('hidden', !on); $('sl-hand').setAttribute('aria-expanded', on); if (on) handList(); }
+$('sl-hand').addEventListener('click', e => { e.currentTarget.blur(); handOpen($('handp').classList.contains('hidden')); });
+$('handp').querySelector('.x').addEventListener('click', () => handOpen(false));
 $('sl-fish').addEventListener('click', () => { toast('Cá sống cần nướng: 3 cá + 1 đuốc trong bảng Chế tạo'); openPanel('craft', true); });
 $('sl-boat').addEventListener('click', e => { e.currentTarget.blur(); if (P.inBoat) { toast('Bạn đang ở trên thuyền'); return; } goBoat(); });
 $('sl-bottle').addEventListener('click', e => { e.currentTarget.blur(); if (P.bottle <= 0) { toast('Chai đã cạn'); return; } P.bottle--; P.drink = Math.min(100, P.drink + 20); doAct('drink', 1.4); SFX.play('drink'); if (P.temp > 37) P.temp = Math.max(37, P.temp - 0.4); toast('Uống nước +20 · chai còn ' + P.bottle + '/10'); invUI(); });
@@ -3178,10 +3199,11 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyJ') jumpOff();
   else if (e.code === 'KeyV') setView(!FP);
   else if (e.code === 'KeyG') { if (P.weapon === 'rod') digWorms(); else { doAct('wave', 1.8); SFX.play('wave'); } }
+  else if (/^Digit[1-4]$/.test(e.code)) pickTool(+e.code.slice(5) - 1);
   else if (e.code === 'KeyK') openPanel('flog', $('flog').classList.contains('hidden'));
   else if (e.code === 'KeyI') openPanel('bag', $('bag').classList.contains('hidden'));
   else if (e.code === 'KeyH') { if ($('shop').classList.contains('hidden')) openShop(); else openPanel('shop', false); }
-  else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); openPanel('shop', false); openPanel('flog', false); }
+  else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); openPanel('shop', false); openPanel('flog', false); handOpen(false); }
 });
 
 // ---------- input: click to move / row / place; drag to orbit; wheel to zoom ----------
@@ -4031,7 +4053,7 @@ function raftData() { return { cells: [...cells.keys()].map(k => k.split(',').ma
 function save() {
   if (!netOn || !ME_ID.uid) return; const tn = NET.now();
   NET.update('users/' + ME_ID.uid, { nick: ME_ID.nick, key: ME_ID.key, char: P.key, inv: { ...INV }, vit: { hp: r2(P.hp), food: r2(P.food), drink: r2(P.drink), energy: r2(P.energy), temp: r2(P.temp) },
-    bottle: P.bottle, torchFuel: Math.round(P.torchFuel), raft: raftData(), land: landData(), deed: deed || null, flog: FLOG, comp: COMP.map(c => ({ k: c.k, name: c.name, t: Math.round(c.t), owed: Math.round(c.owed || 0) })), spawn: { x: r2(ME.ox), z: r2(ME.oz) }, stats: { deaths: P.deaths, kills: P.kills, best: Math.round(Math.max(P.best, P.live)) }, lastSeen: tn }).catch(e => console.warn('save', e));
+    bottle: P.bottle, torchFuel: Math.round(P.torchFuel), raft: raftData(), land: landData(), deed: deed || null, flog: FLOG, g31: g31 || null, comp: COMP.map(c => ({ k: c.k, name: c.name, t: Math.round(c.t), owed: Math.round(c.owed || 0) })), spawn: { x: r2(ME.ox), z: r2(ME.oz) }, stats: { deaths: P.deaths, kills: P.kills, best: Math.round(Math.max(P.best, P.live)) }, lastSeen: tn }).catch(e => console.warn('save', e));
   if (savedLand !== landRev) { savedLand = landRev; const d = landData(); if (d) NET.set('world/lands/' + ME_ID.uid, d).catch(e => console.warn('land', e)); else NET.remove('world/lands/' + ME_ID.uid); }
   if (savedRev !== raftRev) { savedRev = raftRev; NET.set('rafts/' + ME_ID.uid, Object.assign({ nick: ME_ID.nick, ox: r2(ME.ox), oz: r2(ME.oz) }, raftData())).catch(e => console.warn('raft', e)); }
 }
@@ -4042,6 +4064,7 @@ function clearOwnRaft() {
 function applyUser(u) {
   for (const k in INV) INV[k] = u.inv && u.inv[k] != null ? Math.max(0, Math.floor(u.inv[k])) : INV0[k];
   if (LAND) { dropLandView(LAND); LAND = null; } deed = u.deed && ISL[u.deed.ii] ? u.deed : null; if (u.land && typeof u.land.ox === 'number' && ISL[u.land.ii]) { makeLandView(u.land, true); LAND.t = u.land.t || 0; LAND.owed = u.land.owed || 0; }
+  if (!u.g31) { if (!INV.rod1 && !rodOf() && !INV.rodx1) INV.rod1 = 1; g31 = 1; } else g31 = 1; // one bamboo rod for every player, once
   for (const k in FLOG) delete FLOG[k]; if (u.flog && typeof u.flog === 'object') for (const [k, v] of Object.entries(u.flog)) if (k in FV && v) FLOG[k] = { n: +v.n || 0, max: +v.max || 0 };
   while (COMP.length) removeComp(COMP[0]); if (Array.isArray(u.comp)) u.comp.slice(0, COMP_MAX).forEach(d => d && addComp(d));
   const v = u.vit || {}; P.hp = v.hp ?? 100; P.food = v.food ?? 100; P.drink = v.drink ?? 100; P.energy = v.energy ?? 100; P.temp = v.temp ?? 37;
