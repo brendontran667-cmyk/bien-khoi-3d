@@ -1562,19 +1562,47 @@ function makeBoar(v = 0) { const coat = BOAR_COATS[v % BOAR_COATS.length], g = n
 const boars = [];
 function boarSpot(I) { for (let n = 0; n < 40; n++) { const th = Math.random() * TAU, d = reOf(I, th) * (0.25 + Math.random() * 0.5), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d; if (islH1(I, x, z) > 1.2) return [x, z]; } return [I.x, I.z]; }
 const wT = () => (NET.now() / 1000) % 1e6;
-function boarPath(b, T) { const I = b.I, th = b.p0 + 0.022 * T + 0.5 * Math.sin(0.031 * T + b.p1), r = reOf(I, th) * (0.3 + 0.21 * (1 + Math.sin(0.043 * T + b.p2))); return [I.x + Math.cos(th) * r, I.z + Math.sin(th) * r]; }
-function spawnBoar(b) { const [x, z] = boarPath(b, wT()); Object.assign(b, { x, z, ox: 0, oz: 0, hp: 30, max: 30, dead: false, deadT: 0, hit: 0, flee: 0, head: 0, ph: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
+function boarPath(b, T) { const I = b.I, th = b.p0 + (b.rabbit ? 0.04 : 0.022) * T + 0.5 * Math.sin(0.031 * T + b.p1), r = reOf(I, th) * (0.3 + 0.21 * (1 + Math.sin(0.043 * T + b.p2))); return [I.x + Math.cos(th) * r, I.z + Math.sin(th) * r]; }
+function spawnBoar(b) { const [x, z] = boarPath(b, wT()); Object.assign(b, { x, z, ox: 0, oz: 0, hp: b.rabbit ? 10 : 30, max: b.rabbit ? 10 : 30, dead: false, deadT: 0, hit: 0, flee: 0, head: 0, ph: 0 }); b.g.visible = true; b.g.rotation.set(0, 0, 0); }
 ISL.forEach((I, n) => { for (let k = 0; k < 2; k++) { const i = boars.length, b = { g: makeBoar((i * 5 + n) % BOAR_COATS.length), I, i, kind: 'boar', p0: i * 2.39 + k * PI, p1: i * 1.7, p2: i * 0.9 }; scene.add(b.g); spawnBoar(b); boars.push(b); } });
+// ---------- wild rabbits: faceted low-poly hares with natural coats (share the boar list, so hunting, sync and the map just work) ----------
+const RAB_COATS = [['#7c766f','#6f6963','#cfc6ba'], ['#34302e','#2a2624','#55504c'], ['#eceeee','#e6e8e8','#ffffff'], ['#c9a27a','#b8916a','#ecd6bc'], ['#7a5034','#7a5034','#f2efe9'], ['#f0f0ee','#5f5f62','#f0f0ee'], ['#d98a2c','#cf8226','#f6f2ea'], ['#8a5a36','#7d5030','#b98a62'], ['#b7bcc2','#a9aeb4','#e6e8ea'], ['#77735e','#6c6855','#c9c3a8']];
+const fsoft = c => new T.MeshLambertMaterial({ color: c, flatShading: true }), rabEarIn = fsoft('#e9a8a0'), rabNose = fsoft('#d9837c');
+function makeRabbit(v = 0) { const c = RAB_COATS[v % RAB_COATS.length], g = new T.Group(), bodyM = fsoft(c[0]), headM = fsoft(c[1]), lightM = fsoft(c[2]);
+  const blob = (r, m, x, y, z, sx, sy, sz, d = 1) => { const o = new T.Mesh(new T.IcosahedronGeometry(r, d), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); g.add(o); return o; };
+  blob(0.2, bodyM, 0, 0.2, -0.04, 0.82, 0.78, 1.12); // back
+  for (const s of [-1, 1]) blob(0.14, bodyM, s * 0.1, 0.13, -0.1, 0.7, 0.95, 1.2); // haunches sit on the ground
+  blob(0.12, lightM, 0, 0.19, 0.11, 0.95, 1.05, 0.9); // chest
+  const head = new T.Group(); head.position.set(0, 0.33, 0.18); g.add(head);
+  const hb = (r, m, x, y, z, sx, sy, sz, d = 1) => { const o = new T.Mesh(new T.IcosahedronGeometry(r, d), m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); head.add(o); return o; };
+  hb(0.115, headM, 0, 0.02, 0, 0.85, 0.9, 1.15); hb(0.065, lightM, 0, -0.02, 0.1, 1.05, 0.8, 0.9);
+  head.add(box(0.025, 0.018, 0.02, rabNose, 0, 0.005, 0.155));
+  for (const s of [-1, 1]) { head.add(box(0.03, 0.04, 0.03, eyeM, s * 0.078, 0.04, 0.055));
+    const ear = new T.Group(); ear.position.set(s * 0.04, 0.09, -0.02); ear.rotation.set(-0.3, s * 0.55, -s * 0.38, 'YXZ'); head.add(ear);
+    const out = new T.Mesh(new T.CylinderGeometry(0.03, 0.058, 0.3, 5), headM); out.scale.z = 0.4; out.position.y = 0.14; ear.add(out);
+    const inn = new T.Mesh(new T.CylinderGeometry(0.018, 0.034, 0.22, 4), rabEarIn); inn.scale.z = 0.25; inn.position.set(0, 0.15, 0.016); ear.add(inn); }
+  blob(0.055, fsoft('#f6f4f0'), 0, 0.2, -0.28, 1, 1, 1, 0); // tail
+  const legs = [];
+  for (const s of [-1, 1]) { const f = new T.Group(); f.position.set(s * 0.06, 0.13, 0.15); g.add(f); const leg = new T.Mesh(new T.CylinderGeometry(0.028, 0.024, 0.13, 5), lightM); leg.position.y = -0.065; f.add(leg); f.add(box(0.045, 0.025, 0.065, lightM, 0, -0.12, 0.015)); legs.push(f); }
+  for (const s of [-1, 1]) { const h = new T.Group(); h.position.set(s * 0.12, 0.06, -0.08); g.add(h); h.add(box(0.06, 0.035, 0.2, lightM, 0, -0.042, 0.05)); legs.push(h); }
+  g.scale.setScalar(1.05 + (v % 3) * 0.1); g.userData.legs = legs; g.userData.head = head; return g; }
+ISL.forEach((I, n) => { for (let k = 0; k < 3; k++) { const i = boars.length, b = { g: makeRabbit((i * 3 + n) % RAB_COATS.length), I, i, kind: 'boar', rabbit: true, p0: i * 1.93 + k * 2.1, p1: i * 1.3, p2: i * 0.7 }; scene.add(b.g); spawnBoar(b); boars.push(b); } });
 function updateBoar(b, t, dt) {
   if (b.dead) { b.deadT -= dt; if (b.deadT < 118) b.g.visible = b.deadT > 116 ? true : false; b.g.rotation.z = Math.min(PI / 2, b.g.rotation.z + dt * 4); if (b.deadT <= 0) spawnBoar(b); return; }
   b.hit = Math.max(0, b.hit - dt); b.flee = Math.max(0, b.flee - dt);
+  if (b.rabbit && !P.dead && !P.sleep && Math.hypot(b.x - P.x, b.z - P.z) < 3.2) b.flee = Math.max(b.flee, 1.2); // skittish: bolts when you get close
   const [px, pz] = boarPath(b, wT());
-  if (b.flee > 0) { const ax = b.x - P.x, az = b.z - P.z, ad = Math.hypot(ax, az) || 1; b.ox += ax / ad * 4.5 * dt; b.oz += az / ad * 4.5 * dt; }
+  if (b.flee > 0) { const ax = b.x - P.x, az = b.z - P.z, ad = Math.hypot(ax, az) || 1; const fs = b.rabbit ? 6.5 : 4.5; b.ox += ax / ad * fs * dt; b.oz += az / ad * fs * dt; }
   else { const k = Math.exp(-dt * 0.35); b.ox *= k; b.oz *= k; }
   if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox *= 0.9; b.oz *= 0.9; if (islH1(b.I, px + b.ox, pz + b.oz) < 0.6) { b.ox = 0; b.oz = 0; } }
   const nx = px + b.ox, nz = pz + b.oz, dx = nx - b.x, dz = nz - b.z, d = Math.hypot(dx, dz), moving = d > dt * 0.25;
   if (d > 8) { b.x = nx; b.z = nz; } else if (moving) { b.head += wrapA(Math.atan2(dx, dz) - b.head) * Math.min(1, dt * 6); b.ph += d * 5; b.x = nx; b.z = nz; }
   b.g.position.set(b.x, islH1(b.I, b.x, b.z) - 0.02, b.z); b.g.rotation.set(0, b.head, Math.sin(b.hit * 30) * b.hit);
+  if (b.rabbit) { // hop: the body arcs up, hind feet kick back, front paws reach; idle = sniff and twitch
+    if (moving) b.hop = (b.hop || 0) + dt * (b.flee > 0 ? 11 : 7); const hs = Math.sin(b.hop || 0), up = moving ? Math.abs(hs) : 0;
+    b.g.position.y += up * (b.flee > 0 ? 0.3 : 0.18); b.g.rotation.x = moving ? -Math.cos(b.hop) * Math.sign(hs) * 0.22 : 0;
+    const L = b.g.userData.legs; L[0].rotation.x = L[1].rotation.x = moving ? -up * 0.9 : 0; L[2].rotation.x = L[3].rotation.x = moving ? up * 1.1 : 0;
+    b.g.userData.head.rotation.x = moving ? 0 : Math.max(0, Math.sin(t * 2.3 + b.i)) * 0.25; return; }
   b.g.userData.legs.forEach((l, i) => { l.rotation.x = moving ? Math.sin(b.ph + (i === 0 || i === 3 ? 0 : PI)) * 0.6 : 0; });
 }
 
@@ -1609,7 +1637,7 @@ function dealDamage(f, dmg) {
   if (f.kind === 'shark') f.cool = Math.max(f.cool, 1.4); else { f.flee = 3; netBoar(f); }
   if (f.hp <= 0) { f.dead = true;
     if (f.kind === 'shark') { f.deadT = 40; sharkDied(f); }
-    else { f.deadT = 120; INV.meat += 2; toast('Săn được heo rừng! +2 thịt sống'); invUI(); } }
+    else { f.deadT = 120; const n = f.rabbit ? 1 : 2; INV.meat += n; toast(f.rabbit ? 'Săn được thỏ! +1 thịt sống' : 'Săn được heo rừng! +2 thịt sống'); invUI(); } }
 }
 const spearGeo = merge([paint(new T.CylinderGeometry(0.025, 0.025, 1.7, 6).rotateX(PI / 2), '#a7804f'), paint(new T.ConeGeometry(0.05, 0.22, 6).rotateX(PI / 2).translate(0, 0, 0.95), '#cfd8e0')]);
 const arrowGeo = merge([paint(new T.CylinderGeometry(0.012, 0.012, 0.75, 5).rotateX(PI / 2), '#c9a46a'), paint(new T.ConeGeometry(0.03, 0.1, 5).rotateX(PI / 2).translate(0, 0, 0.42), '#cfd8e0'), paint(new T.BoxGeometry(0.004, 0.07, 0.12).translate(0, 0, -0.34), '#ff7a59'), paint(new T.BoxGeometry(0.07, 0.004, 0.12).translate(0, 0, -0.34), '#ff7a59')]);
@@ -2192,7 +2220,7 @@ function drawMap() {
     for (let i = 0; i <= 36; i++) { const th = i / 36 * TAU, r = reOf(I, th) * k; g.lineTo(X(I.x + Math.cos(th) * r), Y(I.z + Math.sin(th) * r)); } g.fill(); }
   g.fillStyle = '#3f8a40'; for (const t of trees) if (!t.gone) g.fillRect(X(t.x) - 1, Y(t.z) - 1, 2, 2);
   g.fillStyle = '#5fd0ff'; for (const I of ISL) { g.beginPath(); g.arc(X(I.sx), Y(I.sz), 3.5, 0, TAU); g.fill(); }
-  g.fillStyle = '#8a5a3a'; for (const b of boars) if (!b.dead) { g.beginPath(); g.arc(X(b.x), Y(b.z), 2.2, 0, TAU); g.fill(); }
+  for (const b of boars) if (!b.dead) { g.fillStyle = b.rabbit ? '#efe6d6' : '#8a5a3a'; g.beginPath(); g.arc(X(b.x), Y(b.z), b.rabbit ? 1.6 : 2.2, 0, TAU); g.fill(); }
   for (const v of RV) { g.fillStyle = v.own ? '#f7e7ce' : '#d9a86a'; for (const k of v.cells.keys()) { const [i, j] = k.split(',').map(Number); g.fillRect(X(v.ox + i * TS) - 1, Y(v.oz + j * TS) - 1, Math.max(3, TS * s + 1), Math.max(3, TS * s + 1)); } }
   g.fillStyle = '#ffd34d'; for (const d of drops) g.fillRect(X(d.x) - 2, Y(d.z) - 2, 4, 4);
   g.font = '700 15px "Be Vietnam Pro",sans-serif'; g.textAlign = 'center';
@@ -2243,8 +2271,8 @@ function updateFB() {
   const f = nearestFoe(9); fbFoe = f;
   if (f && (f.kind === 'boar' || f.kind === 'player' || f.mode === 'hunt' || f.hp < f.max || Math.hypot(f.x - P.x, f.z - P.z) < 6)) {
     const d = Math.hypot(f.x - P.x, f.z - P.z), inR = d < 3.6; $('fb-atk').classList.toggle('far', !inR); $('fb-atk-t').textContent = inR ? 'Tấn công' : 'Lại gần để đâm';
-    $('fb-atk-n').textContent = (f.kind === 'player' ? (f.d.n || 'Người chơi') + ' ' : f.kind === 'boar' ? 'Heo rừng ' : f.kind === 'rshark' ? 'Cá mập (' + f.ownerNick + ') ' : 'Cá mập ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
-    placeFB('fb-atk', f.x, (f.kind === 'player' ? f.y + 2.6 : f.kind !== 'boar' ? f.y + 1.4 : f.g.position.y + 1.5), f.z);
+    $('fb-atk-n').textContent = (f.kind === 'player' ? (f.d.n || 'Người chơi') + ' ' : f.kind === 'boar' ? (f.rabbit ? 'Thỏ ' : 'Heo rừng ') : f.kind === 'rshark' ? 'Cá mập (' + f.ownerNick + ') ' : 'Cá mập ') + Math.max(0, f.hp) + '/' + f.max; $('fb-atk-i').style.width = Math.max(0, f.hp) / f.max * 100 + '%';
+    placeFB('fb-atk', f.x, (f.kind === 'player' ? f.y + 2.6 : f.kind !== 'boar' ? f.y + 1.4 : f.g.position.y + (f.rabbit ? 0.9 : 1.5)), f.z);
   } else placeFB('fb-atk', null);
   const tr = nearTree(); tr ? placeFB('fb-chop', tr.x, tr.y + 2.4 * tr.s, tr.z) : placeFB('fb-chop', null);
   const pa = nearPalm(); pa ? placeFB('fb-coco', pa.x + 0.9 * pa.s, pa.y + 4.2 * pa.s, pa.z) : placeFB('fb-coco', null);
@@ -2842,7 +2870,7 @@ $('z-view').addEventListener('click', e => { e.currentTarget.blur(); setView(!FP
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); if (FP) return; camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { makeBoar, BOAR_COATS, buildAvatar, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
+window.__os = { makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, buildAvatar, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
