@@ -1806,7 +1806,7 @@ addEventListener('keydown', e => {
 
 // ---------- input: click to move / row / place; drag to orbit; wheel to zoom ----------
 let camYaw = 0, camDist = 11, camEl = 0.5;
-const ray = new T.Raycaster(), ndc = new T.Vector2(), hit = new T.Vector3();
+const ray = new T.Raycaster(), ndc = new T.Vector2(), hit = new T.Vector3(); ray.camera = camera;
 let down = null;
 // two-finger pinch zooms the camera on phones and tablets
 const touches = new Map(); let pinch = null;
@@ -2053,14 +2053,14 @@ function updateFB() {
 // ---------- loop ----------
 const clock = new T.Clock(); let clockT = 0, uiT = 0, mapT = 0;
 // hide house pieces that sit between the camera and the player (and the roof above you when you are inside)
-const occRay = new T.Raycaster(), occDir = new T.Vector3(), occFrom = new T.Vector3();
+const occRay = new T.Raycaster(), occDir = new T.Vector3(), occFrom = new T.Vector3(); occRay.camera = camera; // sprites (torch flames) need a camera to be raycast
 function cutaway() {
   if (!PIECES.size) return;
   const hide = new Set(), inside = P.mode === 'raft' && roofAt(P.x, P.z, P.level);
   occFrom.set(P.x, P.y + 1.3, P.z); occDir.subVectors(camera.position, occFrom); const L = occDir.length(); occDir.normalize();
   occRay.set(occFrom, occDir); occRay.far = L;
   const ms = []; for (const [k, p] of PIECES) if (k[0] !== 'p' && k[0] !== 's') ms.push(p.m);
-  for (const h of occRay.intersectObjects(ms, true)) { let o = h.object; while (o.parent && o.parent !== deck) o = o.parent; hide.add(o); }
+  for (const h of occRay.intersectObjects(ms, true)) { if (h.object.isSprite) continue; let o = h.object; while (o.parent && o.parent !== deck) o = o.parent; hide.add(o); }
   for (const [k, p] of PIECES) { if (k[0] === 'p' || k[0] === 's') continue; const q = pKey(k); p.m.visible = !(hide.has(p.m) || (inside && (q.L > P.level || (k[0] === 'r' && q.L === P.level)))); }
 }
 const visHit = hs => hs.find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
