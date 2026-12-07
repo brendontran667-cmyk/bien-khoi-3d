@@ -208,6 +208,8 @@ button[disabled]{opacity:.4;cursor:default}
   <button id="act-sleep" title="Ngủ (phím Z)" aria-pressed="false"></button>
   <button id="act-bag" title="Đồ đạc: bỏ bớt hoặc tặng (phím I)"></button>
   <button id="act-dive" class="hidden" title="Lặn xuống / nổi lên (phím Q)" aria-pressed="false"></button>
+  <button id="act-run" title="Chạy / bơi nhanh, tốn năng lượng (giữ Shift)" aria-pressed="false"><span id="act-run-t">Chạy nhanh</span></button>
+  <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
 </div>
 <div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button></div>
 <div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ"></canvas></div>
@@ -323,6 +325,8 @@ const ICON = {
   storm: '<svg viewBox="0 0 40 40"><path d="M10 22h19a6 6 0 0 0 0-12 8 8 0 0 0-15-1 6.5 6.5 0 0 0-4 13z" fill="#7d8894"/><path d="M21 21l-5 8h5l-3 8 9-11h-5l3-5z" fill="#ffd54a"/><g stroke="#7fc4ff" stroke-width="2" stroke-linecap="round"><path d="M11 26l-2 5M30 26l-2 5"/></g></svg>'
 };
 $('act-craft').innerHTML = ICON.craft + '<span>Chế tạo</span>'; $('act-build').innerHTML = ICON.hammer.replace('viewBox="0 0 40 40"', 'viewBox="0 0 40 40" width="20" height="20"') + '<span>Xây dựng</span>';
+$('act-run').innerHTML = '<svg viewBox="0 0 24 24"><circle cx="14" cy="4.5" r="2.2" fill="currentColor"/><path d="M6 21l4-6 3 2 1-5 4 3M10 9l4-1 2 4M5 12l4-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="act-run-t">Chạy nhanh</span>';
+$('act-jump').innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9h11l3-3M7 9l-2 4h12l2-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14 13c2 3 4 4 6 4M3 20c3-1.5 5-1.5 9 0s6 1.5 9 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Nhảy xuống</span>';
 $('act-sleep').innerHTML = ICON.sleep + '<span id="act-sleep-t">Ngủ</span>'; $('act-bag').innerHTML = ICON.bag + '<span>Đồ đạc</span>'; $('act-dive').innerHTML = ICON.dive + '<span id="act-dive-t">Lặn</span>';
 $('fb-pick-b').innerHTML = ICON.crate + '<span id="fb-pick-t">Nhặt đồ</span>';
 $('fb-atk-b').innerHTML = ICON.knife.replace('<svg ', '<svg width="20" height="20" ') + '<span id="fb-atk-t">Tấn công</span>';
@@ -939,6 +943,10 @@ const sail = new T.Mesh(new T.PlaneGeometry(1.8, 1.8, 4, 4), new T.MeshLambertMa
 const barrel = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.85, 12), soft('#6b4a2f')); barrel.position.set(1.7, 0.72, -1.7); deck.add(barrel);
 const crate = new T.Mesh(new T.BoxGeometry(0.7, 0.5, 0.7), plankM); crate.position.set(1.8, 0.55, 1.6); crate.rotation.y = 0.4; deck.add(crate);
 let rS = ME.rS;
+// bigger rafts average the swell over a wider footprint, so they pitch and heave less
+function raftMotion(v, t, tilt) { const n = Math.max(4, v.cells ? v.cells.size : 4), st = clamp(1 / (1 + (n - 4) * 0.09), 0.22, 1), L = 2 + Math.sqrt(n) * 0.9, ox = v.ox, oz = v.oz;
+  const h0 = waveH(ox, oz, t), hA = (waveH(ox + L, oz, t) + waveH(ox - L, oz, t) + waveH(ox, oz + L, t) + waveH(ox, oz - L, t)) / 4, h = h0 + (hA - h0) * (1 - st);
+  return { h: h - 0.05, sx: ((waveH(ox + L, oz, t) - waveH(ox - L, oz, t)) / (2 * L) * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick) * st, sz: ((waveH(ox, oz + L, t) - waveH(ox, oz - L, t)) / (2 * L) * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick) * st }; }
 const deckY = (x, z, v = ME) => v.rS.h + 0.3 + v.rS.sx * (x - v.ox) + v.rS.sz * (z - v.oz);
 const roofAt = (x, z) => { const v = viewAt(x, z); return !!v && v.pieces.has('r:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz)); };
 const stairAt = (x, z) => { const v = viewAt(x, z); return v && v.pieces.get('s:' + cellOf(x - v.ox) + ':' + cellOf(z - v.oz)); };
@@ -1332,7 +1340,7 @@ function updateReefFish(t, all) {
   let idx = 0;
   for (const sc of RSC) { const near = all || (Math.abs(sc.x - P.x) < 160 && Math.abs(sc.z - P.z) < 160); if (!near) { idx += sc.n; continue; }
     const a = t * sc.w + sc.ph, cx = sc.x + Math.cos(a) * 2.5, cz = sc.z + Math.sin(a) * 2.5, head = Math.atan2(-Math.sin(a) * sc.w, Math.cos(a) * sc.w), top = waveH(sc.x, sc.z, t) - 0.5;
-    for (let i = 0; i < sc.n; i++, idx++) { const o = rOff[idx]; dummy.position.set(cx + o[0] + Math.sin(t * 2 + o[3]) * 0.2, Math.min(top, sc.y + 0.6 + o[1] + Math.sin(t * 1.4 + o[3]) * 0.12), cz + o[2]);
+    for (let i = 0; i < sc.n; i++, idx++) { const o = rOff[idx]; dummy.position.set(cx + o[0] + Math.sin(t * 2 + o[3]) * 0.2, Math.min(waveH(cx + o[0], cz + o[2], t) - 0.45, top, sc.y + 0.6 + o[1] + Math.sin(t * 1.4 + o[3]) * 0.12), cz + o[2]);
       dummy.rotation.set(0, head + Math.sin(t * 6 + o[3]) * 0.25, 0); dummy.scale.setScalar(0.8); dummy.updateMatrix(); reefFish.setMatrixAt(idx, dummy.matrix); } }
   dummy.scale.setScalar(1); reefFish.instanceMatrix.needsUpdate = true;
 }
@@ -1343,7 +1351,7 @@ function updateFish(t, dt, R) {
   for (const sc of SCHOOLS) { sc.a += sc.w * dt; const rr = sc.r + R * 0.9, cx = ME.ox + Math.cos(sc.a) * rr, cz = ME.oz + Math.sin(sc.a) * rr, head = Math.atan2(-Math.sin(sc.a) * sc.w, Math.cos(sc.a) * sc.w);
     const ok = seabed(cx, cz) < sc.y - 1.5;
     for (let i = 0; i < sc.n; i++, idx++) { const o = fOff[idx], wob = Math.sin(t * 3 + o[3]); if (!ok) { fish.setMatrixAt(idx, ZERO); continue; }
-      dummy.position.set(cx + o[0] + wob * 0.2, sc.y + o[1] + Math.sin(t * 1.3 + o[3]) * 0.15, cz + o[2] + Math.cos(t * 2 + o[3]) * 0.2);
+      { const fx = cx + o[0] + wob * 0.2, fz = cz + o[2] + Math.cos(t * 2 + o[3]) * 0.2; dummy.position.set(fx, Math.min(sc.y + o[1] + Math.sin(t * 1.3 + o[3]) * 0.15, waveH(fx, fz, t) - 0.45), fz); }
       dummy.rotation.set(0, head + Math.sin(t * 7 + o[3]) * 0.2, 0); dummy.updateMatrix(); fish.setMatrixAt(idx, dummy.matrix); } }
   fish.instanceMatrix.needsUpdate = true;
 }
@@ -1450,6 +1458,7 @@ function die(why) {
 function respawn() {
   Object.assign(P, { dead: false, x: ME.ox, z: ME.oz, tx: ME.ox, tz: ME.oz, swim: false, water: 0, live: 0, hp: 100, pitch: 0, inBoat: false, wantBoat: false, fly: null, level: 0, temp: 37, wet: 0, depth: 0, o2: 100, knock: null });
   P.food = Math.max(P.food, 60); P.drink = Math.max(P.drink, 60); P.energy = Math.max(P.energy, 60);
+  B.x = ME.ox + raftR() + 1.2; B.z = ME.oz; B.head = 0; B.dest = null;
   P.y = deckY(ME.ox, ME.oz); P.wrap.visible = true; $('dead').classList.add('hidden'); $('vig').style.opacity = 0;
 }
 let ambient = 28;
@@ -1468,7 +1477,7 @@ function updateNeeds(gdt, dt) {
   P.food = clamp(P.food - gdt * 100 / 900 * ex * sl, 0, 100);
   P.drink = clamp(P.drink - gdt * 100 / 600 * ex * sl * (P.temp > 38 ? 2 : 1), 0, 100);
   if (P.sleep) { P.energy = Math.min(100, P.energy + gdt * 100 / 240); if (P.energy >= 100) wake(false, 'Bạn đã ngủ đủ giấc'); }
-  else P.energy = Math.max(0, P.energy - gdt * 100 / 480);
+  else P.energy = Math.max(0, P.energy - gdt * 100 / 480 - (sprinting() && P.mv > 0.5 ? dt * 2.2 : 0));
   let dmg = 0, why = '';
   if (P.food <= 0) { dmg += 0.5; why = 'Bạn đã chết vì đói'; }
   if (P.drink <= 0) { dmg += 0.6; why = 'Bạn đã chết vì khát'; }
@@ -1496,6 +1505,13 @@ $('act-sleep').addEventListener('click', e => { e.currentTarget.blur(); P.sleep 
 $('sl-wake').addEventListener('click', () => wake());
 function toggleDive() { if (!playing || P.dead || !P.swim) return; if (P.depth > 0) { P.depth = 0; toast('Nổi lên mặt nước'); } else { const sd = waveH(P.x, P.z, clockT) - seabed(P.x, P.z); P.depth = clamp(sd - 1.0, 1.6, 6.5); toast(isDeep(P.x, P.z) ? 'Đang lặn ở vùng nước sâu, cẩn thận cá mập!' : 'Đang lặn ngắm san hô. Theo dõi dưỡng khí'); } }
 $('act-dive').addEventListener('click', e => { e.currentTarget.blur(); toggleDive(); });
+let runLock = false, shiftHeld = false;
+$('act-run').addEventListener('click', e => { e.currentTarget.blur(); runLock = !runLock; $('act-run').setAttribute('aria-pressed', runLock); });
+addEventListener('keydown', e => { if (e.key === 'Shift') shiftHeld = true; }); addEventListener('keyup', e => { if (e.key === 'Shift') shiftHeld = false; }); addEventListener('blur', () => { shiftHeld = false; });
+const sprinting = () => (runLock || shiftHeld) && P.energy > 3 && !P.inBoat && !P.sleep && P.depth <= 0 || (runLock || shiftHeld) && P.depth > 0 && P.energy > 3;
+function jumpOff() { if (!P.inBoat || P.dead) return; const sx = Math.cos(B.head), sz = -Math.sin(B.head), x1 = B.x + sx * 2.6, z1 = B.z + sz * 2.6;
+  P.inBoat = false; B.dest = null; P.x = B.x; P.z = B.z; P.fly = { t: 0, d: 0.8, x0: B.x, z0: B.z, y0: B.y, x1, z1, h: 1.1, jump: 1 }; P.tx = x1; P.tz = z1; SFX.play('splash'); toast('Nhảy xuống biển!'); }
+$('act-jump').addEventListener('click', e => { e.currentTarget.blur(); jumpOff(); });
 // warnings
 const WARN = {
   tired: [() => P.energy < 15, () => P.energy > 25, 'Bạn đang rất mệt', 'Hãy bấm Ngủ trên bè hoặc trên đảo. Mỗi ngày cần ngủ khoảng 1/3 thời gian, nếu năng lượng về 0 bạn sẽ mất máu dần.'],
@@ -1597,6 +1613,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); attack(); } else if (e.code === 'KeyF') chop(); else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
   else if (e.code === 'KeyQ') toggleDive();
+  else if (e.code === 'KeyJ') jumpOff();
   else if (e.code === 'KeyG') { doAct('wave', 1.8); SFX.play('wave'); }
   else if (e.code === 'KeyI') openPanel('bag', $('bag').classList.contains('hidden'));
   else if (e.key === 'Escape') { setBuild(null); openPanel('craft', false); openPanel('buildp', false); openPanel('bag', false); }
@@ -1706,7 +1723,7 @@ function updateBoat(t, dt) {
     const ahead = [B.x + dx / (d || 1) * 2.4, B.z + dz / (d || 1) * 2.4];
     const blocked = islandH(nx, nz) > -0.7 || islandH(ahead[0], ahead[1]) > -0.3 || nearRaft(ahead[0], ahead[1], 0.2) || occ(nx, nz);
     if (blocked || d < 0.3) {
-      if (B.dest === 'land' || B.dest === 'raft') { P.inBoat = false; P.x = B.x + dx / (d || 1) * 1.6; P.z = B.z + dz / (d || 1) * 1.6; P.tx = B.tx; P.tz = B.tz; P.y = B.y; toast(B.dest === 'land' ? 'Đã cập bờ. Tìm cây, suối và heo rừng' : 'Đã về tới bè'); }
+      if (B.dest === 'land' || B.dest === 'raft') { P.inBoat = false; let k = 1.6; if (B.dest === 'land') while (k < 9 && islandH(B.x + dx / (d || 1) * k, B.z + dz / (d || 1) * k) < 0.25) k += 0.5; P.x = B.x + dx / (d || 1) * k; P.z = B.z + dz / (d || 1) * k; P.pitch = 0; P.depth = 0; P.tx = B.tx; P.tz = B.tz; P.y = B.y; toast(B.dest === 'land' ? 'Đã cập bờ. Tìm cây, suối và heo rừng' : 'Đã về tới bè'); }
       B.dest = null;
     } else { B.x = nx; B.z = nz; }
   }
@@ -1858,7 +1875,7 @@ function frame() {
   updateWeather(gdt, dt); updateSky();
   const R = raftR();
   const tilt = 0.8 * (1 + 1.8 * WX.storm);
-  { const ox = ME.ox, oz = ME.oz; rS = ME.rS = { h: waveH(ox, oz, t) - 0.05, sx: (waveH(ox + 2, oz, t) - waveH(ox - 2, oz, t)) / 4 * tilt + Math.sin(t * 5.3) * 0.09 * WX.kick, sz: (waveH(ox, oz + 2, t) - waveH(ox, oz - 2, t)) / 4 * tilt + Math.cos(t * 4.1) * 0.09 * WX.kick }; }
+  rS = ME.rS = raftMotion(ME, t, tilt);
   raft.position.set(ME.ox, rS.h, ME.oz); raft.rotation.z = Math.atan(rS.sx); raft.rotation.x = -Math.atan(rS.sz);
   if (ghosts.visible) { ghostM.opacity = 0.3 + Math.sin(t * 4) * 0.15; if (buildType === 'stairs') { const sd = ((Math.round((camYaw + PI) / (PI / 2)) % 4) + 4) % 4; if (sd !== stairDir) { stairDir = sd; rebuildGhosts(); } } }
   updateBoat(t, dt);
@@ -1872,7 +1889,7 @@ function frame() {
     if (P.fly) {
       const f = Math.min(1, (P.fly.t += dt) / P.fly.d);
       P.x = P.fly.x0 + (P.fly.x1 - P.fly.x0) * f; P.z = P.fly.z0 + (P.fly.z1 - P.fly.z0) * f;
-      P.y = P.fly.y0 + (waveH(P.x, P.z, t) - 1.5 - P.fly.y0) * f + P.fly.h * 4 * f * (1 - f); P.pitch = f * 1.2; P.dir += dt * 6;
+      P.y = P.fly.y0 + (waveH(P.x, P.z, t) - 1.5 - P.fly.y0) * f + P.fly.h * 4 * f * (1 - f); P.pitch = f * 1.2; if (!P.fly.jump) P.dir += dt * 6;
       if (f >= 1) { P.fly = null; P.tx = P.x; P.tz = P.z; }
     } else if (P.inBoat) {
       P.x = B.x - Math.sin(B.head) * 0.55; P.z = B.z - Math.cos(B.head) * 0.55; P.dir = B.head; moving = !!B.dest;
@@ -1880,14 +1897,14 @@ function frame() {
       if (KEYS.size) { let f = 0, r = 0; KEYS.forEach(k => { f += MOVEK[k][1]; r += MOVEK[k][0]; });
         if (f || r) { const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), vx = fx * f - fz * r, vz = fz * f + fx * r, l = Math.hypot(vx, vz); P.tx = P.x + vx / l * 1.5; P.tz = P.z + vz / l * 1.5; P.wantBoat = false; } }
       const dx = P.tx - P.x, dz = P.tz - P.z, d = Math.hypot(dx, dz);
-      if (d > 0.06) { const st = Math.min(d, (P.swim ? (P.depth > 0 ? 2.5 : 1.8) : 2.6) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
+      if (d > 0.06) { const st = Math.min(d, (P.swim ? (P.depth > 0 ? 2.5 : 1.8) : 2.6) * (sprinting() ? 1.75 : 1) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
         if (P.level === 0 && edgeBlock(P.x, P.z, nx, nz)) { P.tx = P.x; P.tz = P.z; toast('Có tường chắn, hãy đi qua cửa'); }
         else { P.x = nx; P.z = nz; moving = true; P.dir += wrapA(Math.atan2(dx, dz) - P.dir) * Math.min(1, dt * 8); } }
       if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Nhấp vào đảo để chèo tới'); } }
     }
     if (!P.inBoat && !P.fly && !P.dead) collide();
     const gH = islandH(P.x, P.z);
-    P.mode = P.inBoat ? 'boat' : P.fly ? 'fly' : occ(P.x, P.z) ? 'raft' : gH > 0.15 ? 'land' : 'swim';
+    P.mode = P.inBoat ? 'boat' : P.fly ? 'fly' : occ(P.x, P.z) ? 'raft' : gH > Math.min(0.15, waveH(P.x, P.z, t) - 1.05) && !(P.depth > 0 && gH < 0) ? 'land' : 'swim';
     if (P.mode === 'raft') { const st = stairAt(P.x, P.z); if (st) { const u = stairU(st, P.x, P.z); if (u > 0.85) P.level = 1; else if (u < 0.3) P.level = 0; } else if (P.level === 1 && !roofAt(P.x, P.z)) P.level = 0; } else P.level = 0;
     const wasSwim = P.swim; P.swim = P.mode === 'swim'; if (wasSwim !== P.swim && !P.dead) SFX.play('splash');
     if (wasSwim && !P.swim && P.mode !== 'fly') { if (P.alert) setAlert(false); }
@@ -1906,8 +1923,9 @@ function frame() {
       if (P.knock) { const f = Math.min(1, (P.knock.t += dt) / 0.9); P.x += P.knock.vx * dt * (1 - f); P.z += P.knock.vz * dt * (1 - f); P.tx = P.x; P.tz = P.z; if (f >= 1) P.knock = null; }
     }
     if (playing) { P.live += gdt; const deep = isDeep(P.x, P.z);
-      if (P.swim && deep) { P.water += dt; if (P.water >= 10 && !P.alert) setAlert(true); }
-      else if (P.mode !== 'fly') { P.water = Math.max(0, P.water - dt * 3); if (P.alert && (!P.swim || !deep)) setAlert(false); }
+      const deepDive = P.swim && deep && P.depth > 0 && waveH(P.x, P.z, t) - P.y - 1.1 >= 2.9;
+      if (deepDive) { P.water += dt; if (P.water >= 15 && !P.alert) setAlert(true); }
+      else if (P.mode !== 'fly') { P.water = Math.max(0, P.water - dt * 1.5); if (P.alert && (!P.swim || !deep || (P.depth <= 0 && P.water <= 0))) setAlert(false); }
       // oxygen while under water
       const under = P.swim && P.y + 1.55 < waveH(P.x, P.z, t);
       if (under) { P.o2 = Math.max(0, P.o2 - dt * 100 / 50); if (P.o2 <= 0) { hurt(0); P.hp -= dt * 6; if (P.hp <= 0) { P.hp = 0; die('Bạn đã chết đuối'); } if (P.depth > 0) { P.depth = 0; toast('Hết dưỡng khí! Đang nổi lên'); } } }
@@ -1981,13 +1999,13 @@ function hud() {
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
   else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level === 1 ? 'Trên mái nhà' : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
   else if (!P.alert && !isDeep(P.x, P.z)) { title = P.depth > 0 ? 'Đang lặn · nước nông' : 'Đang bơi · nước nông'; sub = 'Gần đảo cá mập không tới. Dưỡng khí ' + Math.round(P.o2) + '%'; pct = P.depth > 0 ? P.o2 / 100 : 0; danger = P.o2 < 25; }
-  else if (!P.alert) { const left = Math.max(0, 10 - P.water); title = (P.depth > 0 ? 'Đang lặn' : 'Đang bơi') + ' · vùng nước sâu'; sub = 'Cá mập đánh hơi thấy bạn sau ' + left.toFixed(1) + ' giây' + (P.depth > 0 ? ' · dưỡng khí ' + Math.round(P.o2) + '%' : ''); pct = P.water / 10; danger = left < 3; }
+  else if (!P.alert) { const left = Math.max(0, 15 - P.water); title = (P.depth > 0 ? 'Đang lặn' : 'Đang bơi') + ' · vùng nước sâu'; sub = P.depth > 0 ? 'Sâu hơn 3 m: cá mập tới sau ' + left.toFixed(1) + ' giây · dưỡng khí ' + Math.round(P.o2) + '%' : 'Lặn sâu quá 3 m trong 15 giây, cá mập sẽ tấn công'; pct = P.water / 15; danger = left < 3; }
   else { title = 'Cá mập đang tấn công!'; sub = 'Bấm Tấn công trên con cá mập, hoặc bơi lên bè'; pct = 1; danger = true; }
   $('st-t').textContent = title; $('st-s').textContent = sub; $('bar-i').style.width = (pct * 100).toFixed(0) + '%';
   $('status').classList.toggle('danger', danger); $('status').classList.toggle('build', !!buildType && !danger);
   vbar('hp', P.hp, Math.ceil(P.hp), P.hp < 30); vbar('o2', P.o2, Math.ceil(P.o2), P.o2 < 30); $('vr-o2').classList.toggle('hidden', !(P.swim && (P.depth > 0 || P.o2 < 100)));
   if (P.swim && !P.dead && !window.__diveHint) { window.__diveHint = 1; toast('Bấm Lặn (phím Q) để xuống xem san hô phát sáng, cua, bạch tuộc quanh đảo'); toastT = 6; }
-  $('act-dive').classList.toggle('hidden', !P.swim || P.dead); $('act-dive').setAttribute('aria-pressed', P.depth > 0); $('act-dive-t').textContent = P.depth > 0 ? 'Nổi lên' : 'Lặn'; vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
+  $('act-dive').classList.toggle('hidden', !P.swim || P.dead); $('act-jump').classList.toggle('hidden', !P.inBoat || P.dead); $('act-run-t').textContent = sprinting() ? 'Đang chạy' : 'Chạy nhanh'; $('act-dive').setAttribute('aria-pressed', P.depth > 0); $('act-dive-t').textContent = P.depth > 0 ? 'Nổi lên' : 'Lặn'; vbar('fd', P.food, Math.ceil(P.food), P.food < 15); vbar('wt', P.drink, Math.ceil(P.drink), P.drink < 15); vbar('en', P.energy, Math.ceil(P.energy), P.energy < 15);
   vbar('tp', (P.temp - 34) / 7 * 100, P.temp.toFixed(1) + '°C · trời ' + Math.round(ambient) + '°', P.temp >= 38.5 || P.temp <= 35.5);
   $('v-torch').classList.toggle('hidden', P.torchFuel <= 0); $('v-torch').textContent = (P.torchLit ? 'Đuốc đang cháy · còn ' : 'Đuốc đã tắt · còn ') + fmt(P.torchFuel);
   $('sl-s').textContent = 'Năng lượng ' + Math.floor(P.energy) + '% · ' + $('wx-s').textContent.split(' · ')[0] + ' · hồi sức nhanh gấp 8';
@@ -2110,7 +2128,7 @@ function onRafts(all) {
 }
 function updateViews(t) {
   for (const v of RV) { if (v.own) continue; const { ox, oz } = v;
-    v.rS = { h: waveH(ox, oz, t) - 0.05, sx: (waveH(ox + 2, oz, t) - waveH(ox - 2, oz, t)) / 8, sz: (waveH(ox, oz + 2, t) - waveH(ox, oz - 2, t)) / 8 };
+    v.rS = raftMotion(v, t, 0.8 * (1 + 1.8 * WX.storm));
     v.raft.position.set(ox, v.rS.h, oz); v.raft.rotation.z = Math.atan(v.rS.sx); v.raft.rotation.x = -Math.atan(v.rS.sz); }
 }
 
@@ -2296,7 +2314,7 @@ const SPW = 640, spS = SPW / (2 * MR), spX = x => SPW / 2 + x * spS, spY = z => 
 function spawnBad(x, z) {
   if (Math.abs(x) > MR - 40 || Math.abs(z) > MR - 40) return 'Chỗ này ở quá xa, hãy chọn gần các hòn đảo hơn';
   for (const I of ISL) if (Math.hypot(x - I.x, z - I.z) < I.R * 1.3 + 14) return 'Chỗ này quá sát đảo, bè cần thả ở vùng nước sâu';
-  for (const [uid, v] of rviews) if (Math.hypot(x - v.ox, z - v.oz) < 32) return 'Đã có bè của người khác ở đây, hãy chọn chỗ cách xa hơn';
+  for (const [uid, v] of rviews) if (Math.hypot(x - v.ox, z - v.oz) < 32 + Math.sqrt(v.cells ? v.cells.size : 4) * 1.6) return 'Đã có bè của người khác ở đây, hãy chọn chỗ cách xa hơn';
   return '';
 }
 function drawSpawn() {
