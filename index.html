@@ -38,6 +38,7 @@ button[disabled]{opacity:.4;cursor:default}
 #ach-b{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:13px;color:#ffe08a;background:rgba(255,210,90,.14);border:1px solid rgba(255,210,90,.35);border-radius:99px;padding:3px 9px;white-space:nowrap}#ach-b svg{width:16px;height:16px}
 .shop-tabs{display:flex;gap:6px;margin:6px 0}.shop-tabs button{flex:1;min-height:38px}.shop-tabs button[aria-pressed=true]{background:linear-gradient(135deg,#9AF3F6,#1478C4);color:#04253a}
 .price{font-weight:800;color:#ffe08a}
+.shop-sec{margin:4px 2px 8px;font-size:13px;font-weight:700;color:#9af3f6}
 #offer{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;max-width:360px;text-align:center;display:grid;gap:10px}#offer .btns{display:flex;gap:8px;justify-content:center}#offer .btns button{min-height:42px;padding:0 18px}
 #bag .trade{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;gap:6px;font-size:13px}#bag .trade .row{display:grid;grid-template-columns:1fr 70px;gap:6px}
 #status{top:14px;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 28px));padding:10px 14px;text-align:center;transition:border-color .2s,box-shadow .2s}
@@ -247,6 +248,7 @@ body.aiming canvas{cursor:none!important}
   <button id="act-sleep" title="Ngủ (phím Z)" aria-pressed="false"></button>
   <button id="act-bag" title="Đồ đạc: bỏ bớt hoặc tặng (phím I)"></button>
   <button id="act-shop" title="Cửa hàng: mua bán bằng ACH (phím H)"></button>
+  <button id="act-rel" title="Quan hệ với các bộ lạc (phím R)"></button>
   <button id="act-dive" class="hidden" title="Lặn xuống / nổi lên (phím Q)" aria-pressed="false"></button>
   <button id="act-run" title="Chạy / bơi nhanh, tốn năng lượng (giữ Shift)" aria-pressed="false"><span id="act-run-t">Chạy nhanh</span></button>
   <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
@@ -281,6 +283,11 @@ body.aiming canvas{cursor:none!important}
     <div class="row"><select id="tr-give" aria-label="Món bạn đưa"></select><input type="number" id="tr-gn" min="1" value="1" aria-label="Số lượng đưa"></div>
     <div class="row"><select id="tr-ask" aria-label="Món bạn muốn nhận"></select><input type="number" id="tr-an" min="1" value="10" aria-label="Số lượng muốn nhận"></div>
     <button id="tr-send">Gửi đề nghị</button><small style="color:var(--mute)">Món bạn đưa được giữ lại cho đến khi người kia đồng ý (tối đa 2 phút), từ chối thì trả lại.</small></div>
+</div>
+<div class="card panel hidden" id="rel" role="dialog" aria-label="Quan hệ với các bộ lạc">
+  <button class="x" data-close="rel" aria-label="Đóng">✕</button>
+  <h2>Quan hệ với các bộ lạc</h2><p>Mỗi đảo do một bộ lạc làm chủ. Cống nạp ACH để được bảo vệ. Nếu lỡ gây thù, cầu hoà bằng cách cống nạp 100 ACH cho bộ lạc đó.</p>
+  <div id="rlist"></div>
 </div>
 <div class="card panel hidden" id="shop" role="dialog" aria-label="Cửa hàng">
   <button class="x" data-close="shop" aria-label="Đóng">✕</button>
@@ -425,18 +432,18 @@ $('vit').innerHTML = [['o2', 'o2', 'Dưỡng khí'], ['hp', 'heart', 'Máu'], ['
 
 // ---------- renderer / scene ----------
 const canvas = $('c'), dpr = devicePixelRatio || 1, MOB = matchMedia('(pointer: coarse)').matches, FINE = matchMedia('(pointer: fine)');
-const renderer = new T.WebGLRenderer({ canvas, antialias: dpr < 2, powerPreference: 'high-performance' });
+const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', precision: 'highp' }); // MSAA everywhere: phones/tablets were showing jagged, broken edges
 renderer.outputColorSpace = T.LinearSRGBColorSpace;
 // phones start at a lower resolution; frame() then adapts it to keep the game smooth
-const PR_MAX = Math.min(dpr, MOB ? 1.5 : 1.75); let PR = PR_MAX; renderer.setPixelRatio(PR);
+const PR_MAX = Math.min(dpr, MOB ? 1.75 : 1.75), PR_MIN = MOB ? Math.min(dpr, 1.1) : 0.75; let PR = PR_MAX; renderer.setPixelRatio(PR);
 const scene = new T.Scene();
-const camera = new T.PerspectiveCamera(55, 1, 0.1, 4000);
+const camera = new T.PerspectiveCamera(55, 1, 0.25, 3200); // a nearer far/near ratio keeps depth precise on mobile GPUs (no z-fighting / flickering faces)
 const FOG = 0.0022;
 scene.fog = new T.FogExp2(0xbfe6f2, FOG);
 const hemi = new T.HemisphereLight(0xdff4ff, 0x7a8f88, 1.6); scene.add(hemi);
 const sunL = new T.DirectionalLight(0xfff0d8, 2.4); scene.add(sunL, sunL.target);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
-sunL.castShadow = true; if (MOB) renderer.shadowMap.autoUpdate = false; { const ms = MOB || innerWidth < 900 ? 1024 : 2048; sunL.shadow.mapSize.set(ms, ms); }
+sunL.castShadow = true; { const ms = MOB ? 1536 : innerWidth < 900 ? 1024 : 2048; sunL.shadow.mapSize.set(ms, ms); }
 Object.assign(sunL.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 260 }); sunL.shadow.bias = -0.0005; sunL.shadow.normalBias = 0.05; sunL.shadow.camera.updateProjectionMatrix();
 const torchL = new T.PointLight(0xffa040, 0, 44, 0.9); scene.add(torchL);
 
@@ -513,7 +520,7 @@ const patchAll = () => scene.traverse(o => { if (o.material && o.material.isMesh
   if ((o.isMesh || o.isInstancedMesh) && o.material && (o.material.isMeshLambertMaterial || o.material.isMeshStandardMaterial) && !o.userData.noSh && !o.material.userData.noSh && !o.userData.noUW) { o.castShadow = true; o.receiveShadow = true; } });
 
 // ---------- ocean ----------
-const GRID = MOB ? 3 : 2, SIZE = 900; // coarser sea mesh on phones
+const GRID = MOB ? 2.5 : 2, SIZE = 900; // slightly coarser sea mesh on phones
 const waterGeo = new T.PlaneGeometry(SIZE, SIZE, SIZE / GRID, SIZE / GRID); waterGeo.rotateX(-PI / 2);
 const water = new T.Mesh(waterGeo, new T.ShaderMaterial({
   uniforms: U, transparent: true, side: T.DoubleSide,
@@ -737,12 +744,30 @@ function islBase(I, x, z) {
 }
 ISL.forEach((I, k) => { U.uI.value[k].set(I.x, I.z, I.R, I.a); U.uIb.value[k] = I.b; });
 for (const I of ISL) { const th = I.a + 1.0, d = reOf(I, th) * 0.42; I.sx = I.x + Math.cos(th) * d; I.sz = I.z + Math.sin(th) * d; I.hs = islBase(I, I.sx, I.sz); }
+// ---------- Maya ruins on every island: a stepped pyramid with a temple on top, a round observatory tower and carved stelae ----------
+// their solid shapes are added to the walking height (islandH), so you can climb the pyramid's stairs and tiers
+const MAYA = [], MP_A = 9, MP_T = 5, MP_S = 1.5, MP_H = 1.6;
+for (const I of ISL) { const ok = (x, z, r) => { if (Math.hypot(x - I.sx, z - I.sz) < r + 22) return null; if (I.cave && Math.hypot(x - I.cave.cx, z - I.cave.cz) < r + 30) return null;
+    if (I.rocks.some(k => Math.hypot(x - k.x, z - k.z) < k.r + r + (k.m ? 10 : 6))) return null; if (MAYA.some(m => Math.hypot(m.x - x, m.z - z) < m.r + r + 25)) return null;
+    let lo = 1e9, hi = -1e9; for (let a = -1; a <= 1; a += 0.5) for (let b = -1; b <= 1; b += 0.5) { const h = islBase(I, x + a * r, z + b * r); lo = Math.min(lo, h); hi = Math.max(hi, h); } return lo > 1.6 && hi - lo < (r > 8 ? 6 : 3.5) ? lo + (hi - lo) * 0.3 : null; };
+  for (const [kind, r] of [['pyr', MP_A + 1], ['tower', 6]]) { let best = null;
+    for (let k = 0; k < 240 && !best; k++) { const th = I.a + 2.2 + k * 0.61 + (kind === 'tower' ? 1.3 : 0), d = reOf(I, th) * (0.15 + (k % 7) * 0.07), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, lo = ok(x, z, r);
+      if (lo !== null) best = { I, kind, x, z, y0: lo - 0.15, r, ry: Math.atan2(I.x - x, I.z - z) }; }
+    if (best) MAYA.push(best); } }
+// height of the ruins' walkable surfaces at (x, z), or -99
+function mayaH(x, z) { for (const m of MAYA) { const dx = x - m.x, dz = z - m.z; if (Math.abs(dx) > m.r + 1 || Math.abs(dz) > m.r + 1) continue;
+    const c = Math.cos(m.ry), s = Math.sin(m.ry), lx = dx * c - dz * s, lz = dx * s + dz * c, inf = Math.max(Math.abs(lx), Math.abs(lz));
+    if (m.kind === 'pyr') { let h = -99; for (let k = 0; k < MP_T; k++) if (inf < MP_A - k * MP_S) h = m.y0 + (k + 1) * MP_H;
+      if (Math.abs(lx) < 1.5 && lz > 0 && lz < MP_A + 0.8) { const top = MP_A - (MP_T - 1) * MP_S, f = clamp((MP_A + 0.8 - lz) / (MP_A + 0.8 - top), 0, 1); h = Math.max(h, m.y0 + Math.ceil(f * MP_T * 4) / (MP_T * 4) * MP_T * MP_H); }
+      if (inf < 1.6 && Math.abs(lx) < 1.6 && lz < 1.6 && lz > -1.6) h = Math.max(h, m.y0 + MP_T * MP_H); return h; }
+    if (inf < 5) return m.y0 + 1.4; } return -99; }
+
 function islH1(I, x, z) {
   let h = islBase(I, x, z); const d = Math.hypot(x - I.sx, z - I.sz);
   if (d < 5.5) h = I.hs + (h - I.hs) * sstep(2.8, 5.5, d) - 0.45 * (1 - sstep(1.4, 2.8, d));
   return h;
 }
-function islandH(x, z) { let h = -9; for (const I of ISL) { if (Math.abs(x - I.x) < I.R * 1.6 && Math.abs(z - I.z) < I.R * 1.6) h = Math.max(h, islH1(I, x, z)); } return h; }
+function islandH(x, z) { let h = -9; for (const I of ISL) { if (Math.abs(x - I.x) < I.R * 1.6 && Math.abs(z - I.z) < I.R * 1.6) h = Math.max(h, islH1(I, x, z)); } return MAYA.length ? Math.max(h, mayaH(x, z)) : h; }
 const islandMeshes = [];
 const C_WET = new T.Color(POLY ? '#d9bd78' : '#c9b07a'), C_SAND = new T.Color(POLY ? '#f7e2a0' : '#f0dca4'), C_G1 = new T.Color(POLY ? '#9bd94f' : '#79c260'), C_G2 = new T.Color(POLY ? '#72c243' : '#5aa64c'), C_G3 = new T.Color(POLY ? '#4fa63e' : '#4a9446'), C_ROCK = new T.Color('#9a9c94'), C_HI = new T.Color('#4f8a3e'), C_RK1 = new T.Color('#b9b2a2'), C_RK2 = new T.Color('#8e8778'), cc = new T.Color(), cg = new T.Color();
 const fallM = new T.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false,
@@ -791,13 +816,13 @@ for (const I of ISL) {
 const VILLAGES = [], TRIBE_N = ['Bộ lạc Đá Đỏ', 'Bộ lạc Sóng Xanh', 'Bộ lạc Rắn Lửa', 'Bộ lạc Đại Bàng', 'Bộ lạc Mặt Trời', 'Bộ lạc Cá Voi', 'Bộ lạc Báo Đen', 'Bộ lạc Trăng Bạc'];
 ISL.forEach((I, ii) => { const mt = I.rocks.find(r => r.m), cand = []; I.tribe = ii; I.tribeN = TRIBE_N[ii % TRIBE_N.length];
   for (let k = 0; k < 96; k++) { const th = I.a + k * 0.53, d = reOf(I, th) * (0.22 + (k % 6) * 0.07), x = I.x + Math.cos(th) * d, z = I.z + Math.sin(th) * d, y = islH1(I, x, z);
-    if (y < 2.5 || Math.hypot(x - I.sx, z - I.sz) < 30 || (mt && Math.hypot(x - mt.x, z - mt.z) < mt.r * 1.25 + 16) || (I.cave && Math.hypot(x - I.cave.cx, z - I.cave.cz) < 30)) continue;
+    if (y < 2.5 || MAYA.some(m => Math.hypot(m.x - x, m.z - z) < m.r + 28) || Math.hypot(x - I.sx, z - I.sz) < 30 || (mt && Math.hypot(x - mt.x, z - mt.z) < mt.r * 1.25 + 16) || (I.cave && Math.hypot(x - I.cave.cx, z - I.cave.cz) < 30)) continue;
     let rough = 0; for (let a = 0; a < 8; a++) rough += Math.abs(islH1(I, x + Math.cos(a) * 13, z + Math.sin(a) * 13) - y);
     cand.push({ I, x, z, y, r: 15, sc: -rough }); }
   cand.sort((a, b) => b.sc - a.sc); const mine = [], want = (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ? 3 : 4;
   for (const c of cand) { if (mine.length >= want) break; if (mine.every(m => Math.hypot(m.x - c.x, m.z - c.z) > 46)) { c.main = !mine.length; c.n = mine.length; mine.push(c); } }
   VILLAGES.push(...mine); });
-const inVillage = (x, z, pad = 0) => VILLAGES.some(v => Math.abs(x - v.x) < v.r + pad && Math.abs(z - v.z) < v.r + pad && Math.hypot(x - v.x, z - v.z) < v.r + pad);
+const inVillage = (x, z, pad = 0) => VILLAGES.some(v => Math.abs(x - v.x) < v.r + pad && Math.abs(z - v.z) < v.r + pad && Math.hypot(x - v.x, z - v.z) < v.r + pad) || MAYA.some(m => Math.hypot(x - m.x, z - m.z) < m.r + 7 + pad);
 POLYCAP = false; // island vegetation stays smooth
 // ---------- trees: smooth round trees and curved palms with coconuts (instanced) ----------
 const trunkM = soft('#7a5a3c'), leafRound = new T.MeshLambertMaterial({ color: 0xffffff }), leafPalm = new T.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: T.DoubleSide, emissive: 0x23401a }), nutM = soft('#6b4a22');
@@ -882,6 +907,43 @@ trees.forEach(treeM);
   scene.add(im); }
 // ---------- caves (rock tunnel + crystal chamber with a treasure) and waterfalls ----------
 const CAVES = [], FALLS = [], PENDING_W = [], caveRoofM = Object.assign(new T.MeshLambertMaterial({ color: 0x8e877a, transparent: true }), { userData: { smooth: 1 } }), caveInM = Object.assign(new T.MeshLambertMaterial({ color: 0x3a342e, side: T.BackSide }), { userData: { smooth: 1 } });
+// ---- Maya ruins: meshes ----
+const glyphTex = canTex((g, n) => { g.fillStyle = '#b5ab90'; g.fillRect(0, 0, n, n); g.strokeStyle = '#6d6550'; g.lineWidth = 3;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const x = c * n / 4 + 6, y = r * n / 4 + 6, w = n / 4 - 12; g.strokeRect(x, y, w, w); g.beginPath();
+    const k = (r * 4 + c) % 5; if (k === 0) { g.arc(x + w / 2, y + w / 2, w * 0.3, 0, TAU); } else if (k === 1) { g.moveTo(x + 4, y + w - 4); g.lineTo(x + w / 2, y + 4); g.lineTo(x + w - 4, y + w - 4); }
+    else if (k === 2) { g.moveTo(x + 4, y + w / 2); g.lineTo(x + w - 4, y + w / 2); g.moveTo(x + w / 2, y + 4); g.lineTo(x + w / 2, y + w - 4); } else if (k === 3) { g.rect(x + w * 0.25, y + w * 0.25, w * 0.5, w * 0.5); } else { g.arc(x + w / 2, y + w * 0.4, w * 0.18, 0, TAU); g.moveTo(x + w * 0.2, y + w * 0.8); g.lineTo(x + w * 0.8, y + w * 0.8); } g.stroke(); } }, 256);
+const mayaStone = Object.assign(new T.MeshLambertMaterial({ color: 0xbdb39a }), { userData: { smooth: 1 } }), mayaDark = Object.assign(new T.MeshLambertMaterial({ color: 0x8c836c }), { userData: { smooth: 1 } });
+const mayaMoss = Object.assign(new T.MeshLambertMaterial({ color: 0x6f8f4a }), { userData: { smooth: 1 } }), mayaGlyph = Object.assign(new T.MeshLambertMaterial({ map: glyphTex }), { userData: { smooth: 1, keepMap: 1 } });
+const mayaJade = Object.assign(new T.MeshLambertMaterial({ color: 0x3fe0a0, emissive: 0x1a8a5a }), { userData: { smooth: 1 } });
+const MAYA_COL = [];
+for (const m of MAYA) { const g = new T.Group(); g.position.set(m.x, m.y0, m.z); g.rotation.y = -m.ry; const I = m.I, n = ISL.indexOf(I);
+  const B = (w, h, d, mat, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); g.add(b); return b; };
+  if (m.kind === 'pyr') {
+    for (let k = 0; k < MP_T; k++) { const a = MP_A - k * MP_S; B(a * 2, MP_H + (k ? 0 : 5), a * 2, k % 2 ? mayaDark : mayaStone, 0, (k + 0.5) * MP_H - (k ? 0 : 2.5), 0); B(a * 2 + 0.12, 0.18, a * 2 + 0.12, mayaDark, 0, (k + 1) * MP_H - 0.05, 0);
+      if (k < 3) for (const sx of [-1, 1]) B(0.5, 0.25, a * 1.2, mayaMoss, sx * (a - 0.1), (k + 1) * MP_H + 0.02, 0); }
+    // front staircase with side balustrades
+    const top = MP_A - (MP_T - 1) * MP_S, L = MP_A + 0.8 - top, H = MP_T * MP_H, steps = MP_T * 4;
+    for (let k = 0; k < steps; k++) { const f = (k + 1) / steps; B(3, H * f - H * (k / steps) + 0.02, L / steps + 0.02, mayaStone, 0, H * (k + 0.5) / steps, MP_A + 0.8 - L * (k + 0.5) / steps); B(3, H * k / steps + 0.01, L / steps, mayaStone, 0, H * k / steps / 2, MP_A + 0.8 - L * (k + 0.5) / steps); }
+    for (const sx of [-1, 1]) { const ramp = new T.Mesh(new T.BoxGeometry(0.5, 0.6, Math.hypot(L, H)), mayaDark); ramp.position.set(sx * 1.75, H / 2 + 0.2, MP_A + 0.8 - L / 2); ramp.rotation.x = Math.atan2(H, L); g.add(ramp); }
+    // temple on top: walls, a dark doorway, a carved frieze and a roof comb; a jade relic glows inside
+    const ty = MP_T * MP_H; B(4.4, 2.6, 4.4, mayaStone, 0, ty + 1.3, -0.4); B(1.3, 1.9, 0.3, new T.MeshBasicMaterial({ color: 0x0c0a08 }), 0, ty + 0.95, 1.85);
+    B(4.6, 0.7, 4.6, mayaGlyph, 0, ty + 2.95, -0.4); B(3.2, 0.5, 3.2, mayaDark, 0, ty + 3.5, -0.4); B(2.4, 2.2, 0.4, mayaGlyph, 0, ty + 4.8, -0.4);
+    const orb = new T.Mesh(new T.IcosahedronGeometry(0.35, 2), mayaJade); orb.position.set(0, ty + 1.2, 0.9); g.add(orb); m.orb = orb;
+    for (const [sx, sz] of [[-1, 1], [1, 1]]) { const st = B(0.9, 1.4, 0.9, mayaGlyph, sx * 2.6, ty + 0.7, sz * 2.4); }
+    PENDING_W.push({ kind: 'maya', land: 1, n: 'Đền Kim Tự Tháp Maya', x: m.x, z: m.z, r: MP_A + 6, chest: { x: m.x, z: m.z, id: 'maya' + n, relic: 1 } });
+    // carved stelae in front of the pyramid
+    for (const sx of [-1, 1]) { const st = new T.Group(), sl = new T.Mesh(new T.BoxGeometry(1.2, 3.2, 0.45), mayaGlyph); sl.position.y = 1.6; st.add(sl); const cap = new T.Mesh(new T.BoxGeometry(1.4, 0.3, 0.6), mayaDark); cap.position.y = 3.3; st.add(cap);
+      const lx = sx * 4.5, lz = MP_A + 4, c = Math.cos(-m.ry), s = Math.sin(-m.ry), wx = m.x + lx * c + lz * s, wz = m.z - lx * s + lz * c; st.position.set(wx, islH1(I, wx, wz) - 0.2, wz); st.rotation.y = -m.ry; scene.add(st); MAYA_COL.push([wx, wz, 0.9]); }
+  } else { // round observatory tower on a platform
+    B(10, 5, 10, mayaStone, 0, -1.1, 0); B(10.2, 0.2, 10.2, mayaDark, 0, 1.25, 0);
+    const cy = new T.Mesh(new T.CylinderGeometry(2.8, 3.1, 6.5, 24), mayaStone); cy.position.y = 1.2 + 3.25; g.add(cy);
+    const band = new T.Mesh(new T.CylinderGeometry(2.95, 2.95, 0.8, 24), mayaGlyph); band.position.y = 1.2 + 5.6; g.add(band);
+    const dome = new T.Mesh(new T.SphereGeometry(2.8, 20, 10, 0, TAU, 0, PI / 2), mayaDark); dome.position.y = 1.2 + 6.5; g.add(dome);
+    const door = new T.Mesh(new T.BoxGeometry(1.0, 1.8, 0.2), new T.MeshBasicMaterial({ color: 0x0c0a08 })); door.position.set(0, 1.2 + 0.9, 3.0); g.add(door);
+    for (let k = 0; k < 4; k++) { const w = new T.Mesh(new T.BoxGeometry(0.5, 0.7, 0.2), new T.MeshBasicMaterial({ color: 0x0c0a08 })); const a = k / 4 * TAU + PI / 4; w.position.set(Math.sin(a) * 2.75, 1.2 + 7.4, Math.cos(a) * 2.75); w.rotation.y = a; g.add(w); }
+    MAYA_COL.push([m.x, m.z, 3.3]);
+    PENDING_W.push({ kind: 'mayat', land: 1, n: 'Tháp quan sát Maya', x: m.x, z: m.z, r: 12 }); }
+  scene.add(g); m.g = g; }
 const crystalM = [0x5ff2ff, 0xb07aff, 0x7affc0].map(c => Object.assign(new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, transparent: true, opacity: 0.9 }), { userData: { smooth: 1, noSh: 1 } }));
 const caveL = new T.PointLight(0x7ae8ff, 0, 22, 1.2); scene.add(caveL);
 POLYCAP = false;
@@ -1320,6 +1382,73 @@ function updateWonders(t, dt) {
       if (Date.now() - last > 30 * 60000) { localStorage.setItem(key, Date.now());
         const loot = w.chest.relic ? { ach: 80 + Math.floor(Math.random() * 41), torch: 2, arrow: 6 } : w.chest.cave ? { ach: 30 + Math.floor(Math.random() * 31), torch: 3, cooked: 2, arrow: 5 } : w.chest.pearl ? { ach: 40, cooked: 3, arrow: 8, torch: 2 } : { ach: 20 + Math.floor(Math.random() * 31), wood: 15 + Math.floor(Math.random() * 20), arrow: 4 + Math.floor(Math.random() * 6), spear: 1, cooked: 2 };
         give(loot); toast(w.chest.relic ? 'Thánh tích ban phước: ' + Object.entries(loot).map(([k, n]) => n + ' ' + ITEM_N[k].toLowerCase()).join(', ') : w.chest.pearl ? 'Trai khổng lồ nhả ra ngọc trai và kho báu nhỏ!' : 'Mở rương kho báu: ' + Object.entries(loot).map(([k, n]) => n + ' ' + ITEM_N[k].toLowerCase()).join(', ')); } } } }
+// ---------- sunken treasures: 20 kinds plus lost ACH coins on the seabed, the deeper the richer ----------
+// synced for everyone: slot s holds a treasure derived from hash(s, gen); picking it bumps world/loot/{s} so a new one appears elsewhere
+const TR = [ // [name, value in ACH, colour, shape]
+  ['Vỏ ốc xà cừ', 5, '#f4d9c6', 'shell'], ['Sao biển hoá thạch', 6, '#ff9a5a', 'star'], ['Đồng xu đồng cổ', 8, '#c98a4a', 'coins'], ['Chai thư cổ', 10, '#7fd6b8', 'bottle'], ['Vòng tay đồng', 12, '#d0a050', 'ring'],
+  ['Ngọc trai trắng', 18, '#f4f6ff', 'pearl'], ['Cành san hô đỏ', 22, '#ff4a5a', 'coral'], ['Dao găm hải tặc', 26, '#cfd8e0', 'dagger'], ['Bình gốm cổ', 30, '#5aa0d8', 'vase'], ['Đồng hồ cát thuỷ thủ', 35, '#e8c070', 'hourglass'],
+  ['Ngọc trai đen', 50, '#3a3550', 'pearl'], ['Nhẫn bạc khảm ngọc', 60, '#d8e4ee', 'ring'], ['Thỏi bạc', 75, '#dfe8f0', 'bar'], ['La bàn đồng thau', 85, '#d8a848', 'compass'], ['Mặt nạ ngọc bích', 100, '#3fd08a', 'mask'],
+  ['Thỏi vàng', 130, '#ffcc33', 'bar'], ['Vương miện vàng', 170, '#ffd040', 'crown'], ['Tượng thần ngọc', 210, '#4af0c0', 'statue'], ['Hộp châu báu', 260, '#b8742a', 'chest'], ['Tim Đại Dương', 400, '#3ab8ff', 'gem']];
+const TKEYS = TR.map((_, i) => 't' + i), TRV = Object.fromEntries(TR.map((t, i) => ['t' + i, t[1]])), TIER_N = ['vùng nước nông', 'sườn đảo', 'vực sâu', 'đáy đại dương'];
+const LOOT_N = MOB ? 72 : 96, LOOTG = {}, LOOT = [];
+const hr = (s, g, k) => { let h = Math.imul(s + 1, 0x9E3779B1) ^ Math.imul(g + 7, 0x85EBCA77) ^ Math.imul(k + 13, 0xC2B2AE3D); h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
+function lootSpot(s, g) {
+  for (let tr = 0; tr < 16; tr++) { const r = k => hr(s, g * 41 + tr, k), mode = s % 3; let x, z;
+    if (mode < 2) { const I = ISL[Math.floor(r(0) * ISL.length)], th = r(1) * TAU, d = reOf(I, th) * (mode ? 1.18 + r(2) * 0.42 : 1.0 + r(2) * 0.22); x = I.x + Math.cos(th) * d; z = I.z + Math.sin(th) * d; }
+    else { const a = r(1) * TAU, d = 120 + Math.sqrt(r(2)) * 950; x = Math.cos(a) * d; z = Math.sin(a) * d; }
+    const y = seabed(x, z); if (y > -1.6 || inCaveOrWonder(x, z)) continue;
+    const far = Math.min(...ISL.map(I => Math.hypot(x - I.x, z - I.z) - I.R * 1.6)), dep = -y, tier = dep < 4 ? 0 : dep < 8 ? 1 : dep < 11.5 || far < 60 ? 2 : 3;
+    if (r(3) < 0.2) return { x, z, y, tier, type: -1, amt: Math.round((4 + r(4) * 8) * Math.pow(tier + 1, 1.5)) };
+    let k = Math.floor(r(4) * 5); if (k === 4 && r(5) < 0.55) k = Math.floor(r(6) * 4); // the top item of each tier is rarer
+    return { x, z, y, tier, type: tier * 5 + k }; }
+  return null; }
+function inCaveOrWonder(x, z) { return WONDERS.some(w => !w.land && Math.hypot(x - w.x, z - w.z) < 6); }
+const lootGeo = {}, lootMat = {};
+function lootShape(sh, col) {
+  const g = new T.Group(), key = col, M = lootMat[key] || (lootMat[key] = new T.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.35, metalness: /bar|coins|ring|crown|compass|dagger/.test(sh) ? 0.75 : 0.15 }));
+  const dark = lootMat.dk || (lootMat.dk = new T.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.8 }));
+  const add = (geo, m, x, y, z, rx, ry, rz) => { const o = new T.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); g.add(o); return o; };
+  const G = (id, f) => lootGeo[id] || (lootGeo[id] = f());
+  if (sh === 'shell') { add(G('shell', () => new T.ConeGeometry(0.22, 0.5, 10, 1, true)), M, 0, 0.12, 0, PI / 2.3); add(G('shellb', () => new T.SphereGeometry(0.2, 12, 8)), M, 0, 0.12, 0.18); }
+  else if (sh === 'star') { const s = new T.Shape(); for (let k = 0; k < 10; k++) { const a = k * PI / 5, rr = k % 2 ? 0.12 : 0.34; s[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } add(G('star', () => new T.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false })), M, 0, 0.05, 0, -PI / 2); }
+  else if (sh === 'coins') { for (let k = 0; k < 5; k++) add(G('coin', () => new T.CylinderGeometry(0.14, 0.14, 0.035, 14)), M, (k % 3 - 1) * 0.16, 0.02 + Math.floor(k / 3) * 0.04, (k % 2) * 0.1, 0.1 * k, 0, 0.12 * k); }
+  else if (sh === 'bottle') { add(G('bottle', () => new T.LatheGeometry([[0, 0], [0.13, 0], [0.14, 0.05], [0.14, 0.3], [0.06, 0.38], [0.05, 0.5], [0.06, 0.52]].map(([a, b]) => new T.Vector2(a, b)), 12)), M, 0, 0.13, 0, 0, 0, PI / 2); }
+  else if (sh === 'ring') { add(G('ring', () => new T.TorusGeometry(0.2, 0.05, 8, 20)), M, 0, 0.05, 0, PI / 2); add(G('gemS', () => new T.OctahedronGeometry(0.07)), lootMat.gm || (lootMat.gm = new T.MeshStandardMaterial({ color: 0x40e0ff, emissive: 0x40e0ff, emissiveIntensity: 0.6 })), 0.2, 0.08, 0); }
+  else if (sh === 'pearl') { add(G('clam', () => new T.SphereGeometry(0.3, 14, 8, 0, TAU, 0, PI / 2.2)), dark, 0, 0, 0, PI); add(G('clam', () => new T.SphereGeometry(0.3, 14, 8, 0, TAU, 0, PI / 2.2)), dark, 0, 0.02, -0.12, -0.9); add(G('pearl', () => new T.SphereGeometry(0.13, 16, 12)), M, 0, 0.1, 0.02); }
+  else if (sh === 'coral') { for (let k = 0; k < 5; k++) add(G('cor', () => new T.CylinderGeometry(0.03, 0.05, 0.5, 6)), M, 0, 0.22, 0, (k - 2) * 0.35, k * 1.3, (k % 2 - 0.5) * 0.5); }
+  else if (sh === 'dagger') { add(G('blade', () => new T.BoxGeometry(0.06, 0.02, 0.5)), M, 0, 0.04, 0.12); add(G('hilt', () => new T.BoxGeometry(0.26, 0.05, 0.05)), lootMat.au || (lootMat.au = new T.MeshStandardMaterial({ color: 0xd8a848, metalness: 0.8, roughness: 0.3, emissive: 0x553300 })), 0, 0.04, -0.14); add(G('grip', () => new T.CylinderGeometry(0.03, 0.03, 0.18, 6)), dark, 0, 0.04, -0.25, PI / 2); }
+  else if (sh === 'vase') { add(G('vase', () => new T.LatheGeometry([[0, 0], [0.12, 0], [0.22, 0.15], [0.2, 0.32], [0.09, 0.44], [0.12, 0.5]].map(([a, b]) => new T.Vector2(a, b)), 14)), M, 0, 0.18, 0, 0, 0, 1.25); }
+  else if (sh === 'hourglass') { add(G('hgc', () => new T.ConeGeometry(0.14, 0.2, 10)), M, 0, 0.3, 0, PI); add(G('hgc', () => new T.ConeGeometry(0.14, 0.2, 10)), M, 0, 0.1, 0); for (const y of [0, 0.4]) add(G('hgp', () => new T.CylinderGeometry(0.18, 0.18, 0.04, 10)), dark, 0, y, 0); }
+  else if (sh === 'bar') { for (let k = 0; k < 3; k++) add(G('bar', () => new T.BoxGeometry(0.44, 0.13, 0.2)), M, 0, 0.07 + (k === 2 ? 0.13 : 0), k === 2 ? 0 : (k - 0.5) * 0.22); }
+  else if (sh === 'compass') { add(G('cmp', () => new T.CylinderGeometry(0.2, 0.22, 0.08, 18)), M, 0, 0.04, 0); add(G('ndl', () => new T.ConeGeometry(0.03, 0.3, 4)), lootMat.rd || (lootMat.rd = new T.MeshStandardMaterial({ color: 0xff3030, emissive: 0x801010 })), 0, 0.1, 0, PI / 2); }
+  else if (sh === 'mask') { add(G('mask', () => new T.SphereGeometry(0.28, 16, 10, 0, PI)), M, 0, 0.06, 0, -PI / 2); }
+  else if (sh === 'crown') { add(G('crb', () => new T.CylinderGeometry(0.22, 0.2, 0.14, 16, 1, true)), M, 0, 0.07, 0); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; add(G('crs', () => new T.ConeGeometry(0.05, 0.16, 5)), M, Math.sin(a) * 0.21, 0.21, Math.cos(a) * 0.21); } }
+  else if (sh === 'statue') { add(G('stb', () => new T.CylinderGeometry(0.16, 0.2, 0.1, 8)), dark, 0, 0.05, 0); add(G('stt', () => new T.CapsuleGeometry(0.11, 0.3, 4, 10)), M, 0, 0.35, 0); add(G('sth', () => new T.SphereGeometry(0.11, 12, 10)), M, 0, 0.66, 0); }
+  else if (sh === 'chest') { add(G('chb', () => new T.BoxGeometry(0.6, 0.32, 0.4)), dark, 0, 0.16, 0); add(G('chl', () => new T.CylinderGeometry(0.2, 0.2, 0.6, 12, 1, false, 0, PI)), dark, 0, 0.32, -0.02, 0, 0, PI / 2).rotation.set(-0.6, 0, PI / 2); add(G('chg', () => new T.SphereGeometry(0.08, 8, 6)), lootMat.au || M, 0.1, 0.34, 0.08); add(G('chg', () => new T.SphereGeometry(0.08, 8, 6)), M, -0.1, 0.33, 0.1); }
+  else if (sh === 'gem') { add(G('gem', () => new T.OctahedronGeometry(0.3, 0)), M, 0, 0.32, 0).scale.set(1, 1.4, 1); }
+  else if (sh === 'ach') { const am = lootMat.ach || (lootMat.ach = new T.MeshStandardMaterial({ color: 0xf2c44a, emissive: 0xf2c44a, emissiveIntensity: 0.4, metalness: 0.8, roughness: 0.3 })); for (let k = 0; k < 9; k++) add(G('coin', () => new T.CylinderGeometry(0.14, 0.14, 0.035, 14)), am, Math.cos(k * 2.4) * 0.05 * k, 0.02 + (k < 4 ? k * 0.035 : 0), Math.sin(k * 2.4) * 0.05 * k, 0.15 * (k % 3), 0, 0.1 * (k % 4)); }
+  g.scale.setScalar(1.7); g.traverse(o => { if (o.isMesh) o.castShadow = false; }); return g; }
+function lootBuild(s) { const old = LOOT[s]; if (old && old.g) { scene.remove(old.g); }
+  const g0 = LOOTG[s] || 0, it = lootSpot(s, g0); LOOT[s] = it ? Object.assign(it, { s, gen: g0 }) : { s, gen: g0, none: 1 }; if (!it) return;
+  const col = it.type < 0 ? '#f2c44a' : TR[it.type][2], g = new T.Group(); g.add(lootShape(it.type < 0 ? 'ach' : TR[it.type][3], col));
+  const glow = mkSprite(glowTex, 2.2 + it.tier * 0.9, { blending: T.AdditiveBlending, color: new T.Color(col).lerp(new T.Color(0xffffff), 0.3) }); glow.position.y = 0.45; g.add(glow); it.glow = glow;
+  g.position.set(it.x, it.y + 0.05, it.z); g.rotation.y = hr(s, g0, 9) * TAU; g.visible = false; scene.add(g); it.g = g; }
+for (let s = 0; s < LOOT_N; s++) lootBuild(s);
+function onLoot(d) { d = d || {}; for (let s = 0; s < LOOT_N; s++) { const g = +d[s] || 0; if ((LOOTG[s] || 0) !== g) { LOOTG[s] = g; lootBuild(s); } } }
+let lootHint = 0;
+function pickLoot(it) { if (it.busy) return; it.busy = true; const s = it.s, g0 = it.gen;
+  const award = () => { const dm = Math.round(-it.y);
+    if (it.type < 0) { give({ ach: it.amt }); toast('Nhặt được ' + it.amt + ' ACH bị rơi dưới đáy biển (sâu ' + dm + ' m)'); }
+    else { INV['t' + it.type]++; invUI(); const t = TR[it.type]; toast('Tìm thấy bảo vật: ' + t[0] + ' · trị giá ' + t[1] + ' ACH (sâu ' + dm + ' m). Bán ở cửa hàng'); SFX.play(it.tier >= 2 ? 'cheer' : 'pick'); }
+    save(); };
+  if (netOn) NET.txn('world/loot/' + s, q => ((+q || 0) === g0 ? g0 + 1 : undefined)).then(r => { if (r.committed) { award(); LOOTG[s] = g0 + 1; lootBuild(s); } else { it.busy = false; toast('Người khác vừa nhặt mất bảo vật này'); } }).catch(() => { it.busy = false; });
+  else { award(); LOOTG[s] = g0 + 1; try { localStorage.setItem('os-loot', JSON.stringify(LOOTG)); } catch (e) {} lootBuild(s); } }
+try { if (!new URLSearchParams(location.search).has('nolootls')) { const d = JSON.parse(localStorage.getItem('os-loot') || 'null'); if (d) onLoot(d); } } catch (e) {}
+function updateLoot(t) { const diving = playing && P.swim && P.depth > 0 && !P.dead;
+  for (const it of LOOT) { if (!it || it.none || !it.g) continue; const d = Math.hypot(P.x - it.x, P.z - it.z); it.g.visible = d < 120;
+    if (!it.g.visible) continue; it.g.children[0].rotation.y = t * 0.4; it.glow.material.opacity = 0.55 + 0.35 * Math.sin(t * 2.2 + it.s);
+    if (diving && d < 3.2 && Math.abs(P.y - it.y) < 3.6) pickLoot(it);
+    else if (playing && P.swim && !diving && d < 14 && performance.now() - lootHint > 25000) { lootHint = performance.now(); toast('Có thứ gì lấp lánh dưới đáy biển gần đây. Lặn xuống (Q) để nhặt'); } } }
 ME.chestM = makeChest(); deck.add(ME.chestM);
 // ---------- raft flag: tall pole (3x the old mast), waving cloth, movable, with selectable skins ----------
 const FLAG_SKINS = [['ach', '3DARCHTECH'], ['vn', 'Việt Nam'], ['pirate', 'Hải tặc'], ['ocean', 'Đại dương'], ['sunset', 'Hoàng hôn'], ['jungle', 'Rừng xanh']];
@@ -2123,7 +2252,11 @@ function updateBoar(b, t, dt) {
 
 // ---------- natives: every island is ruled by one tribe. Hurt one of them and the whole tribe hunts you;
 // pay tribute (ACH) to an elder and its warriors protect you (the bigger payer wins a quarrel); hire warriors to follow you ----------
-const NAT = [], TRIBES = {}; let natSeenHunt = new Set();
+const NAT = [], TRIBES = {}, NATD = {}; let natSeenHunt = new Set(), compFoe = null;
+function onNatives(all) { all = all || {}; for (const k in NATD) delete NATD[k]; Object.assign(NATD, all); const tn = natNow();
+  for (const n of NAT) { const du = NATD[n.id]; if (du && du > tn && !n.dead) { n.dead = true; n.hp = 0; n.deadT = (du - tn) / 1000; } } }
+// deterministic per-native random numbers, so every player sees villagers walk to the same spots
+const nrnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 const natNow = () => (typeof NET !== 'undefined' && NET.now ? NET.now() : Date.now());
 const tribeOf = I => TRIBES[I.tribe] || (TRIBES[I.tribe] = { hunt: {}, trib: {} });
 const huntedBy = (I, uid = ME_ID.uid) => (tribeOf(I).hunt[uid] || 0) > natNow();
@@ -2136,15 +2269,15 @@ const spearHand = () => { const m = new T.Mesh(spearGeo, vcM); m.rotation.x = PI
 function makeNative(v, role, i) { const k = role === 'elder' ? 'danlang3' : role === 'warrior' ? (i % 2 ? 'danlang2' : 'danlang1') : (i % 2 ? 'danlang1' : 'danlang2');
   const a = buildAvatar(k); scene.add(a.body); patchAll && patchAll(); if (role === 'warrior') a.armR.add(spearHand());
   const ang = i * 1.3 + v.n, r = role === 'elder' ? 2.4 : role === 'warrior' ? 12 : 5, x = v.x + Math.cos(ang) * r, z = v.z + Math.sin(ang) * r;
-  const n = { a, v, I: v.I, role, elder: role === 'elder', kind: 'native', x, z, y: islH1(v.I, x, z), tx: x, tz: z, wait: i * 1.5, ph: i, dir: 0, hp: role === 'warrior' ? 70 : 50, max: role === 'warrior' ? 70 : 50, dead: false, hit: 0, cool: 0, thr: 2 + i, jab: 0, hx: x, hz: z };
-  NAT.push(n); return n; }
+  const id = VILLAGES.indexOf(v) + '_' + i; const n = { id, seed: VILLAGES.indexOf(v) * 7 + i * 3, a, v, I: v.I, role, elder: role === 'elder', kind: 'native', x, z, y: islH1(v.I, x, z), tx: x, tz: z, wait: i * 1.5, ph: i, dir: 0, hp: role === 'warrior' ? 70 : 50, max: role === 'warrior' ? 70 : 50, dead: false, hit: 0, cool: 0, thr: 2 + i, jab: 0, hx: x, hz: z };
+  NAT.push(n); const du = NATD[id]; if (du && du > natNow()) { n.dead = true; n.hp = 0; n.deadT = (du - natNow()) / 1000; } return n; }
 function natSpawn(n) { n.dead = false; n.hp = n.max; n.x = n.hx; n.z = n.hz; n.tx = n.x; n.tz = n.z; n.a.body.rotation.set(0, 0, 0); n.a.body.visible = true; }
 // an angry animal close to the player that the tribe (or a hired warrior) should deal with
 function threatNear(x, z, r) { let best = null, bd = r; for (const b of boars) { if (b.dead || !(b.angry > 0) || !(b.wolf || b.tiger || b.croc)) continue; const d = Math.hypot(b.x - x, b.z - z); if (d < bd) { bd = d; best = b; } } return best; }
 function natHit(n, dmg, byComp) { if (n.dead) return; n.hp -= dmg; n.hit = 0.3;
   const I = n.I; if (!byComp && !huntedBy(I)) { setHunt(I, ME_ID.uid, 5 * 60e3); if (tribOf(I) > 0 && netOn) NET.remove('world/tribes/' + I.tribe + '/trib/' + ME_ID.uid); delete tribeOf(I).trib[ME_ID.uid];
     toast('Bạn đã tấn công người của ' + I.tribeN + '! Cả bộ lạc đang săn lùng bạn (5 phút)'); SFX.play('hurt'); }
-  if (n.hp <= 0) { n.dead = true; n.deadT = 90; toast(n.elder ? 'Già làng đã ngã xuống!' : 'Một người thổ dân đã ngã xuống'); } }
+  if (n.hp <= 0) { n.dead = true; n.deadT = 90; if (netOn) NET.set('world/natives/' + n.id, natNow() + 90e3); toast(n.elder ? 'Già làng đã ngã xuống!' : 'Một người thổ dân đã ngã xuống'); } }
 function natMove(n, tx, tz, sp, dt) { const dx = tx - n.x, dz = tz - n.z, d = Math.hypot(dx, dz); if (d < 0.15) return false;
   const st = Math.min(d, sp * dt), nx = n.x + dx / d * st, nz = n.z + dz / d * st; if (islH1(n.I, nx, nz) < 0.35) return false;
   n.x = nx; n.z = nz; n.dir += wrapA(Math.atan2(dx, dz) - n.dir) * Math.min(1, dt * 8); return true; }
@@ -2162,21 +2295,24 @@ function updateVillages(t, dt) {
       v.npcs = roles.map((r, i) => makeNative(v, r, i));
       if (Math.hypot(P.x - v.x, P.z - v.z) < 60) toast(huntedBy(v.I) ? 'Cẩn thận! ' + v.I.tribeN + ' đang săn lùng bạn' : 'Bạn đã vào lãnh thổ của ' + v.I.tribeN + '. Hãy cống nạp ACH cho già làng để được bảo vệ'); }
     const hunted = huntedBy(v.I) && myI === v.I, prot = !hunted && myI === v.I && tribOf(v.I) > 0, threat = prot ? threatNear(P.x, P.z, 28) : null;
+    const preys = []; if (hunted) preys.push({ me: true, x: P.x, z: P.z, y: P.y });
+    for (const o of others.values()) if (!o.dead && !o.swim && !o.inBoat && huntedBy(v.I, o.uid) && Math.abs(o.x - v.x) < 120 && Math.abs(o.z - v.z) < 120 && islOf(o.x, o.z) === v.I) preys.push({ o, x: o.x, z: o.z, y: o.y });
     for (const n of v.npcs) { const a = n.a; n.hit = Math.max(0, n.hit - dt); n.cool = Math.max(0, n.cool - dt); n.jab = Math.max(0, n.jab - dt); n.thr -= dt;
       if (n.dead) { n.deadT -= dt; a.body.rotation.z = Math.min(PI / 2, a.body.rotation.z + dt * 3); a.body.position.y = n.y - 0.3; a.body.visible = n.deadT > 60; if (n.deadT <= 0) natSpawn(n); continue; }
       a.body.visible = true; let moving = false, run = false; const dp = Math.hypot(P.x - n.x, P.z - n.z);
-      if (hunted && !n.elder && dp < 80) { // the whole tribe chases the offender; warriors also throw spears
-        run = true; moving = dp > 1.5 && natMove(n, P.x, P.z, n.role === 'warrior' ? 6.0 : 5.0, dt); if (dp < 2.4) n.dir = Math.atan2(P.x - n.x, P.z - n.z);
-        if (dp < 1.9 && n.cool <= 0) { const dm = n.role === 'warrior' ? 10 : 6; n.cool = 1.5; n.jab = 0.35; hurt(dm, 'Bạn bị ' + v.I.tribeN.toLowerCase() + ' hạ gục'); toast('Thổ dân tấn công bạn! −' + dm); }
-        else if (n.role === 'warrior' && dp > 6 && dp < 18 && n.thr <= 0) { n.thr = 3.5 + Math.random() * 2; n.jab = 0.35; const from = new T.Vector3(n.x, n.y + 1.6, n.z), to = new T.Vector3(P.x, P.y + 1.0, P.z), aimX = P.x, aimZ = P.z;
-          launch('spear', from, to, () => { if (!P.dead && Math.hypot(P.x - aimX, P.z - aimZ) < 1.6) { hurt(12, 'Bạn bị giáo của thổ dân đâm trúng'); toast('Trúng giáo của thổ dân! −12'); } }); } }
+      let prey = null, pd = 80; for (const q of preys) { const d = Math.hypot(q.x - n.x, q.z - n.z); if (d < pd) { pd = d; prey = q; } }
+      if (prey && !n.elder) { // the whole tribe chases whoever offended it (other players see the same chase); warriors also throw spears
+        const qx = prey.x, qz = prey.z; run = true; moving = pd > 1.5 && natMove(n, qx, qz, n.role === 'warrior' ? 6.0 : 5.0, dt); if (pd < 2.4) n.dir = Math.atan2(qx - n.x, qz - n.z);
+        if (pd < 1.9 && n.cool <= 0) { const dm = n.role === 'warrior' ? 10 : 6; n.cool = 1.5; n.jab = 0.35; if (prey.me) { hurt(dm, 'Bạn bị ' + v.I.tribeN.toLowerCase() + ' hạ gục'); toast('Thổ dân tấn công bạn! −' + dm); } }
+        else if (n.role === 'warrior' && pd > 6 && pd < 18 && n.thr <= 0) { n.thr = 3.5 + nrnd(n.seed, Math.floor(t)) * 2; n.jab = 0.35; const from = new T.Vector3(n.x, n.y + 1.6, n.z), to = new T.Vector3(qx, (prey.y || n.y) + 1.0, qz), aimX = qx, aimZ = qz, me = prey.me;
+          launch('spear', from, to, () => { if (me && !P.dead && Math.hypot(P.x - aimX, P.z - aimZ) < 1.6) { hurt(12, 'Bạn bị giáo của thổ dân đâm trúng'); toast('Trúng giáo của thổ dân! −12'); } }); } }
       else if (threat && n.role === 'warrior' && Math.hypot(threat.x - n.x, threat.z - n.z) < 70) { // protecting a tribute payer from an angry animal
         const dt2 = Math.hypot(threat.x - n.x, threat.z - n.z); run = true; moving = dt2 > 1.6 && natMove(n, threat.x, threat.z, 6.2, dt);
         if (dt2 < 2.2 && n.cool <= 0) { n.cool = 1.3; n.jab = 0.35; n.dir = Math.atan2(threat.x - n.x, threat.z - n.z); dealDamage(threat, 8); if (!n.saidT || t - n.saidT > 20) { n.saidT = t; toast('Chiến binh ' + v.I.tribeN.replace('Bộ lạc ', '') + ' đang bảo vệ bạn'); } } }
       else if (n.elder) { n.dir = Math.atan2(v.x - n.x, v.z - n.z); if (dp < 6) n.dir = Math.atan2(P.x - n.x, P.z - n.z); }
       else { const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz), far = n.role === 'warrior';
-        if (d < 0.25 || Math.hypot(n.x - v.x, n.z - v.z) > 60) { if ((n.wait -= dt) <= 0) { const ang = Math.random() * TAU, r = far ? 10 + Math.random() * 22 : 3 + Math.random() * 5; n.tx = v.x + Math.cos(ang) * r; n.tz = v.z + Math.sin(ang) * r; n.wait = 2 + Math.random() * 5; if (islH1(v.I, n.tx, n.tz) < 0.8) { n.tx = v.x; n.tz = v.z; } } }
-        else moving = natMove(n, n.tx, n.tz, 1.1, dt); }
+        const slot = Math.floor((wT() + n.seed * 2.3) / 8); if (slot !== n.slot) { n.slot = slot; const ang = nrnd(n.seed, slot) * TAU, r = far ? 10 + nrnd(slot, n.seed) * 22 : 3 + nrnd(slot, n.seed) * 5; n.tx = v.x + Math.cos(ang) * r; n.tz = v.z + Math.sin(ang) * r; if (islH1(v.I, n.tx, n.tz) < 0.8) { n.tx = v.x; n.tz = v.z; } }
+        if (d > 0.25) moving = natMove(n, n.tx, n.tz, far ? 1.6 : 1.1, dt); }
       n.y = islH1(v.I, n.x, n.z); natAnim(n, t, dt, moving, run); } }
   if (myI && huntedBy(myI) && !natSeenHunt.has(myI.tribe)) { natSeenHunt.add(myI.tribe); toast(myI.tribeN + ' đang săn lùng bạn! Rời đảo hoặc cống nạp cho già làng để làm hoà'); }
   if (!myI) natSeenHunt.clear();
@@ -2202,11 +2338,12 @@ function updateComps(t, dt) {
   COMP.forEach((c, i) => { const a = c.a; c.cool = Math.max(0, c.cool - dt); c.jab = Math.max(0, c.jab - dt);
     if (P.inBoat || P.dead) { a.body.visible = false; c.x = P.x; c.z = P.z; return; } a.body.visible = true;
     const myI = islOf(P.x, P.z); let tgt = threatNear(P.x, P.z, 24) || (huntTgt && !huntTgt.dead && Math.hypot(huntTgt.x - P.x, huntTgt.z - P.z) < 45 ? huntTgt : null);
+    if (compFoe && performance.now() < compFoe.until) { const o = others.get(compFoe.uid); if (o && !o.dead && !o.inBoat && Math.hypot(o.x - P.x, o.z - P.z) < 30) tgt = o; } // whoever attacked me
     if (!tgt && myI && huntedBy(myI)) { let bd = 14; for (const n of NAT) if (!n.dead && n.I === myI && !n.elder) { const d = Math.hypot(n.x - P.x, n.z - P.z); if (d < bd) { bd = d; tgt = n; } } }
     let moving = false, run = false;
     if (tgt) { const dx = tgt.x - c.x, dz = tgt.z - c.z, d = Math.hypot(dx, dz); run = true;
       if (d > 1.7) { const st = Math.min(d - 1.6, 7.2 * dt); c.x += dx / d * st; c.z += dz / d * st; moving = true; } c.dir += wrapA(Math.atan2(dx, dz) - c.dir) * Math.min(1, dt * 8);
-      if (d < 2.3 && c.cool <= 0) { c.cool = 1.2; c.jab = 0.35; if (tgt.kind === 'native') natHit(tgt, 9, true); else dealDamage(tgt, 7); } }
+      if (d < 2.3 && c.cool <= 0) { c.cool = 1.2; c.jab = 0.35; if (tgt.kind === 'native') natHit(tgt, 9, true); else if (tgt.kind === 'player') netSend(tgt.uid, { t: 'pvp', d: 8, comp: 1 }); else dealDamage(tgt, 7); } }
     else { const ang = P.dir + PI + (i - (COMP.length - 1) / 2) * 0.7, dd = 2.2 + 0.4 * i, fx = P.x + Math.sin(ang) * dd, fz = P.z + Math.cos(ang) * dd, dx = fx - c.x, dz = fz - c.z, d = Math.hypot(dx, dz);
       if (d > 40) { c.x = fx; c.z = fz; } else if (d > 0.4) { const sp = Math.min(8, 1.5 + d * 1.6); run = sp > 5; const st = Math.min(d, sp * dt); c.x += dx / d * st; c.z += dz / d * st; moving = true; c.dir += wrapA(Math.atan2(dx, dz) - c.dir) * Math.min(1, dt * 6); }
       else c.dir += wrapA(P.dir - c.dir) * Math.min(1, dt * 2); }
@@ -2539,7 +2676,7 @@ function checkWarn() { for (const [k, [on, off, h, p]] of Object.entries(WARN)) 
 $('warn-ok').addEventListener('click', () => $('warn').classList.add('hidden'));
 
 // ---------- inventory, crafting, building ----------
-const INV = { ach: 200, wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30, spear: 0, bow: 0, arrow: 0, fish: 0 };
+const INV = { ach: 200, wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, floor: 30, stairs: 30, spear: 0, bow: 0, arrow: 0, fish: 0 }; for (const k of TKEYS) INV[k] = 0;
 const SLOTS = [
   { id: 'knife', tip: 'Dao: luôn cầm sẵn. Nút Tấn công hiện trên cá mập, heo rừng ở gần', held: true },
   { id: 'axe', tip: 'Rìu: nút Chặt cây hiện khi bạn đứng cạnh cây trên đảo' },
@@ -2595,7 +2732,7 @@ function invUI() {
 function setBuild(type) { if (type === 'floor' && buildL() === 0) { bLevel = 1; document.querySelectorAll('#blv [data-l]').forEach(o => o.setAttribute('aria-pressed', o.dataset.l === '1')); }
   buildType = type && (type === 'wreck' || INV[type] > 0) ? type : null; ghosts.visible = !!buildType && buildType !== 'wreck'; wreckHi.visible = false; rebuildGhosts(); invUI();
   if (buildType === 'wreck') toast('Nhấp vào tường, cửa, mái, cầu thang hoặc tấm bè ở mép để đập bỏ'); else if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
-const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (id === 'buildp' && on) landUI(); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus', 'shop'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
+const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (id === 'buildp' && on) landUI(); if (id === 'rel' && on) relUI(); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus', 'shop', 'rel'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.close, false)));
 $('act-craft').addEventListener('click', e => { e.currentTarget.blur(); openPanel('craft', $('craft').classList.contains('hidden')); });
 $('act-build').addEventListener('click', e => { e.currentTarget.blur(); if (buildType) { setBuild(null); openPanel('buildp', false); } else openPanel('buildp', $('buildp').classList.contains('hidden')); });
@@ -2778,6 +2915,7 @@ function collide() {
   if (P.swim && !P.wantBoat) { const hx = Math.sin(B.head), hz = Math.cos(B.head); for (const k of [-1.1, 0, 1.1]) push(B.x + hx * k, B.z + hz * k, 0.95); }
   for (const o of others.values()) if (!o.dead && !o.inBoat) push(o.x, o.z, 0.55);
   for (const d of drops) push(d.x, d.z, 0.5);
+  for (const [cx, cz, r] of MAYA_COL) if (Math.abs(cx - P.x) < 6 && Math.abs(cz - P.z) < 6) push(cx, cz, r);
 }
 
 // ---------- boat movement ----------
@@ -2852,7 +2990,7 @@ function updateSky() {
 
 // ---------- minimap ----------
 const MR = 1100, mctx = $('mm').getContext('2d'), MZ = [1, 2.5, 6]; let mzI = 0;
-const MKIND = { ship: ['#ffd24a', 'Thuyền đắm'], ruin: ['#e8d6a8', 'Tàn tích cổ'], bones: ['#f4efe0', 'Xương cá voi'], anchor: ['#c9a27a', 'Mỏ neo'], relic: ['#7ff8ff', 'Thánh tích'], cave: ['#b07aff', 'Hang động'], fall: ['#5fd0ff', 'Thác nước'] };
+const MKIND = { ship: ['#ffd24a', 'Thuyền đắm'], ruin: ['#e8d6a8', 'Tàn tích cổ'], bones: ['#f4efe0', 'Xương cá voi'], anchor: ['#c9a27a', 'Mỏ neo'], relic: ['#7ff8ff', 'Thánh tích'], cave: ['#b07aff', 'Hang động'], fall: ['#5fd0ff', 'Thác nước'], maya: ['#d8e070', 'Đền Maya'], mayat: ['#c9c08a', 'Tháp Maya'] };
 function setMapZoom(i) { mzI = clamp(i, 0, MZ.length - 1); $('mmw').classList.toggle('big', mzI > 0 && !MOB); drawMap(); }
 $('mm').addEventListener('click', () => setMapZoom((mzI + 1) % MZ.length)); $('mm-in').addEventListener('click', e => { e.stopPropagation(); setMapZoom(mzI + 1); }); $('mm-out').addEventListener('click', e => { e.stopPropagation(); setMapZoom(mzI - 1); });
 let mapFull = false;
@@ -3046,7 +3184,7 @@ function frame() {
   for (const b of boars) updateBoar(b, t, dt);
   updateVillages(t, dt); updateCaves(t); POND_U.uT.value = t; fallM.uniforms.uT.value = t; POND_U.uSky.value.copy(scene.fog.color); POND_U.uSun.value.copy(sunL.position).sub(sunL.target.position).normalize();
   updateNet(t, dt);
-  updateFish(t, dt, R); updateLife(t, dt, R); updateWonders(t, dt); updateSea(t);
+  updateFish(t, dt, R); updateLife(t, dt, R); updateWonders(t, dt); updateLoot(t); updateSea(t);
 
   if (playing) {
     const diving = P.swim && P.depth > 0 && !P.dead;
@@ -3085,11 +3223,10 @@ function frame() {
     if (show) { const k = P.aim ? P.aim.k : 0; $('reticle').style.transform = `translate(${RET.x}px,${RET.y}px) scale(${1.25 - 0.55 * k})`; $('reticle').classList.toggle('on', RET.on); } } $('charge').classList.toggle('hidden', !P.aim); if (P.aim) { $('charge-i').style.width = P.aim.k * 100 + '%'; $('charge-t').textContent = (P.weapon === 'bow' ? 'Kéo dây cung ' : 'Lực phóng lao ') + Math.round(P.aim.k * 100) + '%'; }
   { let shore = 0; for (const I of ISL) shore = Math.max(shore, 1 - clamp((Math.hypot(camera.position.x - I.x, camera.position.z - I.z) - I.R) / 90, 0, 1));
     SFX.update(dt, { under: isUnder, rain: WX.rain, storm: WX.storm, cloud: WX.cloud, day: SKY.day, shore, walk: playing && !P.dead && !P.swim && !P.inBoat && !P.sleep && P.mv > 0.5, ground: P.mode }); }
-  if (MOB && (++shF % 2 === 0)) renderer.shadowMap.needsUpdate = true; // phones refresh shadows every other frame
   renderer.render(scene, camera);
   // adaptive resolution: drop the pixel ratio when frames run slow, raise it back when there is headroom
   { PF.n++; PF.t += Math.min(rawDt, 0.25); if (PF.t > 2) { const fps = PF.n / PF.t; PF.n = 0; PF.t = 0;
-      const np = fps < 42 ? Math.max(0.6, PR * 0.85) : fps > 57 ? Math.min(PR_MAX, PR * 1.1) : PR; if (Math.abs(np - PR) > 0.02 && !document.hidden) { PR = np; renderer.setPixelRatio(PR); } } }
+      const np = fps < 42 ? Math.max(PR_MIN, PR * 0.85) : fps > 57 ? Math.min(PR_MAX, PR * 1.1) : PR; if (Math.abs(np - PR) > 0.02 && !document.hidden) { PR = np; renderer.setPixelRatio(PR); } } }
   updateFB();
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').style.opacity = 0;
   if ((uiT += dt) > 0.1 && playing) { uiT = 0; hud(); }
@@ -3106,7 +3243,7 @@ function hud() {
   else if (buildType) { title = 'Đang xây: ' + BUILD.find(b => b[0] === buildType)[1]; sub = 'Tầng ' + (buildL() + 1) + ' · ' + (buildType === 'stairs' ? 'Cầu thang đi lên theo hướng nhìn của camera. Xoay camera để đổi hướng' : (buildType === 'floor' && buildL() === 0 ? 'Tầng 1 là mặt bè, hãy chọn tầng 2 hoặc 3 trong bảng Xây dựng' : 'Nhấp vào ô sáng màu xanh để đặt · còn ' + INV[buildType])); }
   else if (P.mode === 'fly') { title = 'Sóng lớn!'; sub = 'Bạn bị hất khỏi bè'; danger = true; }
   else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
-  else if (P.mode === 'land' && islOf(P.x, P.z) && huntedBy(islOf(P.x, P.z))) { const I = islOf(P.x, P.z); title = 'Nguy hiểm · ' + I.tribeN + ' săn lùng bạn'; sub = 'Rời đảo, hoặc tới gặp già làng cống nạp ACH để làm hoà'; danger = true; }
+  else if (P.mode === 'land' && islOf(P.x, P.z) && huntedBy(islOf(P.x, P.z))) { const I = islOf(P.x, P.z); title = 'Nguy hiểm · ' + I.tribeN + ' săn lùng bạn'; sub = 'Rời đảo, hoặc mở Quan hệ (R) cống nạp 100 ACH để cầu hoà'; danger = true; }
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
   else if (P.mode === 'raft' && (viewAt(P.x, P.z) || {}).land) { const v = viewAt(P.x, P.z); title = sheltered ? 'Trong nhà trên đảo · Có mái che' : v === LAND ? 'Trên nền nhà của bạn' : 'Trên đất của ' + (v.nick || 'người khác'); sub = v === LAND ? 'Thuế đất ' + landFee(v.N) + ' ACH/ngày · ' + v.I.tribeN : 'Khu đất thuê của ' + v.I.tribeN; }
   else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level >= 1 ? (roofAt(P.x, P.z, P.level) ? 'Tầng ' + (P.level + 1) + ' · Có mái che' : 'Trên mái tầng ' + P.level) : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
@@ -3137,6 +3274,7 @@ const r2 = v => Math.round(v * 100) / 100;
 let netOn = false, presT = 0, presLast = '', presBeat = 0, saveT = 0, savedRev = -1, savedLand = -1, swingN = 0, wasSwing = false, worldT = 0, fbDrop = null, spawnSel = null, regMode = true;
 const unsubs = [];
 const REGROW = 15 * 60e3, NUTGROW = 4 * 60e3, DROP_TTL = 30 * 60e3, ITEM_N = { ach: 'ACH', floor: 'Sàn nhà', wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', fish: 'Cá sống' };
+TR.forEach((t, i) => { ITEM_N['t' + i] = t[0]; ICON['t' + i] = '<svg viewBox="0 0 40 40"><path d="M20 5l12 10-12 20L8 15z" fill="' + t[2] + '" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/><path d="M8 15h24M14 15l6 20 6-20M14 15l6-10 6 10" stroke="#fff" stroke-opacity=".45" fill="none"/></svg>'; });
 const INV0 = { ...INV };
 trees.forEach((t, i) => t.gi = i);
 const netSend = (uid, msg) => { if (netOn) NET.push('inbox/' + uid, Object.assign({ from: ME_ID.uid, nick: ME_ID.nick, at: NET.now() }, msg)).catch(e => console.warn(e)); };
@@ -3320,7 +3458,8 @@ function onInbox(all) {
       if (m.char && AVS[m.char] && m.char !== P.key) setChar(m.char); invUI(); save(); toast('Quản trị viên đã cập nhật tài khoản của bạn'); }
     else if (m.t === 'hit') { const s = sharks[m.i]; if (!s || s.dead) continue; s.hp -= m.d || 5; s.hit = 0.25; s.cool = Math.max(s.cool, 1.4);
       if (s.hp <= 0) { s.dead = true; s.deadT = 40; sharkDied(s); toast(m.nick + ' đã góp sức hạ một con cá mập quanh bè của bạn'); } }
-    else if (m.t === 'pvp') { if (P.dead) continue; hurt(Math.min(40, m.d || 10), 'Bạn bị ' + m.nick + ' hạ gục'); toast(m.nick + ' tấn công bạn −' + (m.d || 10));
+    else if (m.t === 'pvp') { if (P.dead) continue; const who = (m.comp ? 'Chiến binh của ' : '') + m.nick; hurt(Math.min(40, m.d || 10), 'Bạn bị ' + who + ' hạ gục'); toast(who + ' tấn công bạn −' + (m.d || 10));
+      if (m.from && COMP.length) { compFoe = { uid: m.from, until: performance.now() + 25000 }; if (!m.comp) toast('Chiến binh của bạn lao vào bảo vệ bạn!'); }
       const I = islOf(P.x, P.z); if (I && m.from && tribOf(I) > tribOf(I, m.from) && !huntedBy(I, m.from)) { setHunt(I, m.from, 3 * 60e3); toast(I.tribeN + ' đứng ra bảo vệ bạn và truy đuổi ' + m.nick + '!'); } }
     else if (m.t === 'stole') toast(m.nick + ' đã lấy ' + itemsText(m.items) + ' từ rương của bạn!');
     else if (m.t === 'offer') { if (m.give && m.ask) { offerQ.push(m); showOffer(); } }
@@ -3381,21 +3520,23 @@ let shopMode = 'buy', shopName = 'Cửa hàng';
 const achUI = () => { $('ach-b').innerHTML = ICON.ach + INV.ach.toLocaleString('vi-VN') + ' ACH'; if (!$('shop').classList.contains('hidden')) $('shop-ach').textContent = INV.ach.toLocaleString('vi-VN') + ' ACH'; };
 function shopUI() { $('shop-h').textContent = shopName; $('shop-ach').textContent = INV.ach.toLocaleString('vi-VN') + ' ACH';
   $('shop-buy').setAttribute('aria-pressed', shopMode === 'buy'); $('shop-sell').setAttribute('aria-pressed', shopMode === 'sell');
-  const buy = shopMode === 'buy', pr = k => buy ? SHOP[k] : Math.max(1, Math.floor(SHOP[k] / 2));
-  $('slist').innerHTML = Object.keys(SHOP).map(k => { const can = buy ? INV.ach >= pr(k) : INV[k] > 0;
+  const buy = shopMode === 'buy', pr = k => buy ? SHOP[k] : sellP(k), tk = buy ? [] : TKEYS.filter(k => INV[k] > 0);
+  $('slist').innerHTML = (buy ? '' : '<p class="shop-sec">Bảo vật lặn biển · bán đúng giá trị' + (tk.length ? '' : ': chưa có. Lặn xuống đáy biển để tìm, càng sâu càng quý') + '</p>' + (tk.length ? '<div class="row" style="margin:0 0 8px"><button id="sell-tr">Bán tất cả bảo vật · ' + tk.reduce((a, k) => a + TRV[k] * INV[k], 0) + ' ACH</button></div>' : '')) + [...tk, ...Object.keys(SHOP)].map(k => { const can = buy ? INV.ach >= pr(k) : INV[k] > 0;
     return `<div class="bi">${ICON[k] || ''}<div><b>${ITEM_N[k]}</b><small><span class="price">${pr(k)} ACH</span> / cái · đang có ${INV[k]}</small></div><input type="number" min="1" value="1" id="sq-${k}" aria-label="Số lượng ${ITEM_N[k]}" ${can ? '' : 'disabled'}><div class="btns"><button data-shop="${k}" ${can ? '' : 'disabled'}>${buy ? 'Mua' : 'Bán'}</button></div></div>`; }).join('');
-  $('slist').querySelectorAll('[data-shop]').forEach(b => b.addEventListener('click', () => shopAct(b.dataset.shop))); }
+  $('slist').querySelectorAll('[data-shop]').forEach(b => b.addEventListener('click', () => shopAct(b.dataset.shop)));
+  if ($('sell-tr')) $('sell-tr').addEventListener('click', () => { let c = 0, n = 0; for (const k of TKEYS) if (INV[k] > 0) { c += TRV[k] * INV[k]; n += INV[k]; INV[k] = 0; } INV.ach += c; toast('Đã bán ' + n + ' bảo vật · +' + c + ' ACH'); SFX.play('cheer'); invUI(); shopUI(); save(); }); }
+const sellP = k => k in TRV ? TRV[k] : Math.max(1, Math.floor(SHOP[k] / 2));
 function shopAct(k) { const n = Math.max(1, Math.floor(+$('sq-' + k).value || 1));
   if (shopMode === 'buy') { const c = SHOP[k] * n; if (INV.ach < c) { toast('Không đủ ACH (cần ' + c + ')'); return; } INV.ach -= c; INV[k] += n; toast('Đã mua ' + n + ' ' + ITEM_N[k].toLowerCase() + ' · −' + c + ' ACH'); }
-  else { const m = Math.min(n, INV[k]); if (!m) return; const c = Math.max(1, Math.floor(SHOP[k] / 2)) * m; INV[k] -= m; INV.ach += c; toast('Đã bán ' + m + ' ' + ITEM_N[k].toLowerCase() + ' · +' + c + ' ACH'); }
+  else { const m = Math.min(n, INV[k]); if (!m) return; const c = sellP(k) * m; INV[k] -= m; INV.ach += c; toast('Đã bán ' + m + ' ' + ITEM_N[k].toLowerCase() + ' · +' + c + ' ACH'); }
   SFX.play('pick'); invUI(); shopUI(); save(); }
 let shopTribe = null;
 function openShop(name, I) { shopName = name || 'Cửa hàng'; shopTribe = I || null; openPanel('shop', true); shopUI(); tribeUI(); }
 function tribeUI() { const el = $('tribe'), I = shopTribe; el.classList.toggle('hidden', !I); if (!I) return;
   const mine = tribOf(I), top = topTrib(I), hunted = huntedBy(I), esc = q => String(q || '?').replace(/[<&]/g, '');
   const st = hunted ? '<span class="st bad">Đang săn lùng bạn</span>' : mine > 0 ? (top && top.uid !== ME_ID.uid ? '<span class="st ok">Đang bảo vệ bạn</span> (người cống nạp nhiều nhất: ' + esc(top.n) + ' · ' + top.a + ' ACH, được ưu tiên hơn)' : '<span class="st ok">Đang bảo vệ bạn · bạn được ưu tiên nhất</span>') : '<span class="st">Trung lập</span>';
-  el.innerHTML = `<h3>${I.tribeN}</h3><p>Thái độ: ${st}</p><p>Bạn đã cống nạp <b class="price">${mine} ACH</b>${top ? ' · nhiều nhất: ' + esc(top.n) + ' ' + top.a + ' ACH' : ''}. Cống nạp để được chiến binh bảo vệ khỏi thú dữ và người chơi khác (người cống nạp nhiều hơn được ưu tiên). Cống nạp cũng giúp làm hoà khi bộ lạc đang săn lùng bạn.</p>
-    <div class="row"><input type="number" min="20" step="10" value="50" id="trib-n" aria-label="Số ACH cống nạp"><button id="trib-go">Cống nạp</button></div>
+  el.innerHTML = `<h3>${I.tribeN}</h3><p>Thái độ: ${st}</p><p>Bạn đã cống nạp <b class="price">${mine} ACH</b>${top ? ' · nhiều nhất: ' + esc(top.n) + ' ' + top.a + ' ACH' : ''}. Cống nạp để được chiến binh bảo vệ khỏi thú dữ và người chơi khác (người cống nạp nhiều hơn được ưu tiên). Nếu đang thù địch, cần cống nạp ít nhất 100 ACH để cầu hoà (cũng làm được trong mục Quan hệ, phím R).</p>
+    <div class="row"><input type="number" min="20" step="10" value="${hunted ? 100 : 50}" id="trib-n" aria-label="Số ACH cống nạp"><button id="trib-go">Cống nạp</button></div>
     <p style="margin-top:10px">Thuê chiến binh thổ dân: <b class="price">150 ACH</b>. Họ đi theo, bảo vệ bạn cả lúc ngủ và giúp săn thú. Công mỗi ngày: 1 ACH + 2 thịt mỗi người, thiếu 1 ngày họ sẽ bỏ đi. Đang có ${COMP.length}/${COMP_MAX}${COMP.length ? ': ' + COMP.map(c => c.name + (c.owed ? ' (nợ công)' : '')).join(', ') : ''}.</p>
     <div class="row"><button id="hire-go" ${hunted || COMP.length >= COMP_MAX || INV.ach < 150 ? 'disabled' : ''}>Thuê chiến binh · 150 ACH</button>${COMP.length ? '<button id="fire-go">Cho 1 người về làng</button>' : ''}</div>
     <p style="margin-top:10px"><b>Thuế đất xây nhà:</b> 10 ACH/ngày cho khu 10x10 ô bè, rộng hơn trả thêm tương ứng. ${LAND ? (LAND.I === I ? 'Bạn đang thuê khu ' + LAND.N + 'x' + LAND.N + ' ô ở đảo này (' + landFee(LAND.N) + ' ACH/ngày).' : 'Bạn đang thuê đất ở đảo ' + LAND.I.tribeN + '. Mỗi người chỉ thuê 1 khu đất.') : deed ? 'Bạn đã có giấy phép khu ' + deed.N + 'x' + deed.N + ' ô của ' + ISL[deed.ii].tribeN + ', hãy mở Xây dựng (B) để đặt đất.' : ''}</p>
@@ -3410,14 +3551,14 @@ function rentLand(I, N) { const fee = landFee(N);
     INV.ach -= extra; LAND.N = N; dropLandView(LAND); const d = landData(); LAND = null; makeLandView(Object.assign(d, { N }), true); LAND.t = d.t; LAND.owed = 0; landRev++; toast('Đã mở rộng đất lên ' + N + 'x' + N + ' ô · −' + extra + ' ACH'); }
   else { if (INV.ach < fee) { toast('Không đủ ACH (cần ' + fee + ')'); return; } INV.ach -= fee; deed = { ii: ISL.indexOf(I), N }; toast('Đã nộp ' + fee + ' ACH thuế đất ngày đầu. Đi tới chỗ muốn xây, mở Xây dựng (B) và bấm "Đặt khu đất tại đây"'); }
   SFX.play('pick'); invUI(); shopUI(); tribeUI(); save(); }
-function tribute(I, n) { if (n < 20) { toast('Cống nạp ít nhất 20 ACH'); return; } if (INV.ach < n) { toast('Không đủ ACH'); return; }
+function tribute(I, n) { const wasH = huntedBy(I); if (wasH && n < 100) { toast('Đang thù địch: cần cống nạp ít nhất 100 ACH để cầu hoà với ' + I.tribeN); return; } if (n < 20) { toast('Cống nạp ít nhất 20 ACH'); return; } if (INV.ach < n) { toast('Không đủ ACH'); return; }
   INV.ach -= n; const cur = tribeOf(I).trib[ME_ID.uid] || { a: 0 }; tribeOf(I).trib[ME_ID.uid] = { a: (cur.a || 0) + n, n: ME_ID.nick }; delete tribeOf(I).hunt[ME_ID.uid];
   if (netOn) { NET.txn('world/tribes/' + I.tribe + '/trib/' + ME_ID.uid, q => ({ a: ((q && q.a) || 0) + n, n: ME_ID.nick })).catch(e => console.warn(e)); NET.remove('world/tribes/' + I.tribe + '/hunt/' + ME_ID.uid); }
-  toast('Đã cống nạp ' + n + ' ACH cho ' + I.tribeN + '. Chiến binh của họ sẽ bảo vệ bạn'); SFX.play('cheer'); invUI(); shopUI(); tribeUI(); save(); }
+  toast((wasH ? 'Đã cầu hoà và cống nạp ' : 'Đã cống nạp ') + n + ' ACH cho ' + I.tribeN + '. Chiến binh của họ sẽ bảo vệ bạn'); SFX.play('cheer'); invUI(); shopUI(); tribeUI(); save(); }
 // trades: my offered items are held in escrow until the other player accepts (then I deliver) or declines / it expires (then they come back)
 const OFFERS = new Map(), offerQ = []; let offerCur = null;
 function tradeUI() { const opt = k => `<option value="${k}">${ITEM_N[k]}</option>`;
-  const g = $('tr-give'), a = $('tr-ask'), gv = g.value, av = a.value; g.innerHTML = BAG_KEYS.filter(k => INV[k] > 0).map(opt).join(''); a.innerHTML = BAG_KEYS.map(opt).join(''); if (gv) g.value = gv; a.value = av || 'ach'; }
+  const g = $('tr-give'), a = $('tr-ask'), gv = g.value, av = a.value; g.innerHTML = [...BAG_KEYS, ...TKEYS].filter(k => INV[k] > 0).map(opt).join(''); a.innerHTML = BAG_KEYS.map(opt).join(''); if (gv) g.value = gv; a.value = av || 'ach'; }
 function sendOffer() { const o = others.get($('bag-to').value), gk = $('tr-give').value, ak = $('tr-ask').value, gn = Math.floor(+$('tr-gn').value || 0), an = Math.floor(+$('tr-an').value || 0);
   if (!o || Math.hypot(o.x - P.x, o.z - P.z) > 12) { toast('Hãy chọn một người chơi ở gần (trong 10 m)'); return; }
   if (!gk || gn < 1 || INV[gk] < gn) { toast('Bạn không đủ ' + (ITEM_N[gk] || 'đồ') + ' để đưa'); return; } if (!ak || an < 1 || ak === gk) { toast('Hãy chọn món muốn nhận khác với món đưa'); return; }
@@ -3435,7 +3576,7 @@ function bagUI() {
   const np = nearPlayers(), sel = $('bag-to'), keep = sel.value;
   sel.innerHTML = np.length ? np.map(o => `<option value="${o.uid}">${o.d.n.replace(/[<&]/g, '')} · cách ${Math.round(Math.hypot(o.x - P.x, o.z - P.z))} m</option>`).join('') : '<option value="">Không có ai trong vòng 10 m</option>';
   if (np.some(o => o.uid === keep)) sel.value = keep; sel.disabled = !np.length; tradeUI(); $('tr-send').disabled = !np.length;
-  $('blist').innerHTML = BAG_KEYS.map(k => `<div class="bi">${ICON[k]}<div><b>${ITEM_N[k]}</b><small>Đang có ${INV[k]}</small></div><input type="number" min="1" max="${Math.max(1, INV[k])}" value="${Math.min(INV[k], k === 'wood' ? 10 : 1) || 1}" id="bq-${k}" aria-label="Số lượng ${ITEM_N[k]}" ${INV[k] ? '' : 'disabled'}><div class="btns"><button data-drop="${k}" ${INV[k] ? '' : 'disabled'}>Bỏ</button><button data-give="${k}" ${INV[k] && np.length ? '' : 'disabled'}>Tặng</button></div></div>`).join('');
+  $('blist').innerHTML = [...BAG_KEYS, ...TKEYS.filter(k => INV[k] > 0)].map(k => `<div class="bi">${ICON[k]}<div><b>${ITEM_N[k]}</b><small>Đang có ${INV[k]}</small></div><input type="number" min="1" max="${Math.max(1, INV[k])}" value="${Math.min(INV[k], k === 'wood' ? 10 : 1) || 1}" id="bq-${k}" aria-label="Số lượng ${ITEM_N[k]}" ${INV[k] ? '' : 'disabled'}><div class="btns"><button data-drop="${k}" ${INV[k] ? '' : 'disabled'}>Bỏ</button><button data-give="${k}" ${INV[k] && np.length ? '' : 'disabled'}>Tặng</button></div></div>`).join('');
   $('blist').querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', () => bagAct(b.dataset.drop, 'drop')));
   $('blist').querySelectorAll('[data-give]').forEach(b => b.addEventListener('click', () => bagAct(b.dataset.give, 'give')));
 }
@@ -3450,8 +3591,17 @@ function bagAct(k, how) {
 }
 $('act-bag').addEventListener('click', e => { e.currentTarget.blur(); openPanel('bag', $('bag').classList.contains('hidden')); });
 $('act-shop').innerHTML = ICON.ach.replace('<svg ', '<svg width="20" height="20" ') + '<span>Cửa hàng</span>';
+$('act-rel').innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11l3-3 3 2 4-4"/><path d="M3 13l4-2 5 5c.8.8 2 .8 2.8 0l4.2-4.2"/><path d="M14 18l-2-2"/></svg><span>Quan hệ</span>';
+$('act-rel').addEventListener('click', e => { e.currentTarget.blur(); openPanel('rel', $('rel').classList.contains('hidden')); });
+addEventListener('keydown', e => { if (e.code === 'KeyR' && playing && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) openPanel('rel', $('rel').classList.contains('hidden')); });
+function relUI() { const esc = q => String(q || '?').replace(/[<&]/g, '');
+  $('rlist').innerHTML = ISL.map((I, k) => { const h = huntedBy(I), mine = tribOf(I), top = topTrib(I), left = h ? Math.ceil((tribeOf(I).hunt[ME_ID.uid] - natNow()) / 1000) : 0;
+    return `<div class="bi" style="grid-template-columns:1fr auto"><div><b>${I.tribeN}</b><small>${h ? '<span style="color:#ff8a7a;font-weight:800">Thù địch</span> · còn ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : mine > 0 ? '<span style="color:#8ff0b0;font-weight:800">Đồng minh</span> · đã cống nạp ' + mine + ' ACH' : 'Trung lập'}${top ? ' · nhiều nhất: ' + esc(top.n) + ' ' + top.a : ''}</small></div>
+      <div class="btns">${h ? `<button data-peace="${k}" ${INV.ach < 100 ? 'disabled' : ''}>Cầu hoà · 100 ACH</button>` : `<button data-trib="${k}" ${INV.ach < 20 ? 'disabled' : ''}>Cống nạp 50</button>`}</div></div>`; }).join('');
+  $('rlist').querySelectorAll('[data-peace]').forEach(b => b.addEventListener('click', () => { tribute(ISL[+b.dataset.peace], 100); relUI(); }));
+  $('rlist').querySelectorAll('[data-trib]').forEach(b => b.addEventListener('click', () => { tribute(ISL[+b.dataset.trib], Math.min(50, INV.ach)); relUI(); })); }
 $('act-shop').addEventListener('click', e => { e.currentTarget.blur(); if ($('shop').classList.contains('hidden')) openShop(); else openPanel('shop', false); });
-$('shop-buy').addEventListener('click', () => { shopMode = 'buy'; shopUI(); }); $('shop-sell').addEventListener('click', () => { shopMode = 'sell'; shopUI(); });
+$('shop-buy').addEventListener('click', () => { shopMode = 'buy'; shopUI(); }); $('shop-sell').addEventListener('click', () => { shopMode = 'sell'; shopUI(); $('slist').scrollIntoView({ block: 'start' }); });
 $('tr-send').addEventListener('click', sendOffer); $('offer-ok').addEventListener('click', () => answerOffer(true)); $('offer-no').addEventListener('click', () => answerOffer(false));
 setInterval(expireOffers, 5000);
 $('bag-to').addEventListener('change', () => bagUI());
@@ -3588,7 +3738,7 @@ $('sp-go').addEventListener('click', async () => {
   P.live = 0; camYaw = 0; camEl = 0.5; camDist = 11;
   NET.onDisc('presence/' + ME_ID.uid); NET.onDisc('users/' + ME_ID.uid + '/lastSeen', 'TS');
   unsubs.push(NET.on('config', c => { const was = CFG.day && CFG.day.len; CFG = { weather: (c && c.weather) || null, day: (c && c.day) || null }; if (playing && CFG.day && was && was !== CFG.day.len) toast('Một ngày giờ dài ' + Math.round(CFG.day.len / 60) + ' phút'); }),
-    NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/tribes', onTribes), NET.on('world/lands', onLands), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
+    NET.on('world/trees', applyTrees), NET.on('world/boars', applyBoars), NET.on('world/tribes', onTribes), NET.on('world/natives', onNatives), NET.on('world/loot', onLoot), NET.on('world/lands', onLands), NET.on('world/drops', onDrops), NET.on('inbox/' + ME_ID.uid, onInbox),
     NET.on('nicks/' + ME_ID.key, n => { if (playing && (!n || n.uid !== ME_ID.uid)) kick('Tài khoản của bạn đã bị quản trị viên xoá hoặc đổi tên'); }),
     NET.on('users/' + ME_ID.uid + '/banned', b => { if (b) kick('Tài khoản của bạn đã bị khoá'); }),
     NET.on('users/' + ME_ID.uid + '/adminRev', rev => { if (rev && ME_ID.rev !== undefined && rev !== ME_ID.rev) NET.get('users/' + ME_ID.uid).then(u2 => { if (u2) { ME_ID.nick = u2.nick; $('me-nick').textContent = u2.nick; applyUser(u2); toast('Quản trị viên đã cập nhật tài khoản của bạn'); } }); ME_ID.rev = rev || 0; }));
@@ -3618,7 +3768,7 @@ $('z-view').addEventListener('click', e => { e.currentTarget.blur(); setView(!FP
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); if (FP) return; camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());
-window.__os = { islOf, landTileOK, claimLand, rentLand, plotAt, addTile, ISLs: ISL, get LAND() { return LAND; }, get deed() { return deed; }, setBuild, VILLAGES, NAT, COMP, TRIBES, tribute, addComp, natHit, huntedBy, setMapFull, openShop, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
+window.__os = { LOOT, TR, pickLoot, onLoot, MAYA, mayaH, islandH, islOf, landTileOK, claimLand, rentLand, plotAt, addTile, ISLs: ISL, get LAND() { return LAND; }, get deed() { return deed; }, setBuild, VILLAGES, NAT, COMP, TRIBES, tribute, addComp, natHit, huntedBy, setMapFull, openShop, makeBoar, BOAR_COATS, makeRabbit, RAB_COATS, makeDeer, DEER_COATS, makeWolf, WOLF_COATS, makeTiger, TIGER_COATS, makeCroc, CROC_COATS, buildAvatar, pose, WONDERS, setView, get PR() { return PR; }, toggleDive, whale, dolphins, setBuild, wreck, wreckPick, PIECES, cells, placePiece, addTile, ISL, REEF, seabed, look, get camYaw() { return camYaw; }, set camYaw(v) { camYaw = v; }, set camEl(v) { camEl = v; }, set camDist(v) { camDist = v; }, P, B, ME, RV, INV, others, rviews, drops, trees, boars, sharks, WORLD, ME_ID, give, save, attack, chop, nearTree, pickDrop, bagAct, bagUI, openPanel, camera, get playing() { return playing; }, set tod0(v) { tod0 = v; }, shoot, setWeapon, dropBag, openChest, chestAct, nearChest, sharkDied, dealDamage, RSC, PROJ, floorLevel, raftFloor, rebuildGhosts, ghosts, WTORCH, deckY, jumpOff };
 
 setChar(P.key); P.y = deckY(ME.ox, ME.oz); patchAll();
 setWeather('sun'); buildPicker(); invUI();
