@@ -53,3 +53,11 @@ Giao diện theo chủ đề đại dương: kính biển sâu, dải màu aqua 
 - **Cá heo và cá voi lưng gù** mới, dáng giống thật hơn; cá heo chỉ ở vùng nước đủ sâu, cá voi ở ngoài khơi.
 - **Đập bỏ** trong chế độ Xây dựng: chọn công cụ Đập bỏ rồi nhấp vào phần xây sai (tường, cửa, mái, cầu thang được hoàn lại vào túi; tấm bè rời được hoàn lại nếu không phải 4 ô gốc, không có gì đứng trên và không làm bè bị tách rời).
 - Nhân vật có thân, cổ, mũi và bàn tay tỉ lệ tự nhiên hơn.
+
+## Cập nhật vòng 12: rạn san hô, âm thanh, hoạt ảnh
+
+- Rạn san hô dày theo từng mảng với lối cát ở giữa: san hô bọt, ống bọt biển, san hô bàn màu kem, san hô đĩa xanh ngọc nhiều tầng, quạt biển, san hô ngón tay, san hô sừng hươu, rong dài đung đưa, hải quỳ. Nước ban ngày xanh ngọc sáng, nhiều tia nắng hơn, vân sáng trên cát rõ hơn.
+- Cá mập không còn kẹt ở vùng nước nông: bơi men theo mép nước sâu, nếu lạc vào chỗ nông thì tự bơi ra.
+- Bão hiếm hơn (khoảng 5% thời gian).
+- Hoạt ảnh nhân vật: đứng yên sẽ nhìn quanh, vươn vai, gãi đầu, chống hông, ngước nhìn trời; ăn, uống, vẫy tay (phím G), ăn mừng khi chế tạo hoặc hạ cá mập, giật mình khi bị thương, sải tay khi lặn. Người chơi khác cũng thấy vẫy tay, ăn, uống.
+- Âm thanh tổng hợp bằng Web Audio (không cần tải file): sóng biển, sóng vỗ bờ, gió, mưa, sấm, tiếng dưới nước, bước chân trên bè/cát, chặt cây, đâm, ăn, uống, té nước, bọt khí, hải âu, cảnh báo cá mập. Nút 🔊 cạnh nút phóng to hoặc phím M để bật/tắt.
