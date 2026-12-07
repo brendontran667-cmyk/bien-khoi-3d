@@ -158,6 +158,7 @@ button[disabled]{opacity:.4;cursor:default}
 #zoom{left:14px;bottom:214px;padding:4px;display:grid;gap:4px;border-radius:999px}
 #zoom button{width:40px;height:40px;min-height:0;padding:0;font-size:22px;line-height:1;border-radius:50%}
 #online{font-size:12px;color:var(--mute)}
+#mus .mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}#mus .mrow b{flex:1;font-size:14px}#mus .vol{display:flex;gap:10px;align-items:center;font-size:13px;margin:8px 0}#mus .vol input{flex:1}#mus-stop{margin-top:10px;width:100%}
 .bi{display:grid;grid-template-columns:34px 1fr 64px auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .bi svg{width:32px;height:32px}.bi b{display:block;font-size:14px}.bi small{color:var(--mute);font-size:12px}
 #bag input[type=number],#chest input[type=number]{font:600 15px "Be Vietnam Pro",sans-serif;color:var(--ink);background:rgba(3,22,38,.6);border:1px solid var(--line);border-radius:12px;min-height:38px;padding:0 6px;text-align:center;font-size:15px}
@@ -211,7 +212,8 @@ button[disabled]{opacity:.4;cursor:default}
   <button id="act-run" title="Chạy / bơi nhanh, tốn năng lượng (giữ Shift)" aria-pressed="false"><span id="act-run-t">Chạy nhanh</span></button>
   <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
 </div>
-<div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button></div>
+<div class="card hidden" id="zoom"><button id="z-in" aria-label="Phóng to">+</button><button id="z-out" aria-label="Thu nhỏ">−</button><button id="z-snd" aria-label="Bật/tắt âm thanh" title="Âm thanh (phím M)">🔊</button><button id="z-mus" aria-label="Nhạc nền" title="Nhạc nền">🎵</button></div>
+<div class="card panel hidden" id="mus" role="dialog" aria-label="Nhạc nền"><button class="x" data-close="mus" aria-label="Đóng">✕</button><h2>Nhạc nền</h2><p>Nhạc do quản trị viên tải lên máy chủ. Chọn bài để nghe trong lúc chơi.</p><label class="vol">Âm lượng <input type="range" id="mus-v" min="0" max="1" step="0.05" value="0.5"></label><div id="mus-l"></div><button id="mus-stop">Tắt nhạc</button></div>
 <div class="card hidden" id="mmw"><canvas id="mm" width="328" height="328" aria-label="Bản đồ nhỏ"></canvas></div>
 <div class="fb atk hidden" id="fb-atk"><div class="tag"><span id="fb-atk-n">Cá mập</span><div class="bar"><i id="fb-atk-i"></i></div></div><button id="fb-atk-b"></button></div>
 <div class="fb hidden" id="fb-chop"><button id="fb-chop-b"></button></div>
@@ -1683,7 +1685,7 @@ function invUI() {
 }
 function setBuild(type) { buildType = type && (type === 'wreck' || INV[type] > 0) ? type : null; ghosts.visible = !!buildType && buildType !== 'wreck'; wreckHi.visible = false; rebuildGhosts(); invUI();
   if (buildType === 'wreck') toast('Nhấp vào tường, cửa, mái, cầu thang hoặc tấm bè ở mép để đập bỏ'); else if (buildType) toast('Nhấp vào ô sáng màu xanh để đặt ' + BUILD.find(b => b[0] === buildType)[1].toLowerCase()); }
-const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag', 'chest'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
+const openPanel = (id, on) => { $(id).classList.toggle('hidden', !on); if (on) ['craft', 'buildp', 'bag', 'chest', 'mus'].forEach(o => o !== id && $(o).classList.add('hidden')); if (id === 'bag' && on) bagUI(); invUI(); };
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.close, false)));
 $('act-craft').addEventListener('click', e => { e.currentTarget.blur(); openPanel('craft', $('craft').classList.contains('hidden')); });
 $('act-build').addEventListener('click', e => { e.currentTarget.blur(); if (buildType) { setBuild(null); openPanel('buildp', false); } else openPanel('buildp', $('buildp').classList.contains('hidden')); });
@@ -2538,6 +2540,18 @@ $('swap').addEventListener('click', async e => { e.currentTarget.blur(); $('swap
 const sndUI = () => { $('z-snd').textContent = SFX.on ? '🔊' : '🔇'; }; sndUI();
 $('z-snd').addEventListener('click', e => { e.currentTarget.blur(); SFX.toggle(); sndUI(); });
 addEventListener('keydown', e => { if (e.code === 'KeyM' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) { SFX.toggle(); sndUI(); } });
+// ---- background music from the server (uploaded by the admin) ----
+const MUS = { list: {}, cur: null, url: null, audio: new Audio(), unsub: null, cache: {} }; MUS.audio.loop = true; MUS.audio.volume = +(localStorage.getItem('os-musv') || 0.5); $('mus-v').value = MUS.audio.volume;
+function musUI() { const l = Object.entries(MUS.list).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
+  $('mus-l').innerHTML = l.length ? l.map(([id, m]) => `<div class="mrow"><span>${MUS.cur === id ? '🔊' : '🎵'}</span><b>${String(m.name || 'Bài hát').replace(/[<&]/g, '')}</b><button data-mp="${id}">${MUS.cur === id ? 'Đang phát' : 'Phát'}</button></div>`).join('') : '<p>Chưa có bài nào trên máy chủ.</p>';
+  $('mus-l').querySelectorAll('[data-mp]').forEach(b => b.addEventListener('click', () => musPlay(b.dataset.mp))); }
+async function musPlay(id) { const m = MUS.list[id]; if (!m) return; MUS.cur = id; musUI(); toast('Đang tải nhạc: ' + (m.name || ''));
+  try { let url = MUS.cache[id]; if (!url) { const d = await NET.get('musicData/' + id) || {}; const b64 = Array.from({ length: m.chunks || 0 }, (_, i) => d[i] || '').join(''); const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); url = MUS.cache[id] = URL.createObjectURL(new Blob([u8], { type: m.type || 'audio/mpeg' })); }
+    if (MUS.cur !== id) return; MUS.audio.src = url; await MUS.audio.play(); localStorage.setItem('os-mus', id); toast('Đang phát: ' + (m.name || '')); $('z-mus').classList.add('on'); }
+  catch (e) { toast('Không phát được bài này'); MUS.cur = null; } musUI(); }
+function musStop() { MUS.audio.pause(); MUS.cur = null; localStorage.removeItem('os-mus'); $('z-mus').classList.remove('on'); musUI(); }
+$('z-mus').addEventListener('click', e => { e.currentTarget.blur(); if (!MUS.unsub && netOn !== undefined) MUS.unsub = NET.on('music', v => { MUS.list = v || {}; musUI(); }); openPanel('mus', $('mus').classList.contains('hidden')); musUI(); });
+$('mus-stop').addEventListener('click', musStop); $('mus-v').addEventListener('input', e => { MUS.audio.volume = +e.target.value; localStorage.setItem('os-musv', e.target.value); });
 $('z-in').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.max(4, camDist * 0.8); });
 $('z-out').addEventListener('click', e => { e.currentTarget.blur(); camDist = Math.min(40, camDist * 1.25); });
 document.addEventListener('gesturestart', e => e.preventDefault());

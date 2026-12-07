@@ -20,6 +20,8 @@
       "$uid": { ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'ADMIN_EMAIL')" }
     },
     "world": { ".read": "auth != null", ".write": "auth != null" },
+    "music": { ".read": "auth != null", ".write": "auth != null && auth.token.email === 'ADMIN_EMAIL'" },
+    "musicData": { ".read": "auth != null", ".write": "auth != null && auth.token.email === 'ADMIN_EMAIL'" },
     "inbox": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

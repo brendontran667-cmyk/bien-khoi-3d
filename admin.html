@@ -90,6 +90,10 @@ legend{padding:0 6px;font-size:12px;color:var(--mute);font-weight:700}
 .chk input{width:20px;min-height:20px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#0b3b58;border:1px solid rgba(54,198,228,.6);font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 @media(max-width:900px){.tiles{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr}header small{display:none}}
+.music{margin-top:16px;padding:16px}.music .mute{color:var(--mute);font-size:13px;margin:6px 0 10px}
+label.up{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:700;background:linear-gradient(135deg,#9AF3F6,#1478C4);color:#04223a}
+.pbar{height:8px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9AF3F6,#1478C4)}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.1)}.mrow b{flex:1;font-size:14px}.mrow small{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -125,6 +129,12 @@ legend{padding:0 6px;font-size:12px;color:var(--mute);font-weight:700}
         <tbody id="rows"></tbody>
       </table>
       <div class="empty hidden" id="empty">Chưa có người chơi nào.</div>
+    </div>
+    <div class="card music">
+      <div class="bar"><b>Nhạc nền trong game</b><span class="sp"></span><label class="primary up">+ Tải nhạc lên<input type="file" id="mfile" accept="audio/*" hidden></label></div>
+      <p class="mute">File mp3/m4a/ogg, tối đa 8 MB mỗi bài. Người chơi bấm nút 🎵 trong game để nghe.</p>
+      <div id="mprog" class="hidden"><div class="pbar"><i id="mprog-i"></i></div><small id="mprog-t"></small></div>
+      <div id="mlist"></div>
     </div>
   </main>
 </div>
@@ -175,8 +185,8 @@ legend{padding:0 6px;font-size:12px;color:var(--mute);font-weight:700}
 {
 const $ = id => document.getElementById(id);
 const CHARS = { nongdan: 'Nông dân', bacsi: 'Bác sĩ', kysu: 'Kỹ sư', vanphong: 'Nhân viên văn phòng', vucong: 'Vũ công', quandui: 'Anh chàng quần đùi', bikini: 'Cô nàng bikini' };
-const ITEMS = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang' };
-const INV0 = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, wall: 30, door: 30, window: 30, roof: 30, stairs: 30 };
+const ITEMS = { wood: 'Gỗ', raft: 'Tấm bè', torch: 'Đuốc', meat: 'Thịt sống', cooked: 'Thịt chín', fish: 'Cá sống', spear: 'Cây lao', bow: 'Cung', arrow: 'Mũi tên', wall: 'Tường', door: 'Cửa ra vào', window: 'Cửa sổ', roof: 'Mái nhà', stairs: 'Cầu thang' };
+const INV0 = { wood: 0, raft: 10, torch: 2, meat: 0, cooked: 0, fish: 0, spear: 0, bow: 0, arrow: 0, wall: 30, door: 30, window: 30, roof: 30, stairs: 30 };
 const VIT = { hp: 'Máu', food: 'No', drink: 'Nước', energy: 'Năng lượng' };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let users = {}, pres = {}, unsub = [], toastT;
@@ -207,12 +217,25 @@ async function login() {
 $('lgo').addEventListener('click', login); $('pw').addEventListener('keydown', e => e.key === 'Enter' && login());
 function start(em) {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('who').textContent = em;
-  unsub.push(NET.on('users', v => { users = v || {}; render(); }), NET.on('presence', v => { pres = v || {}; render(); }));
+  unsub.push(NET.on('users', v => { users = v || {}; render(); }), NET.on('presence', v => { pres = v || {}; render(); }), NET.on('music', v => { music = v || {}; renderMusic(); }));
   setInterval(render, 15000);
 }
 $('out').addEventListener('click', async () => { unsub.forEach(f => f()); await NET.signOut(); location.reload(); });
 $('q').addEventListener('input', render); $('f').addEventListener('change', render);
 
+// ---- background music: stored in the Realtime Database as base64 chunks ----
+let music = {}; const CH = 480 * 1024;
+const fmtMB = n => (n / 1048576).toFixed(1) + ' MB';
+function renderMusic() { const l = Object.entries(music).sort((a, b) => (a[1].t || 0) - (b[1].t || 0));
+  $('mlist').innerHTML = l.length ? l.map(([id, m]) => `<div class="mrow"><span>🎵</span><b>${String(m.name || 'Bài hát').replace(/[<&]/g, '')}</b><small>${fmtMB(m.size || 0)}</small><button data-mdel="${id}">Xoá</button></div>`).join('') : '<p class="mute">Chưa có bài nào.</p>';
+  $('mlist').querySelectorAll('[data-mdel]').forEach(b => b.addEventListener('click', async () => { if (!confirm('Xoá bài này khỏi máy chủ?')) return; const id = b.dataset.mdel; await NET.remove('musicData/' + id); await NET.remove('music/' + id); })); }
+$('mfile').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (f.size > 8 * 1048576) { alert('File quá lớn (' + fmtMB(f.size) + '). Hãy chọn bài dưới 8 MB.'); return; }
+  const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
+  const id = 'm' + Date.now().toString(36), n = Math.ceil(b64.length / CH); $('mprog').classList.remove('hidden');
+  try { for (let i = 0; i < n; i++) { $('mprog-t').textContent = 'Đang tải lên ' + f.name + ' · ' + (i + 1) + '/' + n; $('mprog-i').style.width = (i / n * 100) + '%'; await NET.set('musicData/' + id + '/' + i, b64.slice(i * CH, (i + 1) * CH)); }
+    await NET.set('music/' + id, { name: f.name.replace(/\.[^.]+$/, ''), type: f.type || 'audio/mpeg', size: f.size, chunks: n, t: NET.now() }); $('mprog-i').style.width = '100%'; $('mprog-t').textContent = 'Đã tải lên ' + f.name; }
+  catch (err) { $('mprog-t').textContent = 'Lỗi tải lên: ' + (err && err.message || err); await NET.remove('musicData/' + id).catch(() => {}); } });
 function render() {
   const q = NET.nickKey($('q').value), f = $('f').value, list = Object.entries(users).filter(([, u]) => u && u.nick);
   $('t-all').textContent = list.length; $('t-on').textContent = list.filter(([id]) => online(id)).length;
