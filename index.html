@@ -105,6 +105,7 @@ button[disabled]{opacity:.4;cursor:default}
 .rc b{display:block}.rc small{color:var(--mute)}
 .rc .btns{display:flex;gap:6px}.rc .btns button{min-height:38px;padding:0 12px}
 #blv{display:flex;align-items:center;gap:6px;margin:0 0 10px;flex-wrap:wrap}#blv span{font-size:13px;color:var(--mute);margin-right:2px}#blv button{all:unset;cursor:pointer;min-width:34px;text-align:center;padding:6px 10px;border-radius:10px;border:2px solid var(--line);font-weight:700;font-size:13px}#blv button[aria-pressed=true]{border-color:var(--acc);background:rgba(54,198,228,.2)}#blv button:focus-visible{outline:3px solid var(--acc2)}
+#fskins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#fskins button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:10px;padding:5px;text-align:center;font-size:12px;font-weight:700}#fskins button img{display:block;width:100%;aspect-ratio:3/2;border-radius:6px;margin-bottom:3px}#fskins button[aria-checked=true]{border-color:var(--acc);background:rgba(54,198,228,.2)}#fskins button:focus-visible{outline:3px solid var(--acc2)}
 #bgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #bgrid button{all:unset;cursor:pointer;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px;font-weight:700;background:rgba(160,225,255,.05)}
 #bgrid button svg{width:36px;height:36px;display:block;margin:0 auto 2px}
@@ -296,6 +297,9 @@ body.aiming canvas{cursor:none!important}
   <h2>Xây dựng</h2><p>Chọn một món rồi nhấp vào ô sáng màu xanh trên bè để đặt. Tường và cửa sổ chặn lối đi, hãy chừa cửa ra vào.</p>
   <div id="blv" role="group" aria-label="Chọn tầng để xây"><span>Xây ở tầng:</span><button data-l="-1" aria-pressed="true">Tự động</button><button data-l="0" aria-pressed="false">1</button><button data-l="1" aria-pressed="false">2</button><button data-l="2" aria-pressed="false">3</button></div>
   <div id="bgrid"></div>
+  <h3 style="margin:14px 0 6px;font-size:15px">Cờ trên bè</h3>
+  <div id="fskins" role="radiogroup" aria-label="Chọn mẫu cờ"></div>
+  <button id="f-move" style="margin-top:8px;width:100%">Dời cột cờ</button>
   <button id="b-exit" style="margin-top:12px;width:100%">Thoát chế độ xây</button>
 </div>
 
@@ -1146,7 +1150,7 @@ function placePiece(key, type, dir, v = ME) {
 }
 const rails = new T.Group(), postM = new T.MeshLambertMaterial({ map: barkTex, color: 0xc9a27a }), railRope = soft('#cdb07a');
 const ME = { own: true, ox: 0, oz: 0, cells, pieces: PIECES, raft, deck, rails, walk: walkables, rS: { h: 0, sx: 0, sz: 0 } }; RV.push(ME);
-let raftRev = 0; const raftChanged = () => { raftRev++; };
+let raftRev = 0; const raftChanged = () => { raftRev++; const f = ME.flag; if (f && cells.size && !cells.has(ck(cellOf(f.position.x), cellOf(f.position.z)))) { const [i, j] = [...cells.keys()][0].split(',').map(Number); f.position.set((i + 0.5) * TS, 0.3, (j + 0.5) * TS); } };
 const gPost = merge([new T.CylinderGeometry(0.075, 0.085, 1.15, 8).translate(0, 0.575, 0), new T.ConeGeometry(0.075, 0.16, 8).translate(0, 1.23, 0)]);
 function rebuildRails(v = ME) {
   const rails = v.rails, cells = v.cells, PIECES = v.pieces;
@@ -1304,12 +1308,51 @@ function updateWonders(t, dt) {
       if (Date.now() - last > 30 * 60000) { localStorage.setItem(key, Date.now());
         const loot = w.chest.relic ? { ach: 80 + Math.floor(Math.random() * 41), torch: 2, arrow: 6 } : w.chest.cave ? { ach: 30 + Math.floor(Math.random() * 31), torch: 3, cooked: 2, arrow: 5 } : w.chest.pearl ? { ach: 40, cooked: 3, arrow: 8, torch: 2 } : { ach: 20 + Math.floor(Math.random() * 31), wood: 15 + Math.floor(Math.random() * 20), arrow: 4 + Math.floor(Math.random() * 6), spear: 1, cooked: 2 };
         give(loot); toast(w.chest.relic ? 'Thánh tích ban phước: ' + Object.entries(loot).map(([k, n]) => n + ' ' + ITEM_N[k].toLowerCase()).join(', ') : w.chest.pearl ? 'Trai khổng lồ nhả ra ngọc trai và kho báu nhỏ!' : 'Mở rương kho báu: ' + Object.entries(loot).map(([k, n]) => n + ' ' + ITEM_N[k].toLowerCase()).join(', ')); } } } }
-const mast = new T.Mesh(new T.CylinderGeometry(0.08, 0.11, 4.2, 6), logM2); mast.position.set(-1.6, 2.4, -1.6); deck.add(mast); ME.chestM = makeChest(); deck.add(ME.chestM);
-const sc = document.createElement('canvas'); sc.width = 256; sc.height = 256; const sg = sc.getContext('2d');
-sg.fillStyle = '#f7e7ce'; sg.fillRect(0, 0, 256, 256); sg.fillStyle = '#dc6330'; sg.fillRect(0, 232, 256, 24);
-const sTex = new T.CanvasTexture(sc);
-const logoImg = new Image(); logoImg.onload = () => { sg.drawImage(logoImg, 68, 50, 120, 135); sTex.needsUpdate = true; }; logoImg.src = 'assets/logo-mark-160.png';
-const sail = new T.Mesh(new T.PlaneGeometry(1.8, 1.8, 4, 4), Object.assign(new T.MeshLambertMaterial({ map: sTex, side: T.DoubleSide }), { userData: { keepMap: 1 } })); sail.position.set(-1.6, 2.9, -0.65); sail.rotation.y = PI / 2 - 0.25; deck.add(sail);
+ME.chestM = makeChest(); deck.add(ME.chestM);
+// ---------- raft flag: tall pole (3x the old mast), waving cloth, movable, with selectable skins ----------
+const FLAG_SKINS = [['ach', '3DARCHTECH'], ['vn', 'Việt Nam'], ['pirate', 'Hải tặc'], ['ocean', 'Đại dương'], ['sunset', 'Hoàng hôn'], ['jungle', 'Rừng xanh']];
+const logoImg = new Image(), flagTex = {};
+function drawFlag(id) { const c = document.createElement('canvas'); c.width = 384; c.height = 256; const g = c.getContext('2d'), W = 384, H = 256;
+  const star = (cx, cy, R, r, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -PI / 2 + k * PI / 5, rr = k % 2 ? r : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); };
+  if (id === 'vn') { g.fillStyle = '#da251d'; g.fillRect(0, 0, W, H); star(W / 2, H / 2 + 6, 82, 32, '#ffde00'); }
+  else if (id === 'pirate') { g.fillStyle = '#121418'; g.fillRect(0, 0, W, H); g.fillStyle = '#f2efe6'; g.strokeStyle = '#f2efe6'; g.lineWidth = 16; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(120, 70); g.lineTo(264, 206); g.moveTo(264, 70); g.lineTo(120, 206); g.stroke();
+    g.beginPath(); g.arc(192, 108, 52, 0, TAU); g.fill(); g.fillRect(162, 140, 60, 34); g.fillStyle = '#121418';
+    g.beginPath(); g.arc(172, 106, 14, 0, TAU); g.arc(212, 106, 14, 0, TAU); g.fill(); g.beginPath(); g.moveTo(192, 122); g.lineTo(184, 138); g.lineTo(200, 138); g.fill();
+    for (let k = 0; k < 4; k++) g.fillRect(168 + k * 14, 160, 4, 14); }
+  else if (id === 'ocean') { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#9af3f6'); gr.addColorStop(1, '#1478c4'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#eaf8ff'; g.lineWidth = 12; for (let r = 0; r < 3; r++) { g.beginPath(); for (let x = 0; x <= W; x += 8) g.lineTo(x, 150 + r * 34 + Math.sin(x / 30 + r) * 10); g.stroke(); }
+    g.fillStyle = '#eaf8ff'; g.beginPath(); g.moveTo(150, 120); g.quadraticCurveTo(200, 40, 250, 70); g.quadraticCurveTo(215, 75, 205, 120); g.fill(); g.beginPath(); g.moveTo(205, 118); g.lineTo(248, 100); g.lineTo(236, 128); g.fill(); }
+  else if (id === 'sunset') { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffb347'); gr.addColorStop(0.55, '#ff6a3d'); gr.addColorStop(1, '#7a2a6b'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(192, 160, 70, PI, 0); g.fill(); g.fillStyle = '#7a2a6b'; for (let k = 0; k < 4; k++) g.fillRect(0, 168 + k * 20, W, 8 + k * 2);
+    g.strokeStyle = '#ffe9a8'; g.lineWidth = 6; for (let k = 0; k < 9; k++) { const a = PI + (k + 0.5) * PI / 9; g.beginPath(); g.moveTo(192 + Math.cos(a) * 84, 160 + Math.sin(a) * 84); g.lineTo(192 + Math.cos(a) * 112, 160 + Math.sin(a) * 112); g.stroke(); } }
+  else if (id === 'jungle') { g.fillStyle = '#1f6b3a'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4d35e'; g.fillRect(0, 0, W, 40); g.fillRect(0, H - 40, W, 40);
+    g.fillStyle = '#9be36b'; for (let k = 0; k < 7; k++) { const a = -PI / 2 + (k - 3) * 0.42; g.save(); g.translate(192, 190); g.rotate(a + PI / 2); g.beginPath(); g.ellipse(0, -62, 16, 62, 0, 0, TAU); g.fill(); g.restore(); }
+    g.fillStyle = '#7a4a24'; g.fillRect(186, 150, 12, 66); }
+  else { g.fillStyle = '#f7e7ce'; g.fillRect(0, 0, W, H); const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#e3b173'); gr.addColorStop(1, '#dc6330'); g.fillStyle = gr; g.fillRect(0, H - 30, W, 30);
+    if (logoImg.complete && logoImg.naturalWidth) g.drawImage(logoImg, 132, 40, 120, 135); }
+  return c; }
+function flagTexture(id) { if (!flagTex[id]) { flagTex[id] = new T.CanvasTexture(drawFlag(id)); flagTex[id].colorSpace = T.SRGBColorSpace; } return flagTex[id]; }
+logoImg.onload = () => { if (flagTex.ach) { flagTex.ach.image = drawFlag('ach'); flagTex.ach.needsUpdate = true; } }; logoImg.src = 'assets/logo-mark-160.png';
+const FLAG_H = 12.6, FW = 2.7, FH = 1.8, poleGeo = new T.CylinderGeometry(0.07, 0.15, FLAG_H, 10), poleM = soft('#6b4a2f'), knobM = soft('#e3b173');
+const FLAGS = [];
+function makeFlag(skin) { const g = new T.Group(); const pole = new T.Mesh(poleGeo, poleM); pole.position.y = FLAG_H / 2; g.add(pole);
+  const knob = new T.Mesh(new T.SphereGeometry(0.16, 12, 8), knobM); knob.position.y = FLAG_H + 0.1; g.add(knob);
+  const base = new T.Mesh(new T.CylinderGeometry(0.34, 0.42, 0.3, 10), poleM); base.position.y = 0.15; g.add(base);
+  for (const s of [-1, 1]) { const st = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, Math.hypot(1.6, FLAG_H * 0.55), 4), soft('#cdb07a')); st.position.set(s * 0.8, FLAG_H * 0.275 + 0.1, 0); st.rotation.z = s * Math.atan2(1.6, FLAG_H * 0.55); g.add(st); }
+  const geo = new T.PlaneGeometry(FW, FH, 16, 8); geo.translate(FW / 2 + 0.07, 0, 0); geo.userData.p0 = geo.attributes.position.array.slice();
+  const cloth = new T.Mesh(geo, Object.assign(new T.MeshLambertMaterial({ map: flagTexture(skin), side: T.DoubleSide }), { userData: { keepMap: 1, smooth: 1 } }));
+  cloth.position.y = FLAG_H - FH / 2 - 0.1; g.add(cloth); g.userData = { cloth, skin, ph: Math.random() * 10 }; FLAGS.push(g); return g; }
+function setFlagSkin(f, skin) { if (!FLAG_SKINS.some(q => q[0] === skin)) skin = 'ach'; f.userData.skin = skin; f.userData.cloth.material.map = flagTexture(skin); f.userData.cloth.material.needsUpdate = true; }
+function updateFlags(t) { const sp = 3.2 + WX.storm * 5, amp = 0.16 + WX.storm * 0.25 + WX.cloud * 0.05, wind = 0.6 + Math.sin(t * 0.02) * 0.4;
+  for (const f of FLAGS) { if (!f.parent) continue; const wp = f.getWorldPosition(dummy.position); if (Math.abs(wp.x - camera.position.x) > 220 || Math.abs(wp.z - camera.position.z) > 220) continue;
+    f.userData.cloth.rotation.y = wind - (f.parent.parent ? f.parent.parent.rotation.y : 0) + Math.sin(t * 0.7 + f.userData.ph) * 0.12;
+    const g = f.userData.cloth.geometry, a = g.attributes.position, p0 = g.userData.p0;
+    for (let i = 0; i < a.count; i++) { const x = p0[i * 3] - 0.07, y = p0[i * 3 + 1], u = x / FW;
+      a.array[i * 3 + 2] = Math.sin(x * 2.2 - t * sp + f.userData.ph) * amp * u + Math.sin(x * 4.1 + y * 1.3 - t * sp * 1.6) * amp * 0.35 * u;
+      a.array[i * 3 + 1] = y - u * u * 0.12 * (1 - WX.storm); }
+    a.needsUpdate = true; g.computeVertexNormals(); } }
+ME.flag = makeFlag(localStorage.getItem('os-flag') || 'ach'); ME.flag.position.set(-1.6, 0.3, -1.6); deck.add(ME.flag);
 const barrel = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.85, 12), soft('#6b4a2f')); barrel.position.set(1.7, 0.72, -1.7); deck.add(barrel);
 const crate = new T.Mesh(new T.BoxGeometry(0.7, 0.5, 0.7), plankM); crate.position.set(1.8, 0.55, 1.6); crate.rotation.y = 0.4; deck.add(crate);
 let rS = ME.rS;
@@ -2101,7 +2144,7 @@ const fishGeo = (() => {
   const anal = paint(finGeo([[0.0, -0.1], [-0.06, -0.17, -0.14, -0.15], [-0.1, -0.08, -0.12, -0.06], [0.0, -0.1]], 0.01), '#bdbdbd');
   const eyes = [-1, 1].map(sx => { const e = paint(new T.SphereGeometry(0.014, 6, 5), '#101010'); e.translate(sx * 0.045, 0.03, 0.17); return e; });
   const g = merge([body, tail, dors, anal, ...eyes]); g.scale(1.5, 1.5, 1.5); return g; })();
-// open-water schools swim around wherever the player is: sardines, blue fusiliers, yellow tangs, orange snappers, big silver trevally, tuna
+// open-water schools roam freely across the sea (respawn ahead when far): sardines, blue fusiliers, yellow tangs, orange snappers, big silver trevally, tuna
 const SCHOOLS = [{ c: '#ffd23f', n: 26, s: 1 }, { c: '#7cc4f0', n: 30, s: 1 }, { c: '#ff7f2a', n: 20, s: 1.1 }, { c: '#cfe3ee', n: 40, s: 0.8 }, { c: '#4f8fe6', n: 22, s: 1.2 }, { c: '#ff6fa8', n: 14, s: 1 },
   { c: '#b9c6cf', n: 8, s: 2.4 }, { c: '#3c5a78', n: 6, s: 3.0 }, { c: '#ffe066', n: 16, s: 1 }].map((o, k) => ({ ...o, a: k * 2.1, r: 6 + (k % 5) * 3.5, w: (k % 2 ? -1 : 1) * (0.1 + (k % 4) * 0.03), y: -1.0 - (k % 4) * 0.9 }));
 const FN = SCHOOLS.reduce((s, o) => s + o.n, 0);
@@ -2131,7 +2174,14 @@ updateReefFish(0, true);
 function updateFish(t, dt, R) {
   updateReefFish(t);
   let idx = 0;
-  for (const sc of SCHOOLS) { sc.a += sc.w * dt; const rr = sc.r + (P.mode === 'raft' ? R * 0.9 : 0), cx = P.x + Math.cos(sc.a) * rr, cz = P.z + Math.sin(sc.a) * rr, head = Math.atan2(-Math.sin(sc.a) * sc.w, Math.cos(sc.a) * sc.w);
+  SCHOOLS.forEach((sc, k) => { // each school roams the sea on its own wandering heading; it never follows the player or the boat
+    const far = sc.x === undefined || Math.hypot(sc.x - P.x, sc.z - P.z) > 160;
+    if (far) { const a = Math.random() * TAU, r = (sc.x === undefined ? 12 : 70) + Math.random() * 60; sc.x = P.x + Math.cos(a) * r; sc.z = P.z + Math.sin(a) * r; sc.h = Math.random() * TAU; }
+    sc.h += (Math.sin(t * 0.11 + k * 1.9) * 0.35 + Math.sin(t * 0.37 + k * 4.1) * 0.25) * dt;
+    const look = 4 + sc.s * 2, ax = sc.x + Math.sin(sc.h) * look, az = sc.z + Math.cos(sc.h) * look;
+    if (seabed(ax, az) > sc.y - 1.2 || (sc.s >= 2 && !isDeep(ax, az))) sc.h += dt * 1.6 * (k % 2 ? 1 : -1); // shallows / reef ahead: turn away
+    const sp = 0.9 + 0.35 * sc.s + 0.4 * Math.sin(t * 0.2 + k); sc.x += Math.sin(sc.h) * sp * dt; sc.z += Math.cos(sc.h) * sp * dt; });
+  for (const sc of SCHOOLS) { const cx = sc.x, cz = sc.z, head = sc.h;
     const ok = seabed(cx, cz) < sc.y - 1.0 && (sc.s < 2 || isDeep(cx, cz));
     for (let i = 0; i < sc.n; i++, idx++) { const o = fOff[idx], wob = Math.sin(t * 3 + o[3]); if (!ok) { fish.setMatrixAt(idx, ZERO); continue; }
       { const fx = cx + o[0] + wob * 0.2, fz = cz + o[2] + Math.cos(t * 2 + o[3]) * 0.2; dummy.position.set(fx, Math.min(sc.y + o[1] + Math.sin(t * 1.3 + o[3]) * 0.15, waveH(fx, fz, t) - 0.45), fz); }
@@ -2262,11 +2312,12 @@ function updateNeeds(gdt, dt) {
   if (lit) cold -= 0.9; if (sheltered) cold *= 0.4; if (P.sleep) cold += 0.2;
   const target = 37 + heat - Math.max(0, cold);
   P.temp += (target - P.temp) * Math.min(1, gdt * 0.012);
-  const ex = P.swim ? 1.6 : 1, sl = P.sleep ? 0.5 : 1;
-  P.food = clamp(P.food - gdt * 100 / 900 * ex * sl, 0, 100);
-  P.drink = clamp(P.drink - gdt * 100 / 600 * ex * sl * (P.temp > 38 ? 2 : 1), 0, 100);
+  // a full bar lasts one game day at rest and never less than 2/3 of a day even while swimming, sprinting or overheating
+  const DL = (CFG.day && CFG.day.len > 0 ? CFG.day.len : DAY), ex = P.swim ? 1.5 : 1, sl = P.sleep ? 0.5 : 1;
+  P.food = clamp(P.food - gdt * 100 / (DL * 1.25) * ex * sl, 0, 100);
+  P.drink = clamp(P.drink - gdt * 100 / DL * Math.min(1.5, ex * (P.temp > 38 ? 1.5 : 1)) * sl, 0, 100);
   if (P.sleep) { P.energy = Math.min(100, P.energy + gdt * 100 / 240); if (P.energy >= 100) wake(false, 'Bạn đã ngủ đủ giấc'); }
-  else P.energy = Math.max(0, P.energy - gdt * 100 / 480 - (sprinting() && P.mv > 0.5 ? dt * 2.2 : 0));
+  else P.energy = Math.max(0, P.energy - gdt * 100 / DL * (sprinting() && P.mv > 0.5 ? 1.5 : 1));
   let dmg = 0, why = '';
   if (P.food <= 0) { dmg += 0.5; why = 'Bạn đã chết vì đói'; }
   if (P.drink <= 0) { dmg += 0.6; why = 'Bạn đã chết vì khát'; }
@@ -2358,6 +2409,12 @@ const RECIPES = [
 ];
 $('rlist').innerHTML = RECIPES.map(r => `<div class="rc">${ICON[r.id]}<div><b>${r.n}</b><small>${r.d}</small></div><div class="btns"><button data-r="${r.id}" data-n="1">Làm ${r.k || 1}</button><button data-r="${r.id}" data-n="5">×5</button></div></div>`).join('');
 const BUILD = [['wreck', 'Đập bỏ'], ['raft', 'Tấm bè'], ['wall', 'Tường'], ['door', 'Cửa ra vào'], ['window', 'Cửa sổ'], ['roof', 'Mái nhà'], ['floor', 'Sàn nhà'], ['stairs', 'Cầu thang'], ['torch', 'Đuốc treo tường']];
+let flagMove = false;
+function flagUI() { $('fskins').innerHTML = FLAG_SKINS.map(([id, n]) => `<button role="radio" data-f="${id}" aria-checked="${ME.flag.userData.skin === id}"><img alt="" src="${drawFlag(id).toDataURL()}">${n}</button>`).join(''); }
+$('fskins').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; setFlagSkin(ME.flag, b.dataset.f); localStorage.setItem('os-flag', b.dataset.f); raftChanged(); if (playing) save();
+  document.querySelectorAll('#fskins [data-f]').forEach(o => o.setAttribute('aria-checked', o === b)); toast('Đã đổi cờ: ' + FLAG_SKINS.find(q => q[0] === b.dataset.f)[1]); });
+$('f-move').addEventListener('click', e => { e.currentTarget.blur(); setBuild(null); flagMove = true; openPanel('buildp', false); toast('Nhấp vào một ô trên bè của bạn để dời cột cờ tới đó'); });
+flagUI(); logoImg.addEventListener('load', flagUI);
 $('bgrid').innerHTML = BUILD.map(([k, n]) => `<button data-b="${k}" aria-pressed="false">${ICON[k]}${n}<small id="bc-${k}"></small></button>`).join('');
 const canPay = (r, n) => Object.entries(r.cost).every(([k, v]) => INV[k] >= v * n);
 function invUI() {
@@ -2421,9 +2478,10 @@ $('fb-chop-b').addEventListener('click', e => { e.currentTarget.blur(); chop(); 
 $('fb-coco-b').addEventListener('click', e => { e.currentTarget.blur(); pickCoco(); });
 $('fb-water-b').addEventListener('click', e => { e.currentTarget.blur(); fillSpring(); });
 const KEYS = new Set(), MOVEK = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-addEventListener('keyup', e => { KEYS.delete(e.code); if (e.code === 'KeyQ') diveUp(); }); addEventListener('blur', () => KEYS.clear());
+addEventListener('keyup', e => { KEYS.delete(e.code); if (e.code === 'KeyQ') diveUp(); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') KEYS.clear(); });
+addEventListener('blur', () => KEYS.clear()); document.addEventListener('visibilitychange', () => KEYS.clear()); addEventListener('contextmenu', () => KEYS.clear());
 addEventListener('keydown', e => {
-  if (playing && MOVEK[e.code] && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) { KEYS.add(e.code); e.preventDefault(); return; }
+  if (playing && MOVEK[e.code] && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) { KEYS.add(e.code); e.preventDefault(); return; }
   if (!playing || /INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); attack(); } else if (e.code === 'KeyF') chop(); else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
@@ -2454,14 +2512,15 @@ canvas.addEventListener('pointercancel', e => { endTouch(e); down = null; });
 const RET = { x: innerWidth / 2, y: innerHeight / 2, t: 0, on: false };
 function retAt(cx, cy) { RET.x = cx; RET.y = cy; const now = performance.now(); if (now - RET.t < 90) return; RET.t = now;
   const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
-  const tg = aimTarget(); RET.on = !!tg && tg.kind !== 'spot'; if (tg && P.aim) P.dir = Math.atan2(tg.p.x - P.x, tg.p.z - P.z); }
+  const tg = aimTarget(); RET.on = !!tg && tg.kind !== 'spot'; if (P.aim) { if (tg) P.dir = Math.atan2(tg.p.x - P.x, tg.p.z - P.z); else { const d = ray.ray.direction; P.dir = Math.atan2(d.x, d.z); } } }
 canvas.addEventListener('pointermove', e => {
   if (P.weapon && playing) retAt(e.clientX, e.clientY);
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && touches.size >= 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y); camDist = Math.max(4, Math.min(40, pinch.cd * pinch.d / Math.max(20, d))); return; }
   if (!down || e.pointerId !== down.id) return;
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
-  if (!down.drag && Math.hypot(dx, dy) > (P.aim ? 18 : 7)) { down.drag = true; P.aim = null; aimPend = null; }
+  if (P.aim) return; // aiming: moving the pointer only turns the aim (reticle + facing); release to shoot
+  if (!down.drag && Math.hypot(dx, dy) > 7) { down.drag = true; aimPend = null; }
   if (down.drag) { camYaw -= dx * (FP ? 0.0045 : 0.006); if (FP) fpPitch = clamp(fpPitch - dy * 0.004, -1.25, 1.1); else camEl = Math.max(0.12, Math.min(1.3, camEl + dy * 0.004)); down.x = e.clientX; down.y = e.clientY; canvas.style.cursor = 'grabbing'; }
 });
 const isBoat = o => { while (o) { if (o === B.g) return true; o = o.parent; } return false; };
@@ -2471,6 +2530,9 @@ canvas.addEventListener('pointerup', e => {
   if (wasDrag || !playing || P.dead || P.fly || P.sleep) { P.aim = null; aimPend = null; return; }
   const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   ray.setFromCamera(ndc, camera);
+  if (flagMove) { flagMove = false; const wk = visHit(ray.intersectObjects(ME.walk, true)); let hp = wk ? wk.point : (ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -deckY(ME.ox, ME.oz)), hit) ? hit : null);
+    if (hp && cells.has(ck(cellOf(hp.x - ME.ox), cellOf(hp.z - ME.oz)))) { ME.flag.position.set(r2(hp.x - ME.ox), 0.3, r2(hp.z - ME.oz)); raftChanged(); if (playing) save(); toast('Đã dời cột cờ'); SFX.play('knock'); }
+    else toast('Hãy nhấp vào một ô trên bè của bạn'); return; }
   // weapon: a held press shoots with its charge; a quick tap on a creature throws at medium power; any other tap walks
   { const a = P.aim, pend = aimPend; P.aim = null; aimPend = null;
     if (!buildType && P.weapon && a && shoot(a.k)) return;
@@ -2484,6 +2546,14 @@ canvas.addEventListener('pointerup', e => {
     if (!ok) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(P.x + d.x / l * 14, 0, P.z + d.z / l * 14); }
     if (islandH(hit.x, hit.z) > 0.15) { P.depth = 0; } // heading for the beach: surface first
     P.tx = hit.x; P.tz = hit.z; P.wantBoat = false; marker.material.opacity = 1; marker.scale.setScalar(1.6); return; }
+  if (P.swim && !P.inBoat) { // in the water: clicking a wall of a raft climbs aboard on its inner side
+    const walls = []; for (const v of RV) if (!v.off) for (const [key, pc] of v.pieces) if ((key[0] === 'h' || key[0] === 'v') && key[1] === ':') walls.push([pc.m, key, v]);
+    const wh = ray.intersectObjects(walls.map(w => w[0]), true)[0];
+    if (wh && wh.distance < 80) { let o = wh.object; const w = walls.find(q => { let m = o; while (m) { if (m === q[0]) return true; m = m.parent; } return false; });
+      if (w) { const { k, i, j } = pKey(w[1]), v = w[2], A = k === 'v' ? [i - 1, j] : [i, j - 1], Bc = [i, j];
+        const ctr = c => [v.ox + (c[0] + 0.5) * TS, v.oz + (c[1] + 0.5) * TS], inA = v.cells.has(ck(...A)), inB = v.cells.has(ck(...Bc));
+        let c = inA && inB ? (Math.hypot(ctr(A)[0] - P.x, ctr(A)[1] - P.z) > Math.hypot(ctr(Bc)[0] - P.x, ctr(Bc)[1] - P.z) ? A : Bc) : inA ? A : inB ? Bc : null;
+        if (c) { const [cx, cz] = ctr(c); P.tx = cx; P.tz = cz; P.depth = 0; P.wantBoat = false; marker.material.opacity = 1; marker.scale.setScalar(1.6); return; } } } }
   const onDeck = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -deckY(ME.ox, ME.oz)), hit) ? hit.clone() : null;
   const h0 = visHit(ray.intersectObjects([B.g, ...islandMeshes, ...RV.flatMap(v => v.walk), ...drops.map(d => d.g)], true));
   if (h0 && h0.object.userData.drop) { const d = h0.object.userData.drop; P.tx = d.x; P.tz = d.z; P.wantBoat = false; marker.material.opacity = 1; return; }
@@ -2752,6 +2822,10 @@ function frame() {
       if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Nhấp vào đảo để chèo tới'); } }
     }
     if (!P.inBoat && !P.fly && !P.dead) collide();
+    // never keep pushing into something: a target we cannot get closer to for 0.6 s is dropped (also a pending walk to the boat)
+    if (!P.inBoat && !P.fly && !P.sleep) { const dl = Math.hypot(P.tx - P.x, P.tz - P.z);
+      if (dl > 0.3 && P.lastX !== undefined && Math.hypot(P.x - P.lastX, P.z - P.lastZ) < dt * 0.4) { P.stuckT = (P.stuckT || 0) + dt; if (P.stuckT > 0.6) { P.tx = P.x; P.tz = P.z; P.wantBoat = false; P.stuckT = 0; } } else P.stuckT = 0;
+      P.lastX = P.x; P.lastZ = P.z; } else P.lastX = undefined;
     const gH = islandH(P.x, P.z);
     P.mode = P.inBoat ? 'boat' : P.fly ? 'fly' : occ(P.x, P.z) ? 'raft' : gH > Math.min(0.15, waveH(P.x, P.z, t) - 1.05) && !(P.depth > 0 && gH < 0) ? 'land' : 'swim';
     if (P.mode === 'raft') P.level = floorLevel(P.x, P.z, P.level); else P.level = 0;
@@ -2831,9 +2905,11 @@ function frame() {
     g.position.set(ME.ox + Math.cos(a) * d.r, d.y + Math.sin(a * 2) * 2, ME.oz + Math.sin(a) * d.r); g.rotation.set(0, -a, 0.2);
     const f = Math.sin(t * 6 + d.ph) * 0.5; d.L.rotation.z = f; d.R.rotation.z = -f; }
 
-  underwater(t, dt); updateWallTorches(t); updateProj(dt); spearCD = Math.max(0, spearCD - dt); diveTick(dt);
+  underwater(t, dt); updateWallTorches(t); updateFlags(t); updateProj(dt); spearCD = Math.max(0, spearCD - dt); diveTick(dt);
   if (aimPend && !P.aim && down && !down.drag && performance.now() - aimPend.t0 >= 180) { P.aim = { t0: performance.now(), k: 0 }; RET.t = 0; retAt(aimPend.x, aimPend.y); }
-  if (P.aim) { P.aim.k = clamp((performance.now() - P.aim.t0) / 1100, 0, 1); if (!P.weapon) P.aim = null; }
+  if (P.aim) { P.aim.k = clamp((performance.now() - P.aim.t0) / 1100, 0, 1); if (!P.weapon) P.aim = null;
+    else { const ex = RET.x / innerWidth, edge = ex < 0.12 ? (0.12 - ex) / 0.12 : ex > 0.88 ? -(ex - 0.88) / 0.12 : 0; // pointer at a screen edge keeps turning the view, still aiming
+      if (edge) { camYaw += edge * dt * 1.8; RET.t = 0; retAt(RET.x, RET.y); } } }
   { const show = playing && !!P.weapon && !P.dead && !buildType && (FINE.matches || !!P.aim); $('reticle').classList.toggle('hidden', !show); document.body.classList.toggle('aiming', show);
     if (show) { const k = P.aim ? P.aim.k : 0; $('reticle').style.transform = `translate(${RET.x}px,${RET.y}px) scale(${1.25 - 0.55 * k})`; $('reticle').classList.toggle('on', RET.on); } } $('charge').classList.toggle('hidden', !P.aim); if (P.aim) { $('charge-i').style.width = P.aim.k * 100 + '%'; $('charge-t').textContent = (P.weapon === 'bow' ? 'Kéo dây cung ' : 'Lực phóng lao ') + Math.round(P.aim.k * 100) + '%'; }
   { let shore = 0; for (const I of ISL) shore = Math.max(shore, 1 - clamp((Math.hypot(camera.position.x - I.x, camera.position.z - I.z) - I.R) / 90, 0, 1));
@@ -2967,8 +3043,7 @@ function updateOthers(t, dt) {
 
 // ----- rafts of other players (also offline ones: their rafts stay on the sea) -----
 const hullDeco = (v, nick) => {
-  const m = new T.Mesh(mast.geometry, logM2); m.position.copy(mast.position); v.deck.add(m);
-  const sl = new T.Mesh(sail.geometry, sail.material); sl.position.copy(sail.position); sl.rotation.copy(sail.rotation); v.deck.add(sl);
+  const fd = v.flagD || {}; v.flag = makeFlag(fd.s || 'ach'); v.flag.position.set(typeof fd.x === 'number' ? fd.x : -1.6, 0.3, typeof fd.z === 'number' ? fd.z : -1.6); v.deck.add(v.flag);
   const br = new T.Mesh(barrel.geometry, barrel.material); br.position.copy(barrel.position); v.deck.add(br);
   const cr = new T.Mesh(crate.geometry, crate.material); cr.position.copy(crate.position); cr.rotation.copy(crate.rotation); v.deck.add(cr);
   v.tag = nameTag('Bè của ' + nick, '#ffe2a8'); v.tag.position.set(-1.6, 5, -1.6); v.tag.scale.multiplyScalar(1.4); v.deck.add(v.tag);
@@ -2976,7 +3051,7 @@ const hullDeco = (v, nick) => {
 function makeView(uid) { const v = { uid, own: false, ox: 0, oz: 0, cells: new Map(), pieces: new Map(), raft: new T.Group(), deck: new T.Group(), rails: new T.Group(), walk: [], rS: { h: 0, sx: 0, sz: 0 }, sig: '' }; v.raft.add(v.deck); scene.add(v.raft); RV.push(v); return v; }
 function clearView(v) { v.deck.clear(); v.rails.clear(); v.cells.clear(); v.pieces.clear(); v.walk.length = 0; }
 function buildView(v, d) {
-  clearView(v); v.ox = d.ox; v.oz = d.oz;
+  for (let i = FLAGS.length - 1; i >= 0; i--) if (FLAGS[i] === v.flag) FLAGS.splice(i, 1); clearView(v); v.ox = d.ox; v.oz = d.oz; v.flagD = d.flag || null;
   for (const [i, j] of d.cells || []) addTile(i, j, v);
   for (const [k, p] of Object.entries(d.pieces || {})) placePiece(k, p[0], p[1] || 0, v);
   hullDeco(v, d.nick || '?'); v.nick = d.nick || '?'; v.chestM = makeChest(); v.deck.add(v.chestM); patchAll();
@@ -3178,7 +3253,7 @@ setInterval(expireOffers, 5000);
 $('bag-to').addEventListener('change', () => bagUI());
 
 // ----- progress saved per nickname -----
-function raftData() { return { cells: [...cells.keys()].map(k => k.split(',').map(Number)), pieces: Object.fromEntries([...PIECES].filter(([k]) => k[0] !== 'p').map(([k, p]) => [k, [p.type, p.dir || 0]])) }; }
+function raftData() { return { cells: [...cells.keys()].map(k => k.split(',').map(Number)), pieces: Object.fromEntries([...PIECES].filter(([k]) => k[0] !== 'p').map(([k, p]) => [k, [p.type, p.dir || 0]])), flag: { s: ME.flag.userData.skin, x: r2(ME.flag.position.x), z: r2(ME.flag.position.z) } }; }
 function save() {
   if (!netOn || !ME_ID.uid) return; const tn = NET.now();
   NET.update('users/' + ME_ID.uid, { nick: ME_ID.nick, key: ME_ID.key, char: P.key, inv: { ...INV }, vit: { hp: r2(P.hp), food: r2(P.food), drink: r2(P.drink), energy: r2(P.energy), temp: r2(P.temp) },
@@ -3196,6 +3271,7 @@ function applyUser(u) {
   P.bottle = u.bottle ?? 5; P.torchFuel = u.torchFuel || 0; P.torchLit = false;
   const st = u.stats || {}; P.deaths = st.deaths || 0; P.kills = st.kills || 0; P.best = st.best || 0;
   if (u.raft && u.raft.cells && u.raft.cells.length) { clearOwnRaft(); for (const [i, j] of u.raft.cells) addTile(i, j); for (const [k, p] of Object.entries(u.raft.pieces || {})) placePiece(k, p[0], p[1] || 0); }
+  if (u.raft && u.raft.flag) { const f = u.raft.flag; setFlagSkin(ME.flag, f.s); localStorage.setItem('os-flag', ME.flag.userData.skin); if (typeof f.x === 'number' && cells.has(ck(cellOf(f.x), cellOf(f.z)))) ME.flag.position.set(f.x, 0.3, f.z); }
   invUI();
 }
 function moveRaft(x, z) {
