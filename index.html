@@ -1530,7 +1530,7 @@ function setAlert(on) {
 // low-poly faceted boar: a loft of octagonal rings from rump to snout (humped shoulders, long wedge head), two-tone coat, curved tusks
 const BOAR_COATS = [['#7a4a2a', '#c49060', '#4a2c1a'], ['#c8935a', '#ecc58e', '#8a5a30'], ['#5c5a56', '#8e8c86', '#36342f'], ['#3f3a33', '#6e6556', '#24211c'],
   ['#6a3a28', '#c0703c', '#3a2016'], ['#2f2f34', '#4c4c54', '#19191d'], ['#a8602a', '#e6a854', '#5a3418'], ['#e4cfc6', '#f6e6de', '#c4a49a']];
-const boarM = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), tuskM = soft('#f4eedf'), hoofM = soft('#2a2420');
+const boarM = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), tuskM = Object.assign(soft('#f4eedf'), { side: T.DoubleSide }), hoofM = soft('#2a2420');
 function boarGeo(coat) { const top = new T.Color(coat[0]), bel = new T.Color(coat[1]), dark = new T.Color(coat[2]), snout = new T.Color('#c98f7a').lerp(bel, 0.3), c = new T.Color();
   // [z, half-width, half-height, centre y]
   const S = [[-0.72, 0.06, 0.08, 0.76], [-0.64, 0.26, 0.28, 0.73], [-0.4, 0.36, 0.37, 0.72], [-0.05, 0.39, 0.41, 0.75], [0.24, 0.4, 0.47, 0.81], [0.46, 0.33, 0.41, 0.8], [0.62, 0.26, 0.3, 0.74], [0.8, 0.21, 0.24, 0.66], [0.96, 0.14, 0.16, 0.57], [1.08, 0.11, 0.11, 0.52], [1.11, 0.02, 0.02, 0.52]];
@@ -1542,11 +1542,16 @@ function boarGeo(coat) { const top = new T.Color(coat[0]), bel = new T.Color(coa
       for (const v of tri) { pos.push(...v); col.push(c.r, c.g, c.b); } } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; }
 const BOARG = BOAR_COATS.map(boarGeo);
+// upward-curving tapered tusk: square section swept along a bezier from the lip, out sideways, then up and slightly back
+const TUSKG = (() => { const pos = [], P = t => { const u = 1 - t; return [u * u * 0 + 2 * u * t * 0.13 + t * t * 0.12, 2 * u * t * 0.03 + t * t * 0.4, 2 * u * t * 0.12 + t * t * 0.03]; };
+  const M = 6, rings = []; for (let i = 0; i <= M; i++) { const t = i / M, c = P(t), r = 0.048 * (1 - t) + 0.003; rings.push([[c[0] + r, c[1], c[2]], [c[0], c[1], c[2] + r], [c[0] - r, c[1], c[2]], [c[0], c[1], c[2] - r]]); }
+  for (let i = 0; i < M; i++) for (let k = 0; k < 4; k++) { const a0 = rings[i][k], a1 = rings[i][(k + 1) % 4], b0 = rings[i + 1][k], b1 = rings[i + 1][(k + 1) % 4]; pos.push(...a0, ...a1, ...b0, ...a1, ...b1, ...b0); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g; })();
 function makeBoar(v = 0) { const coat = BOAR_COATS[v % BOAR_COATS.length], g = new T.Group(), legs = [], legM = soft(coat[2]), earM = soft(coat[0]), innerM = soft('#d89a8a');
   g.add(new T.Mesh(BOARG[v % BOARG.length], boarM));
   for (const s of [-1, 1]) { const ear = new T.Mesh(new T.ConeGeometry(0.1, 0.27, 4), earM); ear.position.set(s * 0.17, 1.03, 0.58); ear.rotation.set(-0.35, 0, -s * 0.45); g.add(ear);
     const inner = new T.Mesh(new T.ConeGeometry(0.06, 0.18, 3), innerM); inner.position.set(s * 0.17, 1.01, 0.62); inner.rotation.set(-0.35, 0, -s * 0.45); g.add(inner);
-    const tusk = new T.Mesh(new T.TorusGeometry(0.09, 0.018, 4, 6, 1.9), tuskM); tusk.position.set(s * 0.12, 0.55, 0.98); tusk.rotation.set(0, s * 1.35, -0.4); g.add(tusk);
+    const tusk = new T.Mesh(TUSKG, tuskM); tusk.position.set(s * 0.115, 0.48, 1.0); tusk.scale.x = s; g.add(tusk);
     g.add(box(0.05, 0.045, 0.03, eyeM, s * 0.155, 0.74, 0.84)); }
   const tail = new T.Mesh(new T.CylinderGeometry(0.015, 0.02, 0.32, 4), legM); tail.position.set(0, 0.72, -0.86); tail.rotation.x = -0.5; g.add(tail);
   for (const [x, z] of [[-0.22, 0.36], [0.22, 0.36], [-0.22, -0.4], [0.22, -0.4]]) { const piv = new T.Group(); piv.position.set(x, 0.5, z);
