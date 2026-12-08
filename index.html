@@ -172,6 +172,12 @@ button[disabled]{opacity:.4;cursor:default}
 #online{font-size:12px;color:var(--mute)}
 #reticle{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;z-index:4;transition:transform .05s}#reticle i{position:absolute;inset:0;border:2px solid rgba(234,248,255,.9);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}#reticle b{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#eaf8ff;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#reticle::before,#reticle::after{content:'';position:absolute;background:#eaf8ff;box-shadow:0 0 0 1px rgba(0,0,0,.3)}#reticle::before{left:50%;top:-8px;bottom:-8px;width:2px;margin-left:-1px;clip-path:polygon(0 0,100% 0,100% 18%,0 18%,0 82%,100% 82%,100% 100%,0 100%)}#reticle::after{top:50%;left:-8px;right:-8px;height:2px;margin-top:-1px;clip-path:polygon(0 0,18% 0,18% 100%,0 100%,0 0,82% 0,100% 0,100% 100%,82% 100%)}#reticle.on i{border-color:#ff5a4a}#reticle.on b{background:#ff5a4a}
 body.aiming canvas{cursor:none!important}
+#joy{position:fixed;left:22px;bottom:84px;width:124px;height:124px;border-radius:50%;background:radial-gradient(circle,rgba(12,40,70,.28),rgba(12,40,70,.5));border:2px solid rgba(234,248,255,.35);z-index:3;touch-action:none;backdrop-filter:blur(4px)}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:linear-gradient(180deg,#EAF8FF,#9AF3F6);box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none}
+#jbtn{all:unset;position:fixed;right:132px;bottom:92px;width:74px;height:74px;border-radius:50%;background:linear-gradient(180deg,rgba(154,243,246,.9),rgba(20,120,196,.9));color:#fff;font:800 26px 'Be Vietnam Pro';display:grid;place-items:center;line-height:1;z-index:3;touch-action:none;box-shadow:0 3px 12px rgba(0,0,0,.35);border:2px solid rgba(234,248,255,.6)}#jbtn small{font-size:10px;margin-top:-14px}#jbtn:active{transform:scale(.92)}
+body:not(.touch) #joy,body:not(.touch) #jbtn{display:none!important}
+@media(max-height:500px) and (orientation:landscape){#joy{left:16px;bottom:58px;width:108px;height:108px}#jbtn{right:110px;bottom:84px;width:64px;height:64px;font-size:22px}body.touch #zoom{left:6px;top:176px;bottom:auto}}
+@media(max-width:860px) and (orientation:portrait){body.touch #vit{top:128px;bottom:auto}#joy{bottom:86px}#jbtn{right:132px;bottom:96px}}
 #handp{left:50%;bottom:112px;transform:translateX(-50%);padding:12px;width:min(380px,calc(100vw - 16px));display:grid;gap:6px;z-index:4;max-height:calc(100vh - 140px);overflow:auto}#handp>small{color:var(--mute);font-size:12px;margin-top:-4px}#handp .x{position:absolute;right:10px;top:8px;min-height:32px;width:32px;padding:0}
 #hlist{display:grid;gap:6px}.ht{border:2px solid var(--line);border-radius:12px;background:rgba(160,225,255,.06)}.ht.on{border-color:var(--acc);background:rgba(54,198,228,.2)}.ht.no .hpick{opacity:.6}.hpick{all:unset;cursor:pointer;display:grid;grid-template-columns:22px 38px 1fr auto;align-items:center;gap:8px;padding:8px 10px;width:calc(100% - 20px)}.hpick svg{width:36px;height:36px}.hpick b{display:block;font-size:14px}.hpick small{color:var(--mute);font-size:12px}.hpick i{font-style:normal;font-size:11px;font-weight:800;color:var(--acc)}.hpick kbd{font:800 12px 'Be Vietnam Pro';border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--mute)}.hget{display:flex;gap:6px;padding:0 10px 10px 40px;flex-wrap:wrap}.hget button{font-size:12px;padding:6px 10px}.hget .hdrop{color:#ffb0a0;border-color:rgba(255,120,100,.45)}.hget .hdrop.armed{background:linear-gradient(90deg,#ff7a5a,#e8402a);color:#fff;border-color:#ff7a5a}.hget.rods button{display:flex;align-items:center;gap:4px}.hget.rods svg{width:20px;height:20px}.hget.rods small{color:var(--mute);margin-left:2px}.hget.rods [aria-checked=true]{border-color:var(--acc);background:rgba(54,198,228,.28);color:#fff}
 @media(max-height:520px){#handp{width:min(600px,calc(100vw - 16px));bottom:78px;top:auto;padding:10px;max-height:calc(100vh - 90px)}#hlist{grid-template-columns:1fr 1fr}.hpick{grid-template-columns:32px 1fr;padding:6px 8px;width:calc(100% - 16px)}.hpick kbd,.hpick i{display:none}.hpick svg{width:30px;height:30px}.hget{padding:0 8px 8px}.hget button{padding:5px 8px;font-size:11px}#handp>small{display:none}.hget.rods{display:grid;grid-template-columns:1fr 1fr}.hget.rods button{font-size:10.5px;padding:5px 6px}}
@@ -261,6 +267,7 @@ body.aiming canvas{cursor:none!important}
   <button id="act-jump" class="hidden" title="Nhảy khỏi thuyền (phím J)"><span>Nhảy xuống</span></button>
 </div>
 <div id="reticle" class="hidden"><i></i><b></b></div>
+<div id="joy" class="hidden" aria-label="Cần điều khiển di chuyển"><i id="joy-k"></i></div><button id="jbtn" class="hidden" aria-label="Nhảy">⤒<small>Nhảy</small></button>
 <div class="card hidden" id="handp" role="dialog" aria-label="Chọn đồ cầm tay"><button class="x" aria-label="Đóng">✕</button><b>Chọn đồ cầm tay</b><small>Phím 1–4 để đổi nhanh · có nhiều cần thì bấm 4 lần nữa để đổi cần · nút Vứt bỏ đồ vào thùng nổi</small><div id="hlist"></div></div>
 <div class="card hidden" id="fishp" role="status"><b id="fish-s">Đang câu</b><div id="fish-bars" class="hidden"><small>Độ căng dây</small><div class="pbar tb"><i id="fish-t"></i><u></u></div><small>Kéo cá vào</small><div class="pbar"><i id="fish-p"></i></div></div><div class="btns"><button id="fish-btn">Giật cần (F)</button><button id="fish-x" title="Thu dây">✕</button></div></div>
 <div class="card panel hidden" id="flog" role="dialog" aria-label="Sổ câu cá">
@@ -341,7 +348,8 @@ body.aiming canvas{cursor:none!important}
     <label class="field">Mã PIN 6 số<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="••••••"></label>
     <label class="field" id="pin2-w">Nhập lại mã PIN<input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
     <ul id="rules">
-      <li>Nhấp để đi, bơi hoặc chèo thuyền. Nút Tấn công, Chặt cây hiện ngay trên mục tiêu.</li>
+      <li>Điều khiển kiểu Roblox: WASD để đi theo hướng camera, Space để nhảy, giữ chuột phải kéo để xoay camera, cuộn chuột để zoom. Điện thoại: cần điều khiển bên trái, nút Nhảy bên phải, vuốt màn hình để xoay camera. Vẫn có thể nhấp để đi.</li>
+      <li>E để tấn công. Nút Tấn công, Chặt cây hiện ngay trên mục tiêu.</li>
       <li>Giữ đủ máu, no, nước, năng lượng và thân nhiệt. Ngủ khoảng 1/3 thời gian trong ngày.</li>
       <li>Tiến độ (đồ đạc, bè, nhà) được lưu theo biệt danh. Bấm Đồ đạc để bỏ bớt hoặc tặng bạn bè.</li>
     </ul>
@@ -2247,6 +2255,7 @@ function pose(t, dt, moving, E = P) {
     else if (c === 3) { a.armL.rotation.z = -0.75 * ph; a.armR.rotation.z = 0.75 * ph; a.armL.rotation.x = 0.5 * ph; a.armR.rotation.x = 0.5 * ph; a.body.rotation.z = 0.05 * ph; } // hands on hips
     else { hy = 0.5 * ph; hx = -0.35 * ph; } } // gaze at the sky
   if (E.flinch > 0) { E.flinch -= dt; const f = Math.max(0, E.flinch) / 0.4; a.body.rotation.x = -0.35 * f; hx += -0.3 * f; } else if (!E.sleep) a.body.rotation.x += ((E.swim || E.inBoat ? 0 : (E.lean || 0)) - a.body.rotation.x) * 0.2;
+  if (E === P && P.jh > 0.05) { const u = Math.min(1, P.jh / 0.6); a.legL.rotation.x = -0.6 * u; a.legR.rotation.x = 0.35 * u; a.armL.rotation.z = -0.5 * u; a.armR.rotation.z = 0.5 * u; }
   const aimK = E === P ? (P.aim ? P.aim.k : -1) : (E.aimK ?? -1); E.rel = Math.max(0, (E.rel || 0) - dt);
   const wpn = E.weapon || (E.rel > 0 ? E.relW : null); if (E.weapon) E.relW = E.weapon;
   if (wpn === 'spear' && !E.swim && !E.sleep && (aimK >= 0 || E.rel > 0)) { // spear: draw back over the shoulder, then whip forward
@@ -3309,6 +3318,18 @@ $('sl-torch').addEventListener('click', e => { e.currentTarget.blur();
   else if (P.torchFuel > 0) { P.torchLit = true; toast('Thắp lại đuốc · còn ' + fmt(P.torchFuel)); }
   else if (INV.torch > 0) { INV.torch--; P.torchFuel = 180; P.torchLit = true; toast('Thắp đuốc mới · sáng 3 phút'); }
   invUI(); });
+// ---- touch controls like Roblox: a virtual stick on the left (walk / run by how far you push it), a jump button on the right ----
+const JOY = { x: 0, y: 0, m: 0, id: null };
+if (MOB) document.body.classList.add('touch');
+{ const j = $('joy'), k = $('joy-k'), set = e => { const r = j.getBoundingClientRect(), R = r.width / 2; let dx = e.clientX - r.left - R, dy = e.clientY - r.top - R; const l = Math.hypot(dx, dy), mx = R * 0.72; if (l > mx) { dx *= mx / l; dy *= mx / l; }
+    JOY.x = dx / mx; JOY.y = dy / mx; JOY.m = Math.min(1, l / mx); k.style.transform = `translate(${dx}px,${dy}px)`; };
+  const end = e => { if (e.pointerId !== JOY.id) return; JOY.id = null; JOY.x = JOY.y = JOY.m = 0; k.style.transform = ''; if (!KEYS.size) { P.tx = P.x; P.tz = P.z; } };
+  j.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); JOY.id = e.pointerId; try { j.setPointerCapture(e.pointerId); } catch (_) { } set(e); });
+  j.addEventListener('pointermove', e => { if (e.pointerId === JOY.id) set(e); }); j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end);
+  $('jbtn').addEventListener('pointerdown', e => { e.preventDefault(); jump(); }); $('jbtn').addEventListener('contextmenu', e => e.preventDefault()); }
+// Roblox-style jump (Space / the jump button): a hop on land or on a raft; from the boat it jumps you into the sea
+function jump() { if (!playing || P.dead || P.sleep || P.fly) return; if (P.inBoat) { jumpOff(); return; } if (P.swim) return; if ((P.jh || 0) > 0.02) return;
+  P.jv = 7.2; P.jh = 0.001; P.jland = 1; SFX.play('wave'); }
 function goBoat() { P.wantBoat = true; P.tx = B.x; P.tz = B.z; marker.material.opacity = 1; toast('Đang đi tới thuyền'); }
 function chop() {
   if (!playing || P.dead || P.sleep || P.swing > 0) return; const t = nearTree(); if (!t) { toast('Hãy đứng cạnh một cái cây trên đảo'); return; }
@@ -3328,12 +3349,12 @@ $('fb-chop-b').addEventListener('click', e => { e.currentTarget.blur(); chop(); 
 $('fb-coco-b').addEventListener('click', e => { e.currentTarget.blur(); pickCoco(); });
 $('fb-water-b').addEventListener('click', e => { e.currentTarget.blur(); fillSpring(); });
 const KEYS = new Set(), MOVEK = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-addEventListener('keyup', e => { KEYS.delete(e.code); if (e.code === 'KeyF') fishKey(false); if (e.code === 'KeyQ') diveUp(); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') KEYS.clear(); });
+addEventListener('keyup', e => { KEYS.delete(e.code); if (MOVEK[e.code] && !KEYS.size && JOY.m <= 0.12) { P.tx = P.x; P.tz = P.z; } if (e.code === 'KeyF') fishKey(false); if (e.code === 'KeyQ') diveUp(); if (e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') KEYS.clear(); });
 addEventListener('blur', () => KEYS.clear()); document.addEventListener('visibilitychange', () => KEYS.clear()); addEventListener('contextmenu', () => KEYS.clear());
 addEventListener('keydown', e => {
   if (playing && MOVEK[e.code] && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) { KEYS.add(e.code); e.preventDefault(); return; }
   if (!playing || /INPUT|SELECT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName)) return;
-  if (e.code === 'Space') { e.preventDefault(); attack(); } else if (e.code === 'KeyF') { if (!e.repeat && !fishKey(true)) chop(); } else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); } else if (e.code === 'KeyE') attack(); else if (e.code === 'KeyF') { if (!e.repeat && !fishKey(true)) chop(); } else if (e.code === 'KeyC') openPanel('craft', $('craft').classList.contains('hidden'));
   else if (e.code === 'KeyB') openPanel('buildp', $('buildp').classList.contains('hidden')); else if (e.code === 'KeyZ') P.sleep ? wake() : sleep();
   else if (e.code === 'KeyQ') { if (!e.repeat) diveDown(); }
   else if (e.code === 'KeyJ') jumpOff();
@@ -3359,10 +3380,11 @@ const touches = new Map(); let pinch = null;
 canvas.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cd: camDist }; if (down) down.drag = true; return; }
   if (playing && FISH.st !== 'idle' && P.weapon === 'rod' && !buildType) { fishDown = true; fishKey(true); return; } // while fishing a press strikes / reels
-  down = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: false }; canvas.setPointerCapture(e.pointerId);
+  down = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: e.button === 2 }; canvas.setPointerCapture(e.pointerId); if (e.button === 2) { aimPend = null; return; }
   if (playing && P.weapon && !buildType && (!P.inBoat || P.weapon === 'rod') && !P.dead && !P.sleep && (P.weapon !== 'bow' || INV.arrow > 0) && spearCD <= 0) { aimPend = { t0: performance.now(), x: e.clientX, y: e.clientY }; RET.t = 0; retAt(e.clientX, e.clientY); } });
 const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (touches.size >= 1) { P.aim = null; aimPend = null; } };
 canvas.addEventListener('pointercancel', e => { endTouch(e); down = null; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 const RET = { x: innerWidth / 2, y: innerHeight / 2, t: 0, on: false };
 function retAt(cx, cy) { RET.x = cx; RET.y = cy; const now = performance.now(); if (now - RET.t < 90) return; RET.t = now;
   const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -3503,7 +3525,7 @@ function buildPicker() {
     chosen = b.dataset.k; charTouched = true; $('chars').querySelectorAll('.ch').forEach(x => x.setAttribute('aria-checked', x === b)); setChar(chosen);
   }));
 }
-const HUD = ['brand', 'status', 'wx', 'stats', 'vit', 'inv', 'act', 'mmw', 'zoom'];
+const HUD = ['brand', 'status', 'wx', 'stats', 'vit', 'inv', 'act', 'mmw', 'zoom', 'joy', 'jbtn'];
 function openPicker() {
   playing = false; setBuild(null); openPanel('craft', false); openPanel('buildp', false); wake(true); $('pick').classList.remove('hidden'); HUD.forEach(id => $(id).classList.add('hidden'));
   ['fb-atk', 'fb-chop', 'fb-coco', 'fb-water'].forEach(id => $(id).classList.add('hidden'));
@@ -3677,10 +3699,10 @@ function frame() {
     } else if (P.inBoat) {
       P.x = B.x - Math.sin(B.head) * 0.55; P.z = B.z - Math.cos(B.head) * 0.55; P.dir = B.head; moving = !!B.dest;
     } else if (!P.sleep) {
-      if (KEYS.size) { let f = 0, r = 0; KEYS.forEach(k => { f += MOVEK[k][1]; r += MOVEK[k][0]; });
+      P.spdK = 1; if (KEYS.size || JOY.m > 0.12) { let f = 0, r = 0; KEYS.forEach(k => { f += MOVEK[k][1]; r += MOVEK[k][0]; }); if (JOY.m > 0.12) { f -= JOY.y; r += JOY.x; P.spdK = clamp(JOY.m, 0.35, 1); }
         if (f || r) { const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), vx = fx * f - fz * r, vz = fz * f + fx * r, l = Math.hypot(vx, vz); P.tx = P.x + vx / l * 1.5; P.tz = P.z + vz / l * 1.5; P.wantBoat = false; } }
       const dx = P.tx - P.x, dz = P.tz - P.z, d = Math.hypot(dx, dz);
-      if (d > 0.06) { const st = Math.min(d, (P.swim ? (P.depth > 0 ? 3.0 : 2.4) : 4.0) * (sprinting() ? 1.8 : 1) * (P.aim ? 0.55 : 1) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
+      if (d > 0.06) { const st = Math.min(d, (P.swim ? (P.depth > 0 ? 3.0 : 2.4) : 4.0) * (sprinting() ? 1.8 : 1) * (P.aim ? 0.55 : 1) * (P.spdK || 1) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
         if (P.mode === 'raft' && edgeBlock(P.x, P.z, nx, nz, P.level)) { P.tx = P.x; P.tz = P.z; toast('Có tường chắn, hãy đi qua cửa'); }
         else { P.x = nx; P.z = nz; moving = true; if (!P.aim) P.dir += wrapA(Math.atan2(dx, dz) - P.dir) * Math.min(1, dt * 8); } }
       if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Nhấp vào đảo để chèo tới'); } }
@@ -3718,7 +3740,9 @@ function frame() {
       if (under) { P.o2 = Math.max(0, P.o2 - dt * 100 / 50); if (P.o2 <= 0) { hurt(0); P.hp -= dt * 6; if (P.hp <= 0) { P.hp = 0; die('Bạn đã chết đuối'); } if (P.depth > 0) { P.depth = 0; toast('Hết dưỡng khí! Đang nổi lên'); } } }
       else P.o2 = Math.min(100, P.o2 + dt * 40);
       bubbleT -= dt; if (under && bubbleT <= 0) { bubbleT = 0.25 + Math.random() * 0.4; if (Math.random() < 0.3) SFX.play('bubble'); puffBubble(P.x + Math.sin(P.dir) * 0.3, P.y + 1.6, P.z + Math.cos(P.dir) * 0.3); } }
-    P.wrap.position.set(P.x, P.y, P.z); P.wrap.rotation.y = P.dir; P.pivot.rotation.x = P.pitch;
+    if (P.jh > 0 || P.jv > 0) { P.jv -= 24 * dt; P.jh = Math.max(0, P.jh + P.jv * dt); if (P.jh <= 0) { P.jv = 0; if (P.jland) { P.jland = 0; SFX.play('knock'); } } } else P.jh = 0;
+    if (P.swim || P.inBoat || P.dead || P.sleep) { P.jh = 0; P.jv = 0; }
+    P.wrap.position.set(P.x, P.y + (P.jh || 0), P.z); P.wrap.rotation.y = P.dir; P.pivot.rotation.x = P.pitch;
     P.swing = Math.max(0, P.swing - dt); P.rowing = P.inBoat && !!B.dest; P.run = moving && !P.swim && sprinting(); pose(t, dt, moving);
     ripple.visible = P.swim; if (P.swim) { const k = (t * 0.9) % 1; ripple.position.set(P.x, surf + 0.06, P.z); ripple.scale.setScalar(0.8 + k * 1.4); ripple.material.opacity = 0.5 * (1 - k); }
     zzz.forEach((z, i) => { z.visible = P.sleep; if (P.sleep) { const k = (t * 0.45 + i / 3) % 1; z.position.set(P.x - Math.sin(P.dir) * 0.8 + k * 0.4, P.y + 1.3 + k * 1.4, P.z - Math.cos(P.dir) * 0.8); z.material.opacity = Math.sin(k * PI); z.scale.setScalar(0.3 + k * 0.4); } });
@@ -4233,7 +4257,7 @@ function moveRaft(x, z) {
 function sendPresence(force) {
   if (!netOn || !ME_ID.uid) return;
   if (P.swing > 0 && !wasSwing) swingN++; wasSwing = P.swing > 0;
-  const d = { n: ME_ID.nick, c: P.key, x: r2(P.x), z: r2(P.z), y: r2(P.y), v: [r2(NV.vx), r2(NV.vz)], d: r2(wrapA(P.dir)), p: r2(P.pitch),
+  const d = { n: ME_ID.nick, c: P.key, x: r2(P.x), z: r2(P.z), y: r2(P.y + (P.jh || 0)), v: [r2(NV.vx), r2(NV.vz)], d: r2(wrapA(P.dir)), p: r2(P.pitch),
     f: (P.swim ? 1 : 0) | (P.sleep ? 2 : 0) | (P.inBoat ? 4 : 0) | (P.torchLit && !P.swim ? 8 : 0) | (P.dead ? 16 : 0) | (P.rowing ? 32 : 0) | (P.run ? 64 : 0), cp: COMP.length, sw: swingN, sk: P.swingKind === 'axe' ? 1 : 0, wp: P.weapon || 0, pj: pjLast || 0, am: P.aim ? Math.round(P.aim.k * 10) / 10 : -1, ac: P.act ? actN + ':' + P.act.k : 0, hp: Math.ceil(P.hp),
     b: [r2(B.x), r2(B.z), r2(wrapA(B.head))], sh: sharks.map(s => [r2(s.x), r2(s.z), r2(s.y), r2(wrapA(s.head)), s.hp, s.dead ? 1 : 0, r2(s.sc), r2(s.lunge)]) };
   const sig = JSON.stringify(d); const tn = NET.now();
