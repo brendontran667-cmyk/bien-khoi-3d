@@ -376,7 +376,17 @@ const POLY = /[?&]poly=1/.test(location.search); // the faceted low-poly look is
 const SUMMER = window.__STYLE === 'summer' || /[?&]style=summer/.test(location.search);
 if (SUMMER) { const SC = T.ShaderChunk, toon = 'float sumToon(float x){ return smoothstep(-0.12, 0.42, x) * 0.82 + 0.18 * clamp(x, 0.0, 1.0); }\n',
     k = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );', kt = 'float dotNL = sumToon( dot( geometryNormal, directLight.direction ) );';
-  for (const c of ['lights_lambert_pars_fragment', 'lights_physical_pars_fragment']) { if (!SC[c].includes(k)) console.warn('summer: chunk changed', c); SC[c] = toon + SC[c].replace(k, kt); } }
+  for (const c of ['lights_lambert_pars_fragment', 'lights_physical_pars_fragment']) { if (!SC[c].includes(k)) console.warn('summer: chunk changed', c); SC[c] = toon + SC[c].replace(k, kt); }
+  // every object: textures lose their harsh detail (blended with their own blurred average) so wood, stone and thatch read as soft painted colour
+  const mk = 'diffuseColor *= sampledDiffuseColor;'; if (!SC.map_fragment.includes(mk)) console.warn('summer: map chunk changed');
+  SC.map_fragment = SC.map_fragment.replace(mk, '#ifndef USE_ALPHATEST\n sampledDiffuseColor.rgb = mix(sampledDiffuseColor.rgb, texture2D(map, vMapUv, 7.0).rgb, 0.55);\n #endif\n ' + mk);
+  // soft sky-lit rim on every silhouette (characters, animals, huts, rafts, ruins, crowns, clouds); the ground and grass opt out with NO_RIM
+  SC.lights_fragment_end += `
+#if !defined( NO_RIM ) && NUM_HEMI_LIGHTS > 0
+  { float rimF = pow(1.0 - saturate(dot(geometryNormal, geometryViewDir)), 3.0);
+    reflectedLight.indirectDiffuse += (hemisphereLights[0].skyColor * 0.55 + diffuseColor.rgb * hemisphereLights[0].skyColor * 0.6) * rimF * 0.45; }
+#endif
+`; }
 let POLYCAP = true; // characters switch this off: they stay smooth and rounded
 if (POLY) { const cap = (C, f) => class extends C { constructor(...a) { super(...(POLYCAP ? f(a) : a)); } };
   T.SphereGeometry = cap(T.SphereGeometry, ([r = 1, w = 32, h = 16, ...x]) => r >= 100 ? [r, w, h, ...x] : [r, Math.min(w, 10), Math.min(h, 7), ...x]);
@@ -924,7 +934,7 @@ for (const I of ISL) {
   g.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
   g.computeVertexNormals();
   { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * I.R * 3.1 / 6, uv.getY(i) * I.R * 3.1 / 6); }
-  const m = new T.Mesh(g, Object.assign(new T.MeshLambertMaterial({ vertexColors: true, map: groundTex }), { userData: { rough: 0.97, smooth: 1 } })); m.position.set(I.x, 0, I.z); m.userData.isl = I; scene.add(m); islandMeshes.push(m);
+  const m = new T.Mesh(g, Object.assign(new T.MeshLambertMaterial({ vertexColors: true, map: groundTex }), { userData: { rough: 0.97, smooth: 1 }, defines: SUMMER ? { NO_RIM: '' } : {} })); m.position.set(I.x, 0, I.z); m.userData.isl = I; scene.add(m); islandMeshes.push(m);
   const pond = new T.Mesh(new T.CircleGeometry(2.7, 28), springM); pond.rotation.x = -PI / 2; pond.position.set(I.sx, I.hs - 0.22, I.sz); pond.userData.noUW = 1; scene.add(pond); PONDS.push({ x: I.sx, z: I.sz, r: 2.7, y: I.hs - 0.22 });
   for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, r = new T.Mesh(new T.DodecahedronGeometry(0.35 + rnd() * 0.25, 0), flat('#8d918a')); r.position.set(I.sx + Math.cos(a) * 3.0, I.hs - 0.05, I.sz + Math.sin(a) * 3.0); scene.add(r); }
 }
@@ -1360,7 +1370,7 @@ const SGRASS = SUMMER ? (() => {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aH', new T.Float32BufferAttribute(ah, 1));
   g.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(idx);
   const uCam = { value: new T.Vector3() }, uRad = { value: RAD };
-  const m = new T.MeshLambertMaterial({ side: T.DoubleSide }); m.userData.noUW = 1; m.userData.smooth = 1; m.userData.noPBR = 1;
+  const m = new T.MeshLambertMaterial({ side: T.DoubleSide }); m.defines = { NO_RIM: '' }; m.userData.noUW = 1; m.userData.smooth = 1; m.userData.noPBR = 1;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uWind: WIND, uTimeW: U.uTime, uCam, uRad });
     sh.vertexShader = 'uniform vec3 uWind, uCam; uniform float uTimeW, uRad; attribute float aH; varying float vH, vG, vV;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec3 ip = instanceMatrix[3].xyz; mat3 im3 = mat3(instanceMatrix); float sc2 = max(dot(im3[0], im3[0]), 1e-4);
