@@ -248,7 +248,7 @@ body:not(.touch) #joy,body:not(.touch) #jbtn{display:none!important}
 <div id="load"><div><img src="assets/logo-full.png" alt="3DARCHTECH"><svg class="wave" style="width:200px;margin:0 auto 8px" viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7Q7.5 1 15 7T30 7T45 7T60 7T75 7T90 7T105 7T120 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Đang tải đại dương 3D…</div></div>
 
 <div class="card hidden" id="brand"><img src="assets/logo-mark-160.png" alt=""><div><b id="me-nick">Ocean Survival</b><small id="who">Nông dân</small></div><span id="ach-b" title="Tiền ACH: mua bán ở cửa hàng, trao đổi với người chơi"></span><button id="swap" title="Lưu tiến độ và thoát">Thoát</button></div>
-<div class="card hidden" id="status"><b id="st-t">Trên bè · An toàn</b><span id="st-s">Nhấp vào mặt nước để bơi</span><div class="bar"><i id="bar-i"></i></div></div>
+<div class="card hidden" id="status"><b id="st-t">Trên bè · An toàn</b><span id="st-s">WASD hoặc cần điều khiển để đi, Space để nhảy</span><div class="bar"><i id="bar-i"></i></div></div>
 <div class="card" id="toast"></div>
 <div class="card hidden" id="wx" aria-live="polite"><span id="wx-i"></span><div><b id="wx-n">Nắng</b><small id="wx-s">07:00 · Ban ngày</small></div></div>
 <div class="card hidden" id="stats"><span>Thời gian sống</span><b id="s-live">0:00</b><span>Kỷ lục</span><b id="s-best">0:00</b><span>Số lần chết</span><b id="s-dead">0</b><span>Cá mập đã hạ</span><b id="s-kill">0</b><span>Đang online</span><b id="s-on">1</b></div>
@@ -348,7 +348,7 @@ body:not(.touch) #joy,body:not(.touch) #jbtn{display:none!important}
     <label class="field">Mã PIN 6 số<input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="••••••"></label>
     <label class="field" id="pin2-w">Nhập lại mã PIN<input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="••••••"></label>
     <ul id="rules">
-      <li>Điều khiển kiểu Roblox: WASD để đi theo hướng camera, Space để nhảy, giữ chuột phải kéo để xoay camera, cuộn chuột để zoom. Điện thoại: cần điều khiển bên trái, nút Nhảy bên phải, vuốt màn hình để xoay camera. Vẫn có thể nhấp để đi.</li>
+      <li>Điều khiển kiểu Roblox: WASD để đi theo hướng camera, Space để nhảy, giữ chuột phải kéo để xoay camera, cuộn chuột để zoom. Điện thoại: cần điều khiển bên trái, nút Nhảy bên phải, vuốt màn hình để xoay camera. Bấm vào thuyền để đi tới thuyền.</li>
       <li>E để tấn công. Nút Tấn công, Chặt cây hiện ngay trên mục tiêu.</li>
       <li>Giữ đủ máu, no, nước, năng lượng và thân nhiệt. Ngủ khoảng 1/3 thời gian trong ngày.</li>
       <li>Tiến độ (đồ đạc, bè, nhà) được lưu theo biệt danh. Bấm Đồ đạc để bỏ bớt hoặc tặng bạn bè.</li>
@@ -2767,7 +2767,7 @@ const hasW = w => w === 'rod' ? !!rodOf() : INV[w] > 0;
 function setWeapon(w, pick) { const prev = P.weapon; P.weapon = pick ? w : P.weapon === w ? null : w; if (P.weapon && !hasW(P.weapon)) { P.weapon = prev; handOpen(true); toast((w === 'rod' ? 'Chưa có cần câu' : 'Chưa có ' + ITEM_N[w].toLowerCase()) + ': chế tạo hoặc mua ngay trong bảng chọn đồ'); invUI(); return; }
   if (P.weapon === prev && pick) { invUI(); return; }
   if (P.weapon !== 'rod' && FISH.st !== 'idle') stopFishing();
-  if (P.weapon === 'rod') toast(rodOf().n + ': đứng trên bè, bãi biển, bờ hồ hoặc thuyền. Giữ chuột để lấy lực rồi thả để quăng. Phím G: đào giun, K: sổ câu cá'); else if (P.weapon) toast((P.weapon === 'spear' ? 'Cầm lao' : 'Cầm cung') + ': giữ chuột để ngắm và lấy lực, thả ra để ' + (P.weapon === 'spear' ? 'phóng' : 'bắn') + '. Nhấp nhanh vào chỗ trống vẫn đi bộ như thường'); else toast('Cầm dao. Nút Tấn công hiện ngay trên cá mập, heo rừng hoặc người chơi ở gần'); invUI(); }
+  if (P.weapon === 'rod') toast(rodOf().n + ': đứng trên bè, bãi biển, bờ hồ hoặc thuyền. Giữ chuột để lấy lực rồi thả để quăng. Phím G: đào giun, K: sổ câu cá'); else if (P.weapon) toast((P.weapon === 'spear' ? 'Cầm lao' : 'Cầm cung') + ': giữ chuột để ngắm và lấy lực, thả ra để ' + (P.weapon === 'spear' ? 'phóng' : 'bắn') + '. Di chuyển bằng WASD hoặc cần điều khiển'); else toast('Cầm dao. Nút Tấn công hiện ngay trên cá mập, heo rừng hoặc người chơi ở gần'); invUI(); }
 // diving with the knife near a reef school catches a fish
 function stabFish() { if (!(P.swim && P.depth > 0)) return false; for (const sc of RSC) if (Math.hypot(sc.x - P.x, sc.z - P.z) < 4) { if (Math.random() < 0.5) { INV.fish++; invUI(); SFX.play('pick'); toast('Bắt được 1 con cá bằng dao!'); } else toast('Cá né mất, thử lại'); return true; } return false; }
 
@@ -3371,7 +3371,7 @@ addEventListener('keydown', e => {
 // ---------- input: click to move / row / place; drag to orbit; wheel to zoom ----------
 let camYaw = 0, camDist = 11, camEl = 0.5, FP = localStorage.getItem('os-view') === '1', fpPitch = -0.12;
 // first-person: eye at head height, drag to look around; third-person: orbit camera behind the player
-function setView(fp) { FP = fp; localStorage.setItem('os-view', fp ? '1' : '0'); $('z-view').classList.toggle('on', fp); $('z-view').textContent = fp ? '🎥' : '👁'; if (fp) fpPitch = -0.12; snapCam = 1; if (playing) toast(fp ? 'Góc nhìn thứ nhất · kéo để nhìn quanh, nhấp để đi, phím V để đổi lại' : 'Góc nhìn thứ ba'); }
+function setView(fp) { FP = fp; localStorage.setItem('os-view', fp ? '1' : '0'); $('z-view').classList.toggle('on', fp); $('z-view').textContent = fp ? '🎥' : '👁'; if (fp) fpPitch = -0.12; snapCam = 1; if (playing) toast(fp ? 'Góc nhìn thứ nhất · giữ chuột phải kéo để nhìn quanh, WASD để đi, phím V để đổi lại' : 'Góc nhìn thứ ba'); }
 let snapCam = 0;
 const ray = new T.Raycaster(), ndc = new T.Vector2(), hit = new T.Vector3(); ray.camera = camera;
 let down = null, aimPend = null, fishDown = false; // a press with a weapon becomes aiming only if it is held; a quick tap still walks
@@ -3380,7 +3380,7 @@ const touches = new Map(); let pinch = null;
 canvas.addEventListener('pointerdown', e => { touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cd: camDist }; if (down) down.drag = true; return; }
   if (playing && FISH.st !== 'idle' && P.weapon === 'rod' && !buildType) { fishDown = true; fishKey(true); return; } // while fishing a press strikes / reels
-  down = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: e.button === 2 }; canvas.setPointerCapture(e.pointerId); if (e.button === 2) { aimPend = null; return; }
+  down = { x: e.clientX, y: e.clientY, id: e.pointerId, drag: e.button === 2, turn: e.button === 2 || e.pointerType !== 'mouse' }; canvas.setPointerCapture(e.pointerId); if (e.button === 2) { aimPend = null; return; }
   if (playing && P.weapon && !buildType && (!P.inBoat || P.weapon === 'rod') && !P.dead && !P.sleep && (P.weapon !== 'bow' || INV.arrow > 0) && spearCD <= 0) { aimPend = { t0: performance.now(), x: e.clientX, y: e.clientY }; RET.t = 0; retAt(e.clientX, e.clientY); } });
 const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; if (touches.size >= 1) { P.aim = null; aimPend = null; } };
 canvas.addEventListener('pointercancel', e => { endTouch(e); down = null; });
@@ -3397,7 +3397,7 @@ canvas.addEventListener('pointermove', e => {
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
   if (P.aim) return; // aiming: moving the pointer only turns the aim (reticle + facing); release to shoot
   if (!down.drag && Math.hypot(dx, dy) > 7) { down.drag = true; aimPend = null; }
-  if (down.drag) { camYaw -= dx * (FP ? 0.0045 : 0.006); if (FP) fpPitch = clamp(fpPitch - dy * 0.004, -1.25, 1.1); else camEl = Math.max(0.12, Math.min(1.3, camEl + dy * 0.004)); down.x = e.clientX; down.y = e.clientY; canvas.style.cursor = 'grabbing'; }
+  if (down.drag && down.turn) { camYaw -= dx * (FP ? 0.0045 : 0.006); if (FP) fpPitch = clamp(fpPitch - dy * 0.004, -1.25, 1.1); else camEl = Math.max(0.12, Math.min(1.3, camEl + dy * 0.004)); down.x = e.clientX; down.y = e.clientY; canvas.style.cursor = 'grabbing'; }
 });
 const isBoat = o => { while (o) { if (o === B.g) return true; o = o.parent; } return false; };
 canvas.addEventListener('pointerup', e => {
@@ -3418,32 +3418,10 @@ canvas.addEventListener('pointerup', e => {
   if (buildType) { const gh = ray.intersectObjects(ghosts.children, true)[0];
     if (gh) { let o = gh.object; while (o && !o.userData.key && !o.userData.tile) o = o.parent;
       if (o) { if (o.userData.tile) addTile(...o.userData.tile, BV()); else placePiece(o.userData.key, buildType, o.userData.dir ?? stairDir, BV()); SFX.play('knock'); INV[buildType]--; if (INV[buildType] <= 0) setBuild(null); else rebuildGhosts(); invUI(); return; } } }
-  if (P.swim && P.depth > 0 && !P.inBoat) { // under water: walk the click onto the diver's own depth plane
-    let ok = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -P.y), hit) && Math.hypot(hit.x - P.x, hit.z - P.z) < 60;
-    if (!ok) { const d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1; hit.set(P.x + d.x / l * 14, 0, P.z + d.z / l * 14); }
-    if (islandH(hit.x, hit.z) > 0.15) { P.depth = 0; } // heading for the beach: surface first
-    P.tx = hit.x; P.tz = hit.z; P.wantBoat = false; marker.material.opacity = 1; marker.scale.setScalar(1.6); return; }
-  if (P.swim && !P.inBoat) { // in the water: clicking a wall of a raft climbs aboard on its inner side
-    const walls = []; for (const v of RV) if (!v.off) for (const [key, pc] of v.pieces) if ((key[0] === 'h' || key[0] === 'v') && key[1] === ':') walls.push([pc.m, key, v]);
-    const wh = ray.intersectObjects(walls.map(w => w[0]), true)[0];
-    if (wh && wh.distance < 80) { let o = wh.object; const w = walls.find(q => { let m = o; while (m) { if (m === q[0]) return true; m = m.parent; } return false; });
-      if (w) { const { k, i, j } = pKey(w[1]), v = w[2], A = k === 'v' ? [i - 1, j] : [i, j - 1], Bc = [i, j];
-        const ctr = c => [v.ox + (c[0] + 0.5) * TS, v.oz + (c[1] + 0.5) * TS], inA = v.cells.has(ck(...A)), inB = v.cells.has(ck(...Bc));
-        let c = inA && inB ? (Math.hypot(ctr(A)[0] - P.x, ctr(A)[1] - P.z) > Math.hypot(ctr(Bc)[0] - P.x, ctr(Bc)[1] - P.z) ? A : Bc) : inA ? A : inB ? Bc : null;
-        if (c) { const [cx, cz] = ctr(c); P.tx = cx; P.tz = cz; P.depth = 0; P.wantBoat = false; marker.material.opacity = 1; marker.scale.setScalar(1.6); return; } } } }
-  const onDeck = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -deckY(ME.ox, ME.oz)), hit) ? hit.clone() : null;
-  const h0 = visHit(ray.intersectObjects([B.g, ...islandMeshes, ...RV.flatMap(v => v.walk), ...drops.map(d => d.g)], true));
+  // movement is WASD / the stick only (Roblox style); a tap on the boat walks you to it, a tap on a floating crate walks you to pick it up
+  const h0 = visHit(ray.intersectObjects([B.g, ...drops.map(d => d.g)], true));
   if (h0 && h0.object.userData.drop) { const d = h0.object.userData.drop; P.tx = d.x; P.tz = d.z; P.wantBoat = false; marker.material.opacity = 1; return; }
-  let tx, tz, kind = 'water';
   if (h0 && !P.inBoat && isBoat(h0.object)) { goBoat(); return; }
-  if (h0 && h0.object.userData.walk) { tx = h0.point.x; tz = h0.point.z; kind = 'raft'; }
-  else if (h0 && !isBoat(h0.object) && h0.point.y > 0.1 && (!onDeck || !occ(onDeck.x, onDeck.z) || h0.distance < camera.position.distanceTo(onDeck))) { tx = h0.point.x; tz = h0.point.z; kind = 'land'; }
-  else if (onDeck && occ(onDeck.x, onDeck.z)) { tx = onDeck.x; tz = onDeck.z; kind = 'raft'; }
-  else if (ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), hit) && hit.distanceTo(camera.position) < 600) { tx = hit.x; tz = hit.z; }
-  else return;
-  P.wantBoat = false;
-  if (P.inBoat) { B.dest = kind; B.tx = tx; B.tz = tz; P.tx = tx; P.tz = tz; } else { P.tx = tx; P.tz = tz; }
-  marker.material.opacity = 1; marker.scale.setScalar(1.6);
 });
 canvas.addEventListener('pointercancel', () => { down = null; });
 // wreck mode: highlight what would be removed under the cursor
@@ -3503,6 +3481,7 @@ function updateBoat(t, dt) {
     const st = Math.min(d, sp * dt), nx = B.x + dx / (d || 1) * st, nz = B.z + dz / (d || 1) * st;
     const ahead = [B.x + dx / (d || 1) * 2.4, B.z + dz / (d || 1) * 2.4];
     const blocked = islandH(nx, nz) > -0.7 || islandH(ahead[0], ahead[1]) > -0.3 || nearRaft(ahead[0], ahead[1], 0.2) || occ(nx, nz);
+    if (blocked && B.dest === 'steer') B.dest = nearRaft(ahead[0], ahead[1], 0.2) || occ(nx, nz) ? 'raft' : islandH(ahead[0], ahead[1]) > -0.3 ? 'land' : null;
     if (blocked || d < 0.3) {
       if (B.dest === 'land' || B.dest === 'raft') { P.inBoat = false; let k = 1.6; if (B.dest === 'land') while (k < 9 && islandH(B.x + dx / (d || 1) * k, B.z + dz / (d || 1) * k) < 0.25) k += 0.5; P.x = B.x + dx / (d || 1) * k; P.z = B.z + dz / (d || 1) * k; P.pitch = 0; P.depth = 0; P.tx = B.tx; P.tz = B.tz; P.y = B.y; toast(B.dest === 'land' ? 'Đã cập bờ. Tìm cây, suối và heo rừng' : 'Đã về tới bè'); }
       B.dest = null;
@@ -3697,6 +3676,9 @@ function frame() {
       P.y = P.fly.y0 + (waveH(P.x, P.z, t) - 1.5 - P.fly.y0) * f + P.fly.h * 4 * f * (1 - f); P.pitch = f * 1.2; if (!P.fly.jump) P.dir += dt * 6;
       if (f >= 1) { P.fly = null; P.tx = P.x; P.tz = P.z; }
     } else if (P.inBoat) {
+      { let f = 0, r = 0; KEYS.forEach(k => { f += MOVEK[k][1]; r += MOVEK[k][0]; }); if (JOY.m > 0.12) { f -= JOY.y; r += JOY.x; }
+        if (f || r) { const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), vx = fx * f - fz * r, vz = fz * f + fx * r, l = Math.hypot(vx, vz); B.dest = 'steer'; B.tx = B.x + vx / l * 8; B.tz = B.z + vz / l * 8; }
+        else if (B.dest === 'steer') B.dest = null; }
       P.x = B.x - Math.sin(B.head) * 0.55; P.z = B.z - Math.cos(B.head) * 0.55; P.dir = B.head; moving = !!B.dest;
     } else if (!P.sleep) {
       P.spdK = 1; if (KEYS.size || JOY.m > 0.12) { let f = 0, r = 0; KEYS.forEach(k => { f += MOVEK[k][1]; r += MOVEK[k][0]; }); if (JOY.m > 0.12) { f -= JOY.y; r += JOY.x; P.spdK = clamp(JOY.m, 0.35, 1); }
@@ -3705,7 +3687,7 @@ function frame() {
       if (d > 0.06) { const st = Math.min(d, (P.swim ? (P.depth > 0 ? 3.0 : 2.4) : 4.0) * (sprinting() ? 1.8 : 1) * (P.aim ? 0.55 : 1) * (P.spdK || 1) * dt), nx = P.x + dx / d * st, nz = P.z + dz / d * st;
         if (P.mode === 'raft' && edgeBlock(P.x, P.z, nx, nz, P.level)) { P.tx = P.x; P.tz = P.z; toast('Có tường chắn, hãy đi qua cửa'); }
         else { P.x = nx; P.z = nz; moving = true; if (!P.aim) P.dir += wrapA(Math.atan2(dx, dz) - P.dir) * Math.min(1, dt * 8); } }
-      if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Nhấp vào đảo để chèo tới'); } }
+      if (P.wantBoat) { P.tx = B.x; P.tz = B.z; if (Math.hypot(B.x - P.x, B.z - P.z) < 2.0) { P.inBoat = true; P.wantBoat = false; B.dest = null; P.level = 0; toast('Đã lên thuyền. Dùng WASD hoặc cần điều khiển để chèo, chèo vào bờ hoặc bè là tự lên'); } }
     }
     if (!P.inBoat && !P.fly && !P.dead) collide();
     // never keep pushing into something: a target we cannot get closer to for 0.6 s is dropped (also a pending walk to the boat)
@@ -3832,11 +3814,11 @@ function hud() {
   else if (buildType === 'wreck') { title = 'Đang đập bỏ'; sub = 'Nhấp vào phần xây sai để gỡ ra, đồ được hoàn lại vào túi'; }
   else if (buildType) { title = 'Đang xây: ' + BUILD.find(b => b[0] === buildType)[1]; sub = 'Tầng ' + (buildL() + 1) + ' · ' + (buildType === 'stairs' ? 'Cầu thang đi lên theo hướng nhìn của camera. Xoay camera để đổi hướng' : (buildType === 'floor' && buildL() === 0 ? 'Tầng 1 là mặt bè, hãy chọn tầng 2 hoặc 3 trong bảng Xây dựng' : 'Nhấp vào ô sáng màu xanh để đặt · còn ' + INV[buildType])); }
   else if (P.mode === 'fly') { title = 'Sóng lớn!'; sub = 'Bạn bị hất khỏi bè'; danger = true; }
-  else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'Nhấp vào đảo để cập bờ, nhấp vào bè để quay về'; }
+  else if (P.mode === 'boat') { title = 'Trên thuyền · An toàn'; sub = B.dest ? 'Đang chèo…' : 'WASD / cần điều khiển để chèo · chèo vào bờ hoặc bè để lên · Space để nhảy xuống'; }
   else if (P.mode === 'land' && islOf(P.x, P.z) && huntedBy(islOf(P.x, P.z))) { const I = islOf(P.x, P.z); title = 'Nguy hiểm · ' + I.tribeN + ' săn lùng bạn'; sub = 'Rời đảo, hoặc mở Quan hệ (R) cống nạp 100 ACH để cầu hoà'; danger = true; }
   else if (P.mode === 'land') { title = 'Trên đảo · An toàn'; sub = nearSpring() ? 'Có suối nước ngọt, bấm Lấy nước suối' : nearTree() ? 'Bấm Chặt cây ngay trên cây để lấy gỗ' : 'Tìm cây, trái dừa, suối và heo rừng'; }
   else if (P.mode === 'raft' && (viewAt(P.x, P.z) || {}).land) { const v = viewAt(P.x, P.z); title = sheltered ? 'Trong nhà trên đảo · Có mái che' : v === LAND ? 'Trên nền nhà của bạn' : 'Trên đất của ' + (v.nick || 'người khác'); sub = v === LAND ? 'Thuế đất ' + landFee(v.N) + ' ACH/ngày · ' + v.I.tribeN : 'Khu đất thuê của ' + v.I.tribeN; }
-  else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level >= 1 ? (roofAt(P.x, P.z, P.level) ? 'Tầng ' + (P.level + 1) + ' · Có mái che' : 'Trên mái tầng ' + P.level) : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Nhấp vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
+  else if (P.mode === 'raft') { title = sheltered ? 'Trong nhà · Có mái che' : P.level >= 1 ? (roofAt(P.x, P.z, P.level) ? 'Tầng ' + (P.level + 1) + ' · Có mái che' : 'Trên mái tầng ' + P.level) : 'Trên bè · An toàn'; sub = WX.storm > 0.6 && !sheltered ? 'Bão: sóng có thể hất bạn xuống biển, hãy vào nhà' : ambient > 31 && !sheltered && WX.dark < 0.4 ? 'Nắng gắt, hãy dựng mái che để tránh sốc nhiệt' : 'Bấm vào thuyền để ra đảo lấy gỗ, nước, thịt'; danger = WX.storm > 0.6 && !sheltered; }
   else if (!P.alert && !isDeep(P.x, P.z)) { title = P.depth > 0 ? 'Đang lặn · nước nông' : 'Đang bơi · nước nông'; sub = 'Gần đảo cá mập không tới. Dưỡng khí ' + Math.round(P.o2) + '%'; pct = P.depth > 0 ? P.o2 / 100 : 0; danger = P.o2 < 25; }
   else if (!P.alert) { const left = Math.max(0, 15 - P.water); title = (P.depth > 0 ? 'Đang lặn' : 'Đang bơi') + ' · vùng nước sâu'; sub = P.depth > 0 ? 'Sâu hơn 3 m: cá mập tới sau ' + left.toFixed(1) + ' giây · dưỡng khí ' + Math.round(P.o2) + '%' : 'Lặn sâu quá 3 m trong 15 giây, cá mập sẽ tấn công'; pct = P.water / 15; danger = left < 3; }
   else { title = 'Cá mập đang tấn công!'; sub = 'Bấm Tấn công trên con cá mập, hoặc bơi lên bè'; pct = 1; danger = true; }
